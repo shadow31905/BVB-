@@ -266,6 +266,7 @@ function click(e){
  else if(action==='equip-ball'){closeMobile();f.category='balls';f.selected=state.balls.find(id=>by.has(id))||'';f.detail='skins';drawAll()}
  statsHeader();persist()
 }
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&root6?.isConnected&&($6('#p06Mobile',root6)?.open||$6('#p06Compare',root6)?.open)){e.stopImmediatePropagation();const d=$6('#p06Compare',root6);if(d.open)d.close();else closeMobile();e.preventDefault()}},true);
 media.addEventListener('change',()=>{if(root6?.isConnected&&!media.matches)closeMobile()});
 const extras=ng64RoomExtras;
 ng64RoomExtras=function(id){extras(id);if(id==='collection'){const content=$6('#roomContent');content?.querySelectorAll('.cityGallery,.cityGalleryStage,#cityGalleryDemo').forEach(el=>el.remove());if(!$6('#archive06',content))mount();if(root6){const legacy=$6('.v53box[data-module="collection"]',content);if(legacy){legacy.classList.add('p06-existing-tools');root6.append(legacy)}root6.dataset.reduced=String(!state.settings.animations||ng64Prefs.reduce||Visual60.prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches)}}};

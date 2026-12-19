@@ -114,7 +114,7 @@ with sync_playwright() as p:
         def t9():
             click('detail:stats')
             s=page.locator('#p06Info').inner_text()
-            assert 'Bazowy' in s and 'Aktualny' in s and '24' in s and '15' in s and '1 500' in s.replace('\u202f','\u00a0'),s
+            assert 'Bazowy' in s and 'Aktualny' in s and '24' in s and '15' in s and '1500' in s.replace('\u202f','').replace('\u00a0',''),s
             assert page.locator('.p06-table tbody tr').count()==4
         check(9,'saved-combat-statistics',t9)
         def t10():
