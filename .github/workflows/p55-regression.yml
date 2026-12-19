@@ -1,7 +1,6 @@
-name: NEXUS P05.5 gameplay regression
+name: NEXUS — gameplay regression
 on:
-  push:
-    paths: ['.github/workflows/p55-regression.yml']
+  workflow_call:
   workflow_dispatch:
 permissions:
   contents: read
@@ -12,9 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          python3 build.py
-          python3 orbit-premium.py
-          python3 orbit-integrated.py
+          python3 build_current.py
           python3 -m pip install playwright
           python3 -m playwright install --with-deps chromium
       - name: Real engine and frame timing
@@ -28,7 +25,7 @@ jobs:
               pg=b.new_page(viewport={'width':1280,'height':720})
               errors=[]
               pg.on('pageerror',lambda e: errors.append(str(e)))
-              pg.goto('http://127.0.0.1:8765/BVB_NEXUS_V61_WEB_P05_5_ORBIT_INTEGRATED.html',wait_until='load',timeout=90000)
+              pg.goto('http://127.0.0.1:8765/'+json.loads(pathlib.Path('current.json').read_text(encoding='utf-8'))['entry'],wait_until='load',timeout=90000)
               pg.locator('.nxintro').wait_for(state='hidden',timeout=15000)
               pg.locator('#orbit61 .o61-stage').wait_for(timeout=15000)
               perf=pg.evaluate("""() => new Promise(resolve=>{let start=performance.now(),frames=0;function frame(t){frames++;if(t-start>=2000)resolve({frames,elapsed:t-start,fps:frames*1000/(t-start),architecture:window.NexusPremium55.architectureActive});else requestAnimationFrame(frame)}requestAnimationFrame(frame)})""")
@@ -57,7 +54,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: P05.5-gameplay-regression
+          name: NEXUS-gameplay-regression
           path: |
             battle-smoke.png
             gameplay-regression.json

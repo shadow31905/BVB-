@@ -1,7 +1,6 @@
-name: NEXUS P05.5 clean presentation
+name: NEXUS — final presentation
 on:
-  push:
-    paths: ['.github/workflows/p55-film.yml']
+  workflow_call:
   workflow_dispatch:
 permissions:
   contents: read
@@ -29,7 +28,8 @@ jobs:
           from playwright.sync_api import sync_playwright
           import subprocess,time,pathlib,json,os
           root=pathlib.Path('.')
-          url='http://127.0.0.1:8765/BVB_NEXUS_V61_WEB_P05_5_ORBIT_INTEGRATED.html'
+          config=json.loads((root/'current.json').read_text(encoding='utf-8'))
+          url='http://127.0.0.1:8765/'+config['entry']
           profile=root/'capture-profile'
           (profile/'Default').mkdir(parents=True,exist_ok=True)
           (profile/'Default'/'Preferences').write_text(json.dumps({'translate':{'enabled':False},'intl':{'accept_languages':'pl-PL,pl'},'profile':{'default_content_setting_values':{'notifications':2}}}))
@@ -91,7 +91,7 @@ jobs:
                   ('training','Trening — konfiguracja pojedynków'),
                   ('event','Christmas Event — osobna lodowa planeta')]
               try:
-                  caption('NEXUS P05.5 | Orbita Premium • 9 planet')
+                  caption(config['label']+' | 9 planet')
                   pg.wait_for_timeout(4000)
                   for id,label in modules:
                       caption(label)
@@ -106,7 +106,7 @@ jobs:
                       home(id)
                       caption('Powrót do Orbity')
                       pg.wait_for_timeout(650)
-                  caption('Słońce — informacje o aktualizacji P05.5')
+                  caption('Słońce — informacje o aktualizacji '+config['version'])
                   pg.locator('#orbit61 [data-planet=sun]').click()
                   pg.wait_for_timeout(4000)
                   pg.locator('#o61-updates [data-close]').click()
@@ -129,16 +129,17 @@ jobs:
                       f.write(f'{i+1}\n{stamp(start)} --> {stamp(end)}\n{label}\n\n')
           print('Recorded duration:',duration)
           PY
-          ffmpeg -y -v error -i raw.mp4 -vf "subtitles=captions.srt:force_style='FontName=DejaVu Sans,FontSize=17,PrimaryColour=&H00F3F4F7,OutlineColour=&H00081220,BackColour=&H00121B29,BorderStyle=3,Outline=2,Shadow=0,Alignment=2,MarginV=12'" -c:v libx264 -preset fast -crf 20 -maxrate 1.4M -bufsize 2.8M -pix_fmt yuv420p -movflags +faststart NEXUS_P05_5_FINAL.mp4
-          ffprobe -v error -show_entries stream=codec_name,avg_frame_rate,width,height -show_entries format=duration,size -of json NEXUS_P05_5_FINAL.mp4 > final-video-info.json
-          python3 -c "import pathlib; assert pathlib.Path('NEXUS_P05_5_FINAL.mp4').stat().st_size <= 20000000"
+          ffmpeg -y -v error -i raw.mp4 -vf "subtitles=captions.srt:force_style='FontName=DejaVu Sans,FontSize=17,PrimaryColour=&H00F3F4F7,OutlineColour=&H00081220,BackColour=&H00121B29,BorderStyle=3,Outline=2,Shadow=0,Alignment=2,MarginV=12'" -c:v libx264 -preset fast -crf 20 -maxrate 1.4M -bufsize 2.8M -pix_fmt yuv420p -movflags +faststart NEXUS_FINAL.mp4
+          ffprobe -v error -show_entries stream=codec_name,avg_frame_rate,width,height -show_entries format=duration,size -of json NEXUS_FINAL.mp4 > final-video-info.json
+          python3 -c "import pathlib; assert pathlib.Path('NEXUS_FINAL.mp4').stat().st_size <= 20000000"
+          python3 -c "import json; d=json.load(open('final-video-info.json')); v=d['streams'][0]; assert v['codec_name']=='h264' and v['avg_frame_rate']=='30/1' and float(d['format']['duration'])>0, d"
           cat final-video-info.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: NEXUS-P05.5-final-film
+          name: NEXUS-final-film
           path: |
-            NEXUS_P05_5_FINAL.mp4
+            NEXUS_FINAL.mp4
             final-video-info.json
             fullscreen-check.png
             captions.srt

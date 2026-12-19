@@ -1,0 +1,27 @@
+name: NEXUS — current game
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'game/**'
+      - 'manifest.json'
+      - 'current.json'
+      - '**.py'
+      - '.github/workflows/premium-acceptance.yml'
+      - '.github/workflows/p55-regression.yml'
+      - '.github/workflows/p55-film.yml'
+      - '.github/workflows/nexus-current.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nexus-current-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  module-tests:
+    uses: ./.github/workflows/premium-acceptance.yml
+  engine-tests:
+    uses: ./.github/workflows/p55-regression.yml
+  film:
+    needs: [module-tests, engine-tests]
+    uses: ./.github/workflows/p55-film.yml

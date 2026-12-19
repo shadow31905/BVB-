@@ -1,0 +1,10 @@
+{
+  "version": "P05.5",
+  "label": "NEXUS V61 P05.5 — Orbita Premium",
+  "entry": "BVB_NEXUS_V61_WEB_P05_5_ORBIT_INTEGRATED.html",
+  "steps": [
+    "build.py",
+    "orbit-premium.py",
+    "orbit-integrated.py"
+  ]
+}

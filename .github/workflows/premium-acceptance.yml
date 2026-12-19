@@ -1,8 +1,6 @@
-name: NEXUS P05.5 premium acceptance
+name: NEXUS — module acceptance
 on:
-  push:
-    paths:
-      - '.github/workflows/premium-acceptance.yml'
+  workflow_call:
   workflow_dispatch:
 permissions:
   contents: read
@@ -14,9 +12,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build complete updated game
         run: |
-          python3 build.py
-          python3 orbit-premium.py
-          python3 orbit-integrated.py
+          python3 build_current.py
       - name: Set up browser and capture
         run: |
           sudo apt-get update -qq
@@ -34,7 +30,8 @@ jobs:
           from playwright.sync_api import sync_playwright
           import subprocess, json, time, itertools
           from pathlib import Path
-          url='http://127.0.0.1:8765/BVB_NEXUS_V61_WEB_P05_5_ORBIT_INTEGRATED.html'
+          config=json.loads(Path('current.json').read_text(encoding='utf-8'))
+          url='http://127.0.0.1:8765/'+config['entry']
           errors=[]
           report=[]
           ids=['lab','arcade','arena','collection','puzzles','profile','shop','settings','event']
@@ -164,65 +161,24 @@ jobs:
               report.append({'test':'motion toggle','pass':True})
               page.locator('#orbit61 [data-planet=sun]').click()
               page.locator('#o61-updates[open]').wait_for()
-              assert 'P05.5' in page.locator('#o61-updates').inner_text()
+              assert config['version'] in page.locator('#o61-updates').inner_text()
               page.locator('#o61-updates [data-close]').click()
               report.append({'test':'updates dialog','pass':True})
               page.reload(wait_until='load',timeout=90000)
               stage.wait_for(state='visible',timeout=60000)
               page.wait_for_timeout(1000)
               assert not errors,errors
-              # Caption overlay belongs only to the video, not the game source.
-              def caption(text):
-                  page.evaluate("""text=>{let el=document.getElementById('qa-record-caption');if(!el){el=document.createElement('div');el.id='qa-record-caption';el.style.cssText='position:fixed;bottom:10px;left:50%;transform:translateX(-50%);z-index:2147483647;pointer-events:none;background:#07101ced;color:#f5e1bd;padding:9px 20px;font:600 16px system-ui;border:1px solid #c9ad7880;border-radius:8px;box-shadow:0 6px 24px #0008;white-space:nowrap';document.body.append(el)}el.textContent=text}""",text)
-              page.bring_to_front()
-              page.mouse.move(5,5)
-              caption('NEXUS V61 P05.5 | Orbita Premium bez Metropolii')
-              recorder=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','x11grab','-framerate','30','-video_size','1280x720','-i',':99','-t','115','-c:v','libx264','-preset','veryfast','-crf','21','-maxrate','1.25M','-bufsize','2.5M','-pix_fmt','yuv420p','-movflags','+faststart','NEXUS_P05_5.mp4'],stdin=subprocess.PIPE)
-              try:
-                  page.wait_for_timeout(4000)
-                  for id in modules:
-                      caption(labels[id])
-                      enter(page,id)
-                      page.wait_for_timeout(2600)
-                      if id in ['collection','lab','shop','profile','arena','evolution','training','puzzles','settings']:
-                          page.mouse.wheel(0,440)
-                          page.wait_for_timeout(1500)
-                          page.evaluate('window.scrollTo({top:0,behavior:"instant"})')
-                      else:
-                          page.wait_for_timeout(1500)
-                      home(page,id)
-                      page.wait_for_timeout(800)
-                  caption('Słońce | informacje o aktualizacji P05.5')
-                  page.locator('#orbit61 [data-planet=sun]').click()
-                  page.wait_for_timeout(3500)
-                  page.locator('#o61-updates [data-close]').click()
-                  caption('Jedno menu główne • dziewięć planet • zachowane funkcje')
-                  page.wait_for_timeout(4000)
-              finally:
-                  if recorder.poll() is None:
-                      recorder.stdin.write(b'q\n')
-                      recorder.stdin.flush()
-                  assert recorder.wait(timeout=45)==0
-              assert not errors,errors
-              assert Path('NEXUS_P05_5.mp4').stat().st_size<=20000000
               browser.close()
           Path('acceptance.json').write_text(json.dumps({'tests':report,'page_errors':errors},ensure_ascii=False,indent=2))
           PY
-          ffprobe -v error -show_entries stream=codec_name,avg_frame_rate,width,height -show_entries format=duration,size -of json NEXUS_P05_5.mp4 > video-info.json
-          cat acceptance.json video-info.json
+          cat acceptance.json build-info.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: NEXUS-P05.5-acceptance
+          name: NEXUS-acceptance
           path: |
-            NEXUS_P05_5.mp4
             acceptance.json
-            video-info.json
+            build-info.json
             orbit-*.png
             module-*.png
-          retention-days: 7
-      - uses: actions/upload-artifact@v4
-        with:
-          name: NEXUS-P05.5-full-game
-          path: BVB_NEXUS_V61_WEB_P05_5_ORBIT_INTEGRATED.html
           retention-days: 7
