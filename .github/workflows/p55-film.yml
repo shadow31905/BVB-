@@ -1,0 +1,145 @@
+name: NEXUS P05.5 clean presentation
+on:
+  push:
+    paths: ['.github/workflows/p55-film.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  film:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 build_current.py
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb ffmpeg openbox xdotool wmctrl fonts-dejavu-core
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - name: Record actual full-screen game
+        shell: bash
+        run: |
+          Xvfb :99 -screen 0 1280x720x24 &
+          export DISPLAY=:99
+          sleep 1
+          openbox >/tmp/openbox.log 2>&1 &
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/nexus-http.log 2>&1 &
+          python3 - <<'PY'
+          from playwright.sync_api import sync_playwright
+          import subprocess,time,pathlib,json,os
+          root=pathlib.Path('.')
+          url='http://127.0.0.1:8765/BVB_NEXUS_V61_WEB_P05_5_ORBIT_INTEGRATED.html'
+          profile=root/'capture-profile'
+          (profile/'Default').mkdir(parents=True,exist_ok=True)
+          (profile/'Default'/'Preferences').write_text(json.dumps({'translate':{'enabled':False},'intl':{'accept_languages':'pl-PL,pl'},'profile':{'default_content_setting_values':{'notifications':2}}}))
+          subtitles=[]
+          errors=[]
+          with sync_playwright() as p:
+              ctx=p.chromium.launch_persistent_context(str(profile.resolve()),headless=False,no_viewport=True,locale='pl-PL',args=['--no-sandbox','--lang=pl-PL','--disable-features=Translate,TranslateUI,TranslateSubFrames','--disable-translate','--no-default-browser-check','--no-first-run','--start-fullscreen','--window-position=0,0','--window-size=1280,720'])
+              pg=ctx.pages[0] if ctx.pages else ctx.new_page()
+              pg.on('pageerror',lambda e: errors.append(str(e)))
+              pg.goto(url,wait_until='load',timeout=90000)
+              pg.locator('.nxintro').wait_for(state='hidden',timeout=15000)
+              pg.locator('#orbit61 .o61-stage').wait_for(state='visible')
+              pg.bring_to_front()
+              pg.wait_for_timeout(600)
+              subprocess.run(['xdotool','key','Escape'],check=True)
+              pg.wait_for_timeout(200)
+              if pg.evaluate('innerHeight')<700:
+                  subprocess.run(['xdotool','key','F11'],check=True)
+                  pg.wait_for_timeout(1200)
+              if pg.evaluate('innerHeight')<700:
+                  subprocess.run(['wmctrl','-r',':ACTIVE:','-b','add,fullscreen'],check=True)
+                  pg.wait_for_timeout(1200)
+              dims=pg.evaluate('({width:innerWidth,height:innerHeight,screenWidth:screen.width,screenHeight:screen.height})')
+              print('Fullscreen dimensions:',dims)
+              assert dims['width']>=1260 and dims['height']>=700,dims
+              pg.mouse.move(8,8)
+              pg.wait_for_timeout(700)
+              pg.screenshot(path='fullscreen-check.png')
+              # Captions use real recording timestamps, never synthetic animation frames.
+              t0=time.monotonic()
+              rec=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','x11grab','-draw_mouse','1','-framerate','30','-video_size','1280x720','-i',':99','-t','115','-c:v','libx264','-preset','veryfast','-crf','19','-maxrate','1.3M','-bufsize','2.6M','-pix_fmt','yuv420p','raw.mp4'],stdin=subprocess.PIPE)
+              def caption(text):
+                  subtitles.append((time.monotonic()-t0,text))
+              def home(id):
+                  if id=='event':
+                      pg.keyboard.press('Escape')
+                      pg.locator('#christmas59').wait_for(state='hidden')
+                  else:
+                      pg.locator('#page #back:visible, #page #ngarcback:visible, .nghome:visible').first.click()
+                  pg.locator('#orbit61 .o61-stage').wait_for(state='visible')
+              def enter(id):
+                  pg.locator('#orbit61 [data-room="'+id+'"]' if id in ['evolution','training'] else '#orbit61 [data-planet="'+id+'"]').click(timeout=15000)
+                  if id=='event':
+                      pg.locator('#christmas59[open]').wait_for(timeout=15000)
+                  else:
+                      pg.locator('#page .p55hero').wait_for(timeout=15000)
+                      assert pg.evaluate('window.NexusPremium55.module')==id
+                  assert not pg.evaluate('window.NexusPremium55.architectureActive')
+              modules=[
+                  ('collection','Kolekcja — ekspozycja i katalog kulek'),
+                  ('lab','Laboratorium — fuzje i badania'),
+                  ('arena','Graj — tryby rozgrywki i areny'),
+                  ('arcade','Arcade — działający katalog minigier'),
+                  ('shop','Sklep — skrzynie i skiny'),
+                  ('puzzles','Zagadki — sekretne kulki'),
+                  ('profile','Profil — postęp i osiągnięcia'),
+                  ('settings','Ustawienia — bez kamery Metropolii'),
+                  ('evolution','Ewolucje — rozwój form V2'),
+                  ('training','Trening — konfiguracja pojedynków'),
+                  ('event','Christmas Event — osobna lodowa planeta')]
+              try:
+                  caption('NEXUS P05.5 | Orbita Premium • 9 planet')
+                  pg.wait_for_timeout(4000)
+                  for id,label in modules:
+                      caption(label)
+                      enter(id)
+                      pg.wait_for_timeout(3000)
+                      if id not in ['arcade','event']:
+                          pg.mouse.wheel(0,440)
+                          pg.wait_for_timeout(2000)
+                          pg.evaluate('window.scrollTo({top:0,behavior:"instant"})')
+                      else:
+                          pg.wait_for_timeout(2000)
+                      home(id)
+                      caption('Powrót do Orbity')
+                      pg.wait_for_timeout(650)
+                  caption('Słońce — informacje o aktualizacji P05.5')
+                  pg.locator('#orbit61 [data-planet=sun]').click()
+                  pg.wait_for_timeout(4000)
+                  pg.locator('#o61-updates [data-close]').click()
+                  caption('Orbita: jedyne menu główne • bez budynków Metropolii')
+                  pg.wait_for_timeout(5000)
+              finally:
+                  if rec.poll() is None:
+                      rec.stdin.write(b'q\n')
+                      rec.stdin.flush()
+                  assert rec.wait(timeout=45)==0
+              assert not errors,errors
+              ctx.close()
+          duration=float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','default=noprint_wrappers=1:nokey=1','raw.mp4']))
+          def stamp(t):
+              m=int(max(0,t)*1000);return '%02d:%02d:%02d,%03d'%(m//3600000,m//60000%60,m//1000%60,m%1000)
+          with open('captions.srt','w',encoding='utf-8') as f:
+              for i,(start,label) in enumerate(subtitles):
+                  end=min(duration,subtitles[i+1][0] if i+1<len(subtitles) else duration)
+                  if end>start:
+                      f.write(f'{i+1}\n{stamp(start)} --> {stamp(end)}\n{label}\n\n')
+          print('Recorded duration:',duration)
+          PY
+          ffmpeg -y -v error -i raw.mp4 -vf "subtitles=captions.srt:force_style='FontName=DejaVu Sans,FontSize=17,PrimaryColour=&H00F3F4F7,OutlineColour=&H00081220,BackColour=&H00121B29,BorderStyle=3,Outline=2,Shadow=0,Alignment=2,MarginV=12'" -c:v libx264 -preset fast -crf 20 -maxrate 1.4M -bufsize 2.8M -pix_fmt yuv420p -movflags +faststart NEXUS_P05_5_FINAL.mp4
+          ffprobe -v error -show_entries stream=codec_name,avg_frame_rate,width,height -show_entries format=duration,size -of json NEXUS_P05_5_FINAL.mp4 > final-video-info.json
+          python3 -c "import pathlib; assert pathlib.Path('NEXUS_P05_5_FINAL.mp4').stat().st_size <= 20000000"
+          cat final-video-info.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: NEXUS-P05.5-final-film
+          path: |
+            NEXUS_P05_5_FINAL.mp4
+            final-video-info.json
+            fullscreen-check.png
+            captions.srt
+          retention-days: 7
