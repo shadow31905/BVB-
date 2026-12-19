@@ -30,6 +30,14 @@ swap("Animacje otwierania pomieszczeń","Animacje przejścia między modułami")
 swap("Kliknij ☆ przy wybranym budynku.","Kliknij ☆ przy wybranym module.")
 swap("Najpierw odepnij jedno pomieszczenie.","Najpierw odepnij jeden moduł.")
 css=r"""
+ @keyframes p55enter{from{opacity:.25;transform:translateY(4px)}to{opacity:1;transform:none}}
+ body:not(.match-active) #page.premium55.ng-entry{animation:p55enter .24s ease-out both!important;transform-origin:center!important}
+ body:not(.match-active) #page.premium55,body:not(.match-active) #page.premium55>.room-hero,body:not(.match-active) #page.premium55>.room-body{box-sizing:border-box!important;min-width:0!important;max-width:100%!important}
+ #page.premium55 .cityGallery>div,#page.premium55 .nxchambercell,#page.premium55 .formrow>*{min-width:0}
+ #page.premium55 select,#page.premium55 input:not([type=checkbox]){max-width:100%}
+ @media(max-width:600px){#page.premium55 .cityGallery{grid-template-columns:minmax(0,1fr)!important;gap:12px;padding:12px!important}#page.premium55 .up-filter{flex-wrap:wrap}#page.premium55 .up-filter>*{min-width:0;max-width:100%}}
+ html[data-anim=off] #page.premium55.ng-entry,html[data-quality=low] #page.premium55.ng-entry{animation:none!important}
+
  body:not(.match-active) #page.premium55:not([hidden]){display:flex!important;flex-direction:column;gap:12px;max-width:1450px;margin:0 auto;width:100%;background:#090f1c!important;border:1px solid #50607970!important;border-radius:16px!important;padding:12px;box-shadow:0 12px 45px #0005;overflow:visible!important}
  body:not(.match-active) #page.premium55>.room-hero.p55hero{display:flex!important;position:relative!important;flex-direction:row!important;justify-content:space-between!important;align-items:center!important;gap:16px!important;isolation:isolate;min-height:110px!important;height:clamp(110px,21vh,176px)!important;width:100%!important;padding:18px 26px!important;overflow:hidden!important;border:1px solid color-mix(in srgb,var(--p55),#203046 68%)!important;border-radius:12px!important;background:radial-gradient(ellipse at 86% 54%,color-mix(in srgb,var(--p55),transparent 80%),transparent 44%),radial-gradient(ellipse at 35% 110%,#23344b65,transparent 58%),linear-gradient(115deg,#101d2e,#090f1c 66%,#111d2a)!important}
  #page .p55hero:before{content:'';position:absolute;inset:0;pointer-events:none;z-index:-1;background-image:radial-gradient(circle,#d1e4ff99 .65px,transparent 1px),radial-gradient(circle,#e8d5b999 .5px,transparent .9px);background-size:39px 47px,73px 59px;background-position:5px 17px,27px 9px;opacity:.34}
@@ -96,7 +104,7 @@ js=r"""
   page.querySelectorAll('.nx42Exterior,.nx42Toggle,.nx43Model,.nx37Hotspots,.nx41Broadcast,.cityReal3D').forEach(e=>e.remove());
   for(const b of page.querySelectorAll('#back,#ngarcback')){b.textContent='← Orbita';b.onclick=()=>goHome()}
   if(id==='settings'){page.querySelectorAll('#cityTravelSpeed,#livingDiagnostic').forEach(e=>e.closest('label,section')?.remove())}
-  page.style.setProperty('--ng-dx','0px');page.style.setProperty('--ng-dy','0px');page.style.setProperty('--ng-ry','0deg');
+  wideHome.textContent='← Orbita';page.style.setProperty('--ng-dx','0px');page.style.setProperty('--ng-dy','0px');page.style.setProperty('--ng-ry','0deg');
  };
  window.NexusPremium55={get module(){return page.hidden?null:page.dataset.p55module||null},get architectureActive(){return !!roomName||!!nx43Viewer||cityRoomCanvas.isConnected||command.dataset.p04Menu==='ready'}};
  """
