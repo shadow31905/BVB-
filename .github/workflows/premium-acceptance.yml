@@ -1,4 +1,4 @@
-name: NEXUS P05.4 premium acceptance
+name: NEXUS P05.5 premium acceptance
 on:
   push:
     paths:
@@ -9,13 +9,14 @@ permissions:
 jobs:
   record:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Build complete updated game
         run: |
           python3 build.py
           python3 orbit-premium.py
+          python3 orbit-integrated.py
       - name: Set up browser and capture
         run: |
           sudo apt-get update -qq
@@ -33,10 +34,11 @@ jobs:
           from playwright.sync_api import sync_playwright
           import subprocess, json, time, itertools
           from pathlib import Path
-          url='http://127.0.0.1:8765/BVB_NEXUS_V61_WEB_P05_4_ORBIT_PREMIUM.html'
+          url='http://127.0.0.1:8765/BVB_NEXUS_V61_WEB_P05_5_ORBIT_INTEGRATED.html'
           errors=[]
           report=[]
           ids=['lab','arcade','arena','collection','puzzles','profile','shop','settings','event']
+          modules=['collection','lab','arena','arcade','shop','puzzles','profile','settings','evolution','training','event']
           with sync_playwright() as p:
               browser=p.chromium.launch(headless=False,args=['--no-sandbox','--kiosk','--disable-features=Translate','--disable-translate','--window-position=0,0','--window-size=1280,720'])
               page=browser.new_page(viewport=None,locale='pl-PL')
@@ -76,17 +78,81 @@ jobs:
                   check_layout(test,label)
                   test.screenshot(path='orbit-'+label+'.png',full_page=True)
                   test.close()
-              for id in ids:
-                  page.locator('#orbit61 [data-planet="'+id+'"]').click(timeout=10000)
+              forbidden='.nx43Model,.nx42Exterior,.nx42Toggle,.nx37Hotspots,.cityReal3D,.nx41Broadcast,.nxcityroom,.nxartroom,.cityLiveRoom'
+              labels={'collection':'Kolekcja | ekspozycja i katalog kulek','lab':'Laboratorium | fuzje i badania','arena':'Graj | tryby rozgrywki i areny','arcade':'Arcade | katalog minigier','shop':'Sklep | skrzynie i skiny','puzzles':'Zagadki | sekretne kulki','profile':'Profil | statystyki i osiągnięcia','settings':'Ustawienia | grafika, dźwięk i zapis','evolution':'Ewolucje | rozwój form V2','training':'Trening | konfiguracja pojedynków','event':'Christmas Event | własna planeta'}
+              def enter(pg,id):
+                  pg.locator('#orbit61 [data-room="'+id+'"]' if id in ['evolution','training'] else '#orbit61 [data-planet="'+id+'"]').click(timeout=15000)
                   if id=='event':
-                      page.locator('#christmas59[open]').wait_for(timeout=10000)
-                      page.keyboard.press('Escape')
-                      page.locator('#christmas59').wait_for(state='hidden',timeout=10000)
+                      pg.locator('#christmas59[open]').wait_for(timeout=15000)
                   else:
-                      page.locator('#hub').wait_for(state='hidden',timeout=15000)
-                      page.locator('.nghome:visible, #back:visible, #ngarcback:visible, #home:visible').first.click(timeout=10000)
-                      stage.wait_for(state='visible',timeout=15000)
-                  report.append({'test':'navigation / '+id,'pass':True})
+                      pg.locator('#page .p55hero').wait_for(timeout=15000)
+                      assert pg.evaluate('window.NexusPremium55.module')==id,id
+              def home(pg,id):
+                  if id=='event':
+                      pg.keyboard.press('Escape')
+                      pg.locator('#christmas59').wait_for(state='hidden',timeout=10000)
+                  else:
+                      pg.locator('#page #back:visible, #page #ngarcback:visible, .nghome:visible').first.click(timeout=15000)
+                  pg.locator('#orbit61 .o61-stage').wait_for(state='visible',timeout=15000)
+              selectors={'collection':'#colSearch','lab':'.nxchamber','arena':'#matchLobby','arcade':'iframe.ngarcframe','shop':'[data-t8open]','puzzles':'#roomContent .feature','profile':'#playerName','settings':'#set_volume','evolution':'[data-evo]','training':'#roomContent'}
+              for id in modules:
+                  enter(page,id)
+                  page.wait_for_timeout(500)
+                  assert not page.evaluate('window.NexusPremium55.architectureActive'),id
+                  if id!='event':
+                      assert page.locator('#page '+forbidden.replace(',',', #page ')).count()==0,id
+                      assert page.locator('#page .p55planet').evaluate('(im)=>im.complete&&im.naturalWidth>0'),id
+                      assert page.locator(selectors[id]).count()>0,(id,selectors[id])
+                      assert page.locator('#page .p55hero').evaluate('(e)=>e.getBoundingClientRect().width>0'),id
+                      if id=='settings':
+                          assert page.locator('#cityTravelSpeed,#livingDiagnostic,.settings60 [name=scale]').count()==0
+                          assert 'Kamera miasta 360' not in page.locator('#page').inner_text()
+                      if id=='collection':
+                          gallery=page.locator('#cityGalleryPick')
+                          assert gallery.count()==1
+                          page.locator('#cityGalleryTurn').click()
+                          page.locator('#cityGalleryZoom').click()
+                          page.locator('#colSearch').fill('star')
+                          page.locator('#colSearch').fill('')
+                          report.append({'test':'collection search, rotation, zoom','pass':True})
+                          page.evaluate('window.scrollTo(0,0)')
+                      if id=='arcade':
+                          page.wait_for_function("document.querySelector('.ngarcframe')?.contentWindow?.arcade")
+                          report.append({'test':'arcade real iframe API','pass':True})
+                  page.screenshot(path='module-'+id+'.png')
+                  home(page,id)
+                  report.append({'test':'navigation + no metropolis / '+id,'pass':True})
+              # Test the original save system using a disposable browser profile.
+              enter(page,'profile')
+              oldname=page.locator('#playerName').input_value()
+              page.locator('#playerName').fill('QA NEXUS 55')
+              page.locator('#playerName').press('Tab')
+              home(page,'profile')
+              page.reload(wait_until='load',timeout=90000)
+              stage.wait_for(state='visible',timeout=60000)
+              enter(page,'profile')
+              assert page.locator('#playerName').input_value()=='QA NEXUS 55'
+              page.locator('#playerName').fill(oldname)
+              page.locator('#playerName').press('Tab')
+              home(page,'profile')
+              report.append({'test':'profile persistence after reload','pass':True})
+              # Desktop and mobile module checks; all modules on both orientations.
+              for label,viewport in [('portrait',{'width':390,'height':844}),('landscape',{'width':802,'height':360})]:
+                  test=browser.new_page(viewport=viewport,device_scale_factor=1,locale='pl-PL',has_touch=True)
+                  test.on('pageerror',lambda e: errors.append(str(e)))
+                  test.goto(url,wait_until='load',timeout=90000)
+                  for id in modules:
+                      enter(test,id)
+                      assert not test.evaluate('window.NexusPremium55.architectureActive'),(label,id)
+                      if id!='event':
+                          assert test.locator('#page '+forbidden.replace(',',', #page ')).count()==0,(label,id)
+                          assert test.locator('#page .p55hero').evaluate('(e)=>{let r=e.getBoundingClientRect();return r.width>0&&r.left>=-2&&r.right<=innerWidth+2}'),(label,id)
+                      if id in ['collection','lab','settings','event']:
+                          test.screenshot(path='module-'+label+'-'+id+'.png')
+                      home(test,id)
+                  report.append({'test':'all eleven modules / '+label,'pass':True})
+                  test.close()
+              page.bring_to_front()
               page.locator('#orbit61 [data-motion]').click()
               assert page.evaluate('window.NexusOrbit61.motion') is False
               page.locator('#orbit61 [data-motion]').click()
@@ -94,7 +160,7 @@ jobs:
               report.append({'test':'motion toggle','pass':True})
               page.locator('#orbit61 [data-planet=sun]').click()
               page.locator('#o61-updates[open]').wait_for()
-              assert 'P05.4' in page.locator('#o61-updates').inner_text()
+              assert 'P05.5' in page.locator('#o61-updates').inner_text()
               page.locator('#o61-updates [data-close]').click()
               report.append({'test':'updates dialog','pass':True})
               page.reload(wait_until='load',timeout=90000)
@@ -106,53 +172,53 @@ jobs:
                   page.evaluate("""text=>{let el=document.getElementById('qa-record-caption');if(!el){el=document.createElement('div');el.id='qa-record-caption';el.style.cssText='position:fixed;bottom:10px;left:50%;transform:translateX(-50%);z-index:2147483647;pointer-events:none;background:#07101ced;color:#f5e1bd;padding:9px 20px;font:600 16px system-ui;border:1px solid #c9ad7880;border-radius:8px;box-shadow:0 6px 24px #0008;white-space:nowrap';document.body.append(el)}el.textContent=text}""",text)
               page.bring_to_front()
               page.mouse.move(5,5)
-              caption('NEXUS V61 P05.4 | Orbita Premium')
-              recorder=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','x11grab','-framerate','30','-video_size','1280x720','-i',':99','-t','34','-c:v','libx264','-preset','veryfast','-crf','21','-maxrate','3.8M','-bufsize','7.6M','-pix_fmt','yuv420p','-movflags','+faststart','NEXUS_P05_4.mp4'])
-              page.wait_for_timeout(5500)
-              caption('9 planet • nowe tło • oprawa Premium')
-              page.wait_for_timeout(4500)
-              caption('Christmas Event | nowa lodowa planeta')
-              page.locator('#orbit61 [data-planet=event]').hover()
-              page.wait_for_timeout(2200)
-              page.locator('#orbit61 [data-planet=event]').click()
-              page.locator('#christmas59[open]').wait_for(timeout=10000)
-              caption('Bezpośrednie wejście do istniejącego sezonu świątecznego')
-              page.wait_for_timeout(6500)
-              page.keyboard.press('Escape')
-              stage.wait_for(state='visible',timeout=10000)
-              caption('Słońce | informacje o aktualizacji')
-              page.locator('#orbit61 [data-planet=sun]').click()
-              page.locator('#o61-updates[open]').wait_for()
-              page.wait_for_timeout(4500)
-              page.locator('#o61-updates [data-close]').click()
-              caption('Zachowana nawigacja | wszystkie dotychczasowe moduły')
-              page.locator('#orbit61 [data-planet=collection]').click()
-              page.locator('#hub').wait_for(state='hidden',timeout=15000)
-              page.wait_for_timeout(3500)
-              page.locator('.nghome:visible, #back:visible, #ngarcback:visible, #home:visible').first.click(timeout=10000)
-              stage.wait_for(state='visible',timeout=15000)
-              caption('Orbita Premium | jedyne menu główne')
-              page.wait_for_timeout(7500)
-              assert recorder.wait(timeout=45)==0
+              caption('NEXUS V61 P05.5 | Orbita Premium bez Metropolii')
+              recorder=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','x11grab','-framerate','30','-video_size','1280x720','-i',':99','-t','115','-c:v','libx264','-preset','veryfast','-crf','21','-maxrate','1.25M','-bufsize','2.5M','-pix_fmt','yuv420p','-movflags','+faststart','NEXUS_P05_5.mp4'],stdin=subprocess.PIPE)
+              try:
+                  page.wait_for_timeout(4000)
+                  for id in modules:
+                      caption(labels[id])
+                      enter(page,id)
+                      page.wait_for_timeout(2600)
+                      if id in ['collection','lab','shop','profile','arena','evolution','training','puzzles','settings']:
+                          page.mouse.wheel(0,440)
+                          page.wait_for_timeout(1500)
+                          page.evaluate('window.scrollTo({top:0,behavior:"instant"})')
+                      else:
+                          page.wait_for_timeout(1500)
+                      home(page,id)
+                      page.wait_for_timeout(800)
+                  caption('Słońce | informacje o aktualizacji P05.5')
+                  page.locator('#orbit61 [data-planet=sun]').click()
+                  page.wait_for_timeout(3500)
+                  page.locator('#o61-updates [data-close]').click()
+                  caption('Jedno menu główne • dziewięć planet • zachowane funkcje')
+                  page.wait_for_timeout(4000)
+              finally:
+                  if recorder.poll() is None:
+                      recorder.stdin.write(b'q\n')
+                      recorder.stdin.flush()
+                  assert recorder.wait(timeout=45)==0
               assert not errors,errors
-              assert Path('NEXUS_P05_4.mp4').stat().st_size<=20000000
+              assert Path('NEXUS_P05_5.mp4').stat().st_size<=20000000
               browser.close()
           Path('acceptance.json').write_text(json.dumps({'tests':report,'page_errors':errors},ensure_ascii=False,indent=2))
           PY
-          ffprobe -v error -show_entries stream=codec_name,avg_frame_rate,width,height -show_entries format=duration,size -of json NEXUS_P05_4.mp4 > video-info.json
+          ffprobe -v error -show_entries stream=codec_name,avg_frame_rate,width,height -show_entries format=duration,size -of json NEXUS_P05_5.mp4 > video-info.json
           cat acceptance.json video-info.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: NEXUS-P05.4-acceptance
+          name: NEXUS-P05.5-acceptance
           path: |
-            NEXUS_P05_4.mp4
+            NEXUS_P05_5.mp4
             acceptance.json
             video-info.json
             orbit-*.png
+            module-*.png
           retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
-          name: NEXUS-P05.4-full-game
-          path: BVB_NEXUS_V61_WEB_P05_4_ORBIT_PREMIUM.html
+          name: NEXUS-P05.5-full-game
+          path: BVB_NEXUS_V61_WEB_P05_5_ORBIT_INTEGRATED.html
           retention-days: 7
