@@ -33,7 +33,7 @@ jobs:
     needs: [module-tests, engine-tests, world-tests, save-tests]
     uses: ./.github/workflows/p55-film.yml
   publish-tested-game:
-    if: github.ref == 'refs/heads/development'
+    if: github.ref == 'refs/heads/development' && vars.NEXUS_P06_RELEASE_APPROVED == 'true'
     needs: [module-tests, engine-tests, world-tests, save-tests]
     runs-on: ubuntu-latest
     permissions:

@@ -1,11 +1,13 @@
 {
-  "version": "P05.6",
-  "label": "NEXUS V61 P05.6 — Atlas Orbity",
-  "entry": "BVB_NEXUS_V61_WEB_P05_6_ORBIT_WORLDS.html",
+  "version": "P06",
+  "label": "NEXUS V61 P06 — Archiwum form",
+  "entry": "BVB_NEXUS_V61_WEB_P06_ARCHIVE.html",
   "steps": [
     "build.py",
     "orbit-premium.py",
     "orbit-integrated.py",
-    "orbit-worlds.py"
-  ]
+    "orbit-worlds.py",
+    "collection-integrated.py"
+  ],
+  "releaseReady": false
 }
