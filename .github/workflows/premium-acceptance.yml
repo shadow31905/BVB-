@@ -106,13 +106,15 @@ jobs:
                           assert page.locator('#cityTravelSpeed,#livingDiagnostic,.settings60 [name=scale]').count()==0
                           assert 'Kamera miasta 360' not in page.locator('#page').inner_text()
                       if id=='collection':
-                          gallery=page.locator('#cityGalleryPick')
-                          assert gallery.count()==1
-                          page.locator('#cityGalleryTurn').click()
-                          page.locator('#cityGalleryZoom').click()
-                          page.locator('#colSearch').fill('star')
+                          assert page.locator('#archive06').count()==1
+                          assert page.locator('#cityGalleryPick,#cityGalleryTurn,#cityGalleryDemo').count()==0
+                          page.locator('#archive06 [data-p06="pick:fire"]').click()
+                          page.locator('#archive06 [data-p06="zoom:1"]').click()
+                          assert page.locator('#p06Zoom').inner_text()=='125%'
+                          page.locator('#colSearch').fill('???')
+                          assert page.locator('.p06-card:not(.p06-secret)').count()==0
                           page.locator('#colSearch').fill('')
-                          report.append({'test':'collection search, rotation, zoom','pass':True})
+                          report.append({'test':'P06 real archive search, secret protection and 2D zoom','pass':True})
                           page.evaluate('window.scrollTo(0,0)')
                       if id=='arcade':
                           page.wait_for_function("document.querySelector('.ngarcframe')?.contentWindow?.arcade")
