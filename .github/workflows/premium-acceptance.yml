@@ -84,7 +84,7 @@ jobs:
                       page.locator('#christmas59').wait_for(state='hidden',timeout=10000)
                   else:
                       page.locator('#hub').wait_for(state='hidden',timeout=15000)
-                      page.locator('#home').click(timeout=10000)
+                      page.locator('.nghome:visible, #back:visible, #ngarcback:visible, #home:visible').first.click(timeout=10000)
                       stage.wait_for(state='visible',timeout=15000)
                   report.append({'test':'navigation / '+id,'pass':True})
               page.locator('#orbit61 [data-motion]').click()
@@ -129,7 +129,7 @@ jobs:
               page.locator('#orbit61 [data-planet=collection]').click()
               page.locator('#hub').wait_for(state='hidden',timeout=15000)
               page.wait_for_timeout(3500)
-              page.locator('#home').click(timeout=10000)
+              page.locator('.nghome:visible, #back:visible, #ngarcback:visible, #home:visible').first.click(timeout=10000)
               stage.wait_for(state='visible',timeout=15000)
               caption('Orbita Premium | jedyne menu główne')
               page.wait_for_timeout(7500)
@@ -142,6 +142,7 @@ jobs:
           ffprobe -v error -show_entries stream=codec_name,avg_frame_rate,width,height -show_entries format=duration,size -of json NEXUS_P05_4.mp4 > video-info.json
           cat acceptance.json video-info.json
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: NEXUS-P05.4-acceptance
           path: |
