@@ -1,11 +1,13 @@
 name: NEXUS — current game
 on:
   push:
-    branches: [main]
+    branches: [main, development]
     paths:
       - 'game/**'
       - 'manifest.json'
       - 'current.json'
+      - 'vercel.json'
+      - '.github/workflows/save-continuity.yml'
       - '**.py'
       - '**.js'
       - '.github/workflows/world-review.yml'
@@ -26,6 +28,26 @@ jobs:
     uses: ./.github/workflows/p55-regression.yml
   world-tests:
     uses: ./.github/workflows/world-review.yml
+  save-tests:
+    uses: ./.github/workflows/save-continuity.yml
   film:
-    needs: [module-tests, engine-tests, world-tests]
+    needs: [module-tests, engine-tests, world-tests, save-tests]
     uses: ./.github/workflows/p55-film.yml
+  publish-tested-game:
+    if: github.ref == 'refs/heads/development'
+    needs: [module-tests, engine-tests, world-tests, save-tests]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - name: Publish only the validated commit
+        run: |
+          set -euo pipefail
+          git fetch origin main development
+          test "$(git ls-remote origin refs/heads/development | cut -f1)" = "$GITHUB_SHA"
+          git merge-base --is-ancestor origin/main "$GITHUB_SHA"
+          git push origin "$GITHUB_SHA:refs/heads/main"

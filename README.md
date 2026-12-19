@@ -2,10 +2,8 @@
 
 Repozytorium kodu gry. Aktualna wersja: `current.json` (P05.6).
 
-Kompilacja: `python3 build_current.py`.
+Kompilacja lokalna: `python3 build_current.py`. Kompilacja WWW: `python3 build_web.py` (katalog `dist`, stały adres `/`, skrypt gry z hashem treści).
 
-Gałąź `main` jest wspólnym źródłem gry. Skrypty kompilacji, testów i nagrań są infrastrukturą techniczną. Raporty, ustalenia i filmy przekazywane są w rozmowie ChatGPT, nie jako dokumentacja produkcyjna w kodzie gry.
+Nowe zmiany gry zapisuj na gałęzi `development`. CI sprawdza mechaniki, moduły, jakość techniczną planet oraz zachowanie postępu przy wymianie wersji pod tym samym adresem. Dopiero pomyślna weryfikacja pozwala opublikować sprawdzony commit na `main`. Hosting musi być połączony z `main`. Raporty i filmy przekazywane w czacie, nie w kodzie gry.
 
-Aktualizacje muszą zachowywać zapis i identyfikatory danych gracza. Zmiany formatu wymagają migracji bez utraty postępu i testu przejścia między wersjami. Nie zmieniaj adresu uruchomienia gry bez zapewnienia migracji zapisów.
-
-Repozytorium prywatne. Hosting gry nie jest jeszcze skonfigurowany.
+Nie zmieniaj kluczy zapisu ani identyfikatorów przedmiotów bez zgodnej migracji. Zapis pozostaje w przeglądarce pod tym samym originem; przeniesienie na inny adres lub urządzenie wymaga migracji/eksportu danych. Nie czyść localStorage podczas aktualizacji.

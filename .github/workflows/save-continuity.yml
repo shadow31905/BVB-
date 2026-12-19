@@ -1,0 +1,43 @@
+name: NEXUS — save continuity
+on:
+  workflow_call:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  continuity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Build previous released game
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_REF" = "refs/heads/development" ]; then
+            git fetch --depth=1 origin main
+            BASE=$(git rev-parse FETCH_HEAD)
+          elif [ -n "$BEFORE" ] && ! [[ "$BEFORE" =~ ^0+$ ]]; then
+            git fetch --depth=1 origin "$BEFORE"
+            BASE=$(git rev-parse FETCH_HEAD)
+          else
+            BASE="$GITHUB_SHA"
+          fi
+          git worktree add --detach /tmp/nexus-previous "$BASE"
+          cd /tmp/nexus-previous
+          if [ -f build_web.py ]; then
+            python3 build_web.py
+          else
+            python3 build_current.py
+            mkdir -p dist
+            python3 -c "import json,shutil; shutil.copyfile(json.load(open('current.json'))['entry'],'dist/index.html')"
+          fi
+      - name: Package current game and verify migration in same browser
+        run: |
+          python3 build_web.py
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+          python3 tests/save_continuity.py /tmp/nexus-previous/dist dist
