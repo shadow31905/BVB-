@@ -49,6 +49,7 @@ jobs:
               page.wait_for_timeout(1200)
               def check_layout(pg, label):
                   pg.locator('#orbit61 .o61-stage').wait_for(state='visible',timeout=60000)
+                  pg.locator('.nxintro').wait_for(state='hidden',timeout=15000)
                   pg.wait_for_timeout(400)
                   data=pg.evaluate("""() => {
                     let s=document.querySelector('#orbit61 .o61-stage').getBoundingClientRect();
@@ -143,10 +144,13 @@ jobs:
                   test.goto(url,wait_until='load',timeout=90000)
                   for id in modules:
                       enter(test,id)
+                      test.wait_for_timeout(400)
+                      test.screenshot(path='module-'+label+'-'+id+'.png')
                       assert not test.evaluate('window.NexusPremium55.architectureActive'),(label,id)
                       if id!='event':
                           assert test.locator('#page '+forbidden.replace(',',', #page ')).count()==0,(label,id)
-                          assert test.locator('#page .p55hero').evaluate('(e)=>{let r=e.getBoundingClientRect();return r.width>0&&r.left>=-2&&r.right<=innerWidth+2}'),(label,id)
+                          rect=test.locator('#page .p55hero').evaluate('(e)=>{let r=e.getBoundingClientRect();return {w:r.width,l:r.left,r:r.right,v:innerWidth}}')
+                          assert rect['w']>0 and rect['l']>=-2 and rect['r']<=rect['v']+2,(label,id,rect)
                       if id in ['collection','lab','settings','event']:
                           test.screenshot(path='module-'+label+'-'+id+'.png')
                       home(test,id)
