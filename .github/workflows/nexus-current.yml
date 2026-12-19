@@ -6,7 +6,6 @@ on:
       - 'game/**'
       - 'manifest.json'
       - 'current.json'
-      - 'vercel.json'
       - '.github/workflows/save-continuity.yml'
       - '**.py'
       - '**.js'
@@ -51,3 +50,29 @@ jobs:
           test "$(git ls-remote origin refs/heads/development | cut -f1)" = "$GITHUB_SHA"
           git merge-base --is-ancestor origin/main "$GITHUB_SHA"
           git push origin "$GITHUB_SHA:refs/heads/main"
+  pages:
+    # Explicit opt-in; enabling Pages can expose the compiled game publicly.
+    if: ${{ always() && vars.NEXUS_PAGES_ENABLED == 'true' && needs.module-tests.result == 'success' && needs.engine-tests.result == 'success' && needs.world-tests.result == 'success' && needs.save-tests.result == 'success' && (github.ref == 'refs/heads/main' || needs.publish-tested-game.result == 'success') }}
+    needs: [module-tests, engine-tests, world-tests, save-tests, publish-tested-game]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Confirm validated version is current
+        run: test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+      - uses: actions/configure-pages@v5
+      - run: python3 build_web.py
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - uses: actions/deploy-pages@v4
+        id: deployment

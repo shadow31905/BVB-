@@ -14,7 +14,7 @@ if end <= start or b"</script>" in original[start+8:end]:
 script = original[start+len(b"<script>"):end]
 digest = hashlib.sha256(script).hexdigest()
 asset = "assets/nexus-" + digest[:24] + ".js"
-tag = ('<script src="/' + asset + '"></script>').encode("ascii")
+tag = ('<script src="./' + asset + '"></script>').encode("ascii")
 index = original[:start] + tag + original[end+len(b"</script>"):]
 assert index.replace(tag, b"<script>" + script + b"</script>", 1) == original
 for data in (index, script):

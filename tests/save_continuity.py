@@ -25,7 +25,7 @@ profile = {
  "maps":[0,2,6],"earned":["qa-save"],"history":[{"label":"QA","coins":150,"gems":2,"xp":50}]},
  "favorites":["collection","lab"],
  "settings":{"theme":"neon","quality":"high","camera":"top","volume":41,"animations":True,"arenaSize":55},
- "extras":{"dupes":{"fire":7},"upgrades":{"fire":3},"evolved":["fire"],"skins":["Lazur"],
+ "extras":{"testV8Initialized":True,"dupes":{"fire":7},"upgrades":{"fire":3},"evolved":["fire"],"skins":["Lazur"],
  "equipped":{"fire":"Lazur"},"puzzle":None,"solved":[],"puzzleStep":2},
  "upgrade":{"ballStats":{"fire":{"rounds":24,"wins":15,"losses":9,"draws":0,"damage":1500,"seconds":720,"skills":11}}},
  "ext03":{"history":[],"music":35,"fx":80,"fusions":[{"a":"fire","b":"ice","va":1,"vb":1}]},
