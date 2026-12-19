@@ -1,0 +1,10 @@
+BALL_SPRITES["secret_regen2"]=BALL_SPRITES["secret_regen1"];
+BALL_SPRITES["secret_sound2"]=BALL_SPRITES["secret_sound1"];
+BALL_SPRITES["secret_nature2"]=BALL_SPRITES["secret_nature1"];
+BALL_SPRITES["secret_build2"]=BALL_SPRITES["secret_build1"];
+BALL_SPRITES["secret_alchemy2"]=BALL_SPRITES["secret_alchemy1"];
+BALL_SPRITES["secret_beast2"]=BALL_SPRITES["secret_beast1"];
+BALL_SPRITES["secret_abom2"]=BALL_SPRITES["secret_abom1"];
+BALL_SPRITES["secret_illusion2"]=BALL_SPRITES["secret_illusion1"];
+BALL_SPRITES["secret_oracle2"]=BALL_SPRITES["secret_oracle1"];
+BALL_SPRITES["secret_emperor2"]=BALL_SPRITES["secret_emperor1"];
