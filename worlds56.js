@@ -10,7 +10,7 @@ puzzles:{name:'Zagadki',note:'Ciemna skorupa i świetliste nieregularne szczelin
 profile:{name:'Profil',note:'Kontynenty, oceany, niezależne chmury',seed:863,air:[91,169,255],speed:57,tilt:-.23,cloud:true},
 shop:{name:'Sklep',note:'Skalisty świat, złote złoża, pierścień',seed:983,air:[237,186,96],speed:68,tilt:.15,ring:true},
 settings:{name:'Ustawienia',note:'Srebrno-błękitna powierzchnia i struktury technologiczne',seed:1201,air:[120,181,231],speed:81,tilt:.08},
-event:{name:'Christmas Event',note:'Śnieg, lodowe oceany, zorza, świąteczne światła',seed:1427,air:[100,240,198],speed:64,tilt:-.19,cloud:true,ring:true},
+event:{name:'Christmas Event',note:'Śnieg, lodowe oceany, zorza, świąteczne światła',seed:1427,air:[100,240,198],speed:64,tilt:-.19,cloud:true},
 sun:{name:'Słońce',note:'Złoto-pomarańczowa fotosfera, granulacja i korona',seed:1693,air:[255,156,55],speed:44,tilt:.06}
 };
 const ids=Object.keys(spec),maps={},meshes=new Map();
@@ -20,6 +20,15 @@ return mix(mix(mix(hash(X,Y,Z,s),hash(X+1,Y,Z,s),u),mix(hash(X,Y+1,Z,s),hash(X+1
 function f(x,y,z,s,k=4){let a=0,v=.56,n=0;for(let i=0;i<k;i++){a+=v*noise(x,y,z,s+i*31);n+=v;x=x*2.03+7.13;y=y*2.03-3.29;z=z*2.03+5.17;v*=.48}return a/n}
 function palette(a,b,t){return [mix(a[0],b[0],t),mix(a[1],b[1],t),mix(a[2],b[2],t)]}
 function multi(colors,t){let p=cl(t)*(colors.length-1),i=Math.min(colors.length-2,Math.floor(p));return palette(colors[i],colors[i+1],p-i)}
+// Coherent 3D mineral cells: no pasted texture islands, no UV discontinuity.
+function crystals(x,y,z,s){
+ let X=Math.floor(x),Y=Math.floor(y),Z=Math.floor(z),best=1e9,next=1e9,vx=0,vy=0,vz=0,tint=0;
+ for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++){
+  let i=X+a,j=Y+b,k=Z+c,px=i+.15+.7*hash(i,j,k,s+1)-x,py=j+.15+.7*hash(i,j,k,s+2)-y,pz=k+.15+.7*hash(i,j,k,s+3)-z,d=px*px+py*py+pz*pz;
+  if(d<best){next=best;best=d;vx=px;vy=py;vz=pz;tint=hash(i,j,k,s+4)}else if(d<next)next=d
+ }
+ let L=Math.hypot(vx,vy,vz)||1;return {boundary:Math.sqrt(next)-Math.sqrt(best),facet:cl(.5+.5*(vx*.5+vy*.72+vz*.48)/L),tint,distance:Math.sqrt(best)}
+}
 function material(id,x,y,z,lon,lat){
 const s=spec[id].seed;
 const n=(k,o=0)=>noise(x*k+13,y*k-9,z*k+4,s+o);
@@ -38,16 +47,32 @@ let bands=.5+.5*Math.sin(jet),vortex=fb(7,109,4);
 let hue=cl(bands*.45+vortex*.55);
 c=multi([[49,24,103],[111,47,181],[231,84,163],[251,166,189],[97,177,221]],hue);
 let fil=.5+.5*Math.sin(jet*3.1+detail*11);c=palette(c,[241,214,220],sm(.75,.99,fil)*.22);
-let storm=sm(.62,.81,vortex);c=palette(c,[255,190,103],storm*.76);h=0;cloud=0;break;}
+// Three independent, spatially continuous atmospheric cyclones on the sphere.
+for(const [ax,ay,az,hue] of [[.78,.30,.55,0],[-.60,-.48,.64,1],[-.10,.64,-.76,2]]){
+ let L=Math.hypot(ax,ay,az),cx=ax/L,cy=ay/L,cz=az/L,dp=x*cx+y*cy+z*cz,rad=Math.acos(cl(dp,-1,1));
+ if(rad<.46){
+  let ex=-cz,ez=cx,E=Math.hypot(ex,ez)||1;ex/=E;ez/=E;
+  let bx=cy*ez,by=cz*ex-cx*ez,bz=-cy*ex;
+  let a=Math.atan2(x*bx+y*by+z*bz,x*ex+z*ez);
+  let arm=.5+.5*Math.sin(3*a+rad*26+warp*2.8),mask=1-sm(.14,.46,rad);
+  let col=multi(hue===0?[[95,32,144],[238,120,190],[255,217,156]]:hue===1?[[46,89,158],[129,213,225],[242,163,210]]:[[86,27,132],[229,86,139],[251,193,107]],arm);
+  c=palette(c,col,mask*.86);
+  c=palette(c,[66,29,116],(1-sm(.028,.075,rad))*.75);
+ }
+}
+let storm=sm(.62,.81,vortex);c=palette(c,[255,190,103],storm*.35);h=0;cloud=0;break;}
 case 'arena':{
 let cracks=1-sm(.004,.026,ridge);let secondary=1-sm(.003,.017,Math.abs(n(21,811)-.5));let lava=cl(cracks*sm(.30,.57,broad)+secondary*.24*sm(.46,.71,warp));
 c=multi([[16,16,24],[39,31,34],[100,70,58]],cl(broad*.75+detail*.25));
 c=palette(c,[160,42,18],line*.5);c=palette(c,palette([227,59,12],[255,227,114],sm(.46,.92,lava)),lava);em=lava;h=detail*.85-lava*.25;break;}
 case 'collection':{
-let facets=Math.floor(fb(9,201,3)*9)/9,cleave=Math.abs(Math.sin(21*x+13*y+8*z+warp*4))*Math.abs(Math.sin(7*x-24*y+16*z+detail*5));
-let silver=sm(.67,.84,facets+cleave*.17)*(.5+.5*grain);
-c=multi([[28,20,58],[67,40,118],[126,74,175],[199,145,235]],cl(facets*.8+cleave*.22));
-c=palette(c,[220,232,247],silver*.8);em=sm(.78,.97,cleave)*.13;h=facets*.55+detail*.35;break;}
+let cell=crystals(x*10+warp*.45,y*10+detail*.45,z*10+broad*.45,s+73);
+let group=sm(.30,.64,broad),facet=Math.floor(cell.facet*5)/5,edge=1-sm(.012,.085,cell.boundary);
+let cleave=Math.abs(Math.sin(19*x+17*y+8*z+warp*3))*Math.abs(Math.sin(7*x-21*y+16*z+detail*3));
+let silver=cl(edge*.45+sm(.77,.96,facet*.68+cell.tint*.32)*group);
+c=multi([[30,18,55],[69,35,111],[120,61,174],[191,126,230],[228,197,245]],cl(facet*.58+cell.tint*.25+group*.17));
+c=palette(c,[33,23,56],(1-group)*.50);
+c=palette(c,[226,237,251],silver*.85+cleave*.05);em=cell.tint*.09;h=facet*.55+detail*.2;break;}
 case 'puzzles':{
 let r2=Math.abs(f(x*5+warp*3,y*5+detail*3,z*5+broad*3,s+901,4)-.5);
 let fiss=1-sm(.006,.032,r2),shade=sm(.26,.64,broad);
@@ -65,19 +90,25 @@ let ore=sm(.55,.74,fb(5,41,4)),vein=1-sm(.003,.029,Math.abs(n(24,62)-.5));let go
 c=multi([[48,32,28],[102,77,53],[159,135,93]],cl(broad*.7+detail*.3));
 c=palette(c,palette([153,97,30],[255,223,119],cl(grain*.46+detail*.54)),gold);em=gold*.06;h=detail*.6+gold*.13;break;}
 case 'settings':{
-let latgrid=1-sm(.014,.055,Math.abs(Math.sin(lat*18))),longrid=1-sm(.014,.055,Math.abs(Math.sin(lon*24)));
-let circuit=cl((latgrid+longrid)*sm(.36,.56,broad)*sm(.2,.6,1-Math.abs(y)));
-let plates=(Math.floor(detail*7)/7);
-c=multi([[31,46,68],[105,133,156],[205,220,232]],cl(broad*.42+plates*.58));
-c=palette(c,[68,182,222],circuit*.65);em=circuit*.38;h=plates*.38;break;}
+let polar=sm(.16,.42,1-Math.abs(y)),A=lat*12/Math.PI,B=lon*16/Math.PI;
+let u=A-Math.floor(A),v=B-Math.floor(B),node=hash(Math.floor(A),Math.floor(B+32)%32,0,s+57);
+let hor=1-sm(.013,.035,Math.min(u,1-u)),vert=1-sm(.013,.035,Math.min(v,1-v));
+let mask=sm(.16,.42,polar),seam=cl(hor+vert)*mask;
+let trace=cl((1-sm(.012,.028,Math.abs(u-.27)))*sm(.1,.22,v)*(1-sm(.75,.92,v))+(1-sm(.014,.032,Math.abs(v-.73)))*sm(.27,.40,u)*(1-sm(.71,.89,u)))*mask;
+let junction=Math.exp(-((u-.27)**2+(v-.73)**2)/.0012)*mask;
+let plates=cl(detail*.35+node*.3+broad*.35);
+c=multi([[31,50,73],[88,117,146],[149,180,202],[213,231,239]],cl(plates*1.25));
+c=palette(c,[24,49,70],seam*.62);
+c=palette(c,[109,205,234],trace*.70+junction*.70);em=trace*.40+junction*.72;h=plates*.32+seam*.08;break;}
 case 'event':{
 let land=sm(.43,.58,broad),ice=sm(.22,.75,detail),polar=sm(.6,.9,Math.abs(y));
 let ocean=palette([18,81,117],[127,203,222],ice),snow=palette([111,167,184],[237,248,250],sm(.31,.67,detail));
 c=palette(palette(ocean,snow,land),[230,248,250],polar*.7);
-let aurora=Math.exp(-Math.pow((Math.abs(y)-.72-.07*Math.sin(lon*5+warp*6))/.035,2))*(.4+.6*n(19,3));
-c=palette(c,[79,245,163],aurora*.72);em=aurora*.7;
-let point=sm(.79,.92,n(90,63))*land*(1-polar);c=palette(c,grain>.52?[255,206,93]:[235,87,85],point);em=cl(em+point*.85);
-water=(1-land)*.45;h=detail*.42;cloud=sm(.57,.76,fb(8,573,3));break;}
+let aurora=Math.exp(-Math.pow((Math.abs(y)-.76-.065*Math.sin(lon*5+warp*6))/.062,2))*(.6+.4*n(19,3));
+c=palette(c,[71,248,172],aurora*.93);em=aurora*.76;
+let point=sm(.68,.87,n(48,63))*sm(.52,.67,fb(5,52,2))*land*(1-polar);
+c=palette(c,grain>.52?[255,211,94]:[247,96,78],point);em=cl(em+point*.95);
+water=(1-land)*.45;h=detail*.42;cloud=sm(.61,.79,fb(8,573,3))*.74;break;}
 case 'sun':{
 let cells=fb(28,38,3),gran=1-sm(.015,.07,Math.abs(n(66,411)-.5));
 let active=sm(.52,.75,fb(5,227,4)),spot=sm(.77,.89,fb(6,333,3))*sm(.42,.64,detail);
@@ -117,12 +148,29 @@ let u=(Math.atan2(tx,z)+angle)/TAU+.5,v=.5-Math.asin(cl(ty,-1,1))/Math.PI;u-=Mat
 let red=sample(t,u,v,0),green=sample(t,u,v,1),blue=sample(t,u,v,2),em=sample(t,u,v,3)/255,h=sample(t,u,v,4)/255,water=sample(t,u,v,5)/255;
 let light=cl(x*lx+y*ly+z*lz),bump=(sample(t,u+1/W,v,4)-sample(t,u-1/W,v,4))/255;
 let shade=id==='sun'?(.74+.26*z):(.24+.76*Math.pow(cl(light+bump*.32),.84));let rim=Math.pow(1-z,3)*(.16+.48*light),specular=Math.pow(cl(x*hx+y*hy+z*hz),24)*water*72;
-let glow=id==='sun'?0:em*64;
+let activity=id==='arena'?(.80+.20*Math.sin(u*TAU*7+v*13-cloudPhase*19)):1;
+let glow=id==='sun'?0:em*64*activity;
+let emission=id==='lab'?[.16,1,.89]:id==='puzzles'?[.65,.46,1]:id==='settings'?[.32,.81,1]:id==='event'?[.45,1,.70]:id==='arena'?[1,.48,.12]:[1,.76,.44];
 if(m.cloud){let cloud=sample(t,u+cloudPhase/TAU,v,6)/255*.72;red=mix(red,233,cloud);green=mix(green,243,cloud);blue=mix(blue,250,cloud)}
-d[p]=cl(red*shade+glow+m.air[0]*rim+specular,0,255);d[p+1]=cl(green*shade+glow*.52+m.air[1]*rim+specular,0,255);d[p+2]=cl(blue*shade+glow*.24+m.air[2]*rim+specular,0,255);d[p+3]=Math.round(alpha*255);
+d[p]=cl(red*shade+glow*emission[0]+m.air[0]*rim+specular,0,255);d[p+1]=cl(green*shade+glow*emission[1]+m.air[1]*rim+specular,0,255);d[p+2]=cl(blue*shade+glow*emission[2]+m.air[2]*rim+specular,0,255);d[p+3]=Math.round(alpha*255);
 }
 let surface=canvas._surface56;if(!surface||surface.width!==N){surface=document.createElement('canvas');surface.width=surface.height=N;canvas._surface56=surface}surface.getContext('2d').putImageData(im,0,0);ctx.drawImage(surface,0,0);
-if(m.ring)rings(ctx,N,R,id,true);canvas.dataset.rendered='true';
+if(m.ring)rings(ctx,N,R,id,true);
+if(id==='event'){
+ // Project a translucent polar auroral curtain. Its path follows the sphere, not a flat ring.
+ ctx.save();ctx.translate(N/2,N/2);ctx.rotate(-m.tilt);
+ for(let layer=0;layer<5;layer++){
+  let previous=null;for(let j=0;j<=96;j++){
+   let a=j*Math.PI/96,lat=.82+.045*Math.sin(a*7+angle*2)+.026*Math.sin(a*13-angle),r=Math.sqrt(1-lat*lat);
+   let X=Math.cos(a)*r,Y=lat,Z=Math.sin(a)*r;
+   let rise=.024+layer*.012+.025*Math.sin(a*5+cloudPhase*2)**2;
+   let px=X*R*(1+rise),py=-Y*R*(1+rise);
+   if(previous){ctx.beginPath();ctx.moveTo(previous[0],previous[1]);ctx.lineTo(px,py);ctx.strokeStyle='rgba('+ (layer<3?'92,255,164':'104,210,239')+','+(.12+.28*Math.sin(a))*(1-layer*.14)+')';ctx.lineWidth=Math.max(.6,R*.018);ctx.stroke()}previous=[px,py]
+  }
+ }
+ ctx.restore()
+}
+canvas.dataset.rendered='true';
 }
 function create(id,N=144){let c=document.createElement('canvas');c.width=c.height=N;c.dataset.world=id;c.setAttribute('aria-hidden','true');return c}
 function still(id){let c=create(id,224);render(c,id,0,-.55,.45,0);return c.toDataURL('image/png')}

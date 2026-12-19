@@ -89,7 +89,9 @@ jobs:
                   modal=phone.locator('#o56-inspect[open]')
                   for id in ids:
                       modal.locator('select').select_option(id)
-                      assert modal.locator('canvas').evaluate('(e)=>{let r=e.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1}'),(label,id)
+                      modal.screenshot(path=f'atlas-{label}-{id}.png')
+                      bounds=modal.locator('canvas').evaluate('(e)=>{let r=e.getBoundingClientRect();return {w:r.width,l:r.left,r:r.right,t:r.top,b:r.bottom,vw:innerWidth,vh:innerHeight}}')
+                      assert bounds['w']>0 and bounds['l']>=0 and bounds['r']<=bounds['vw']+1 and bounds['t']>=0 and bounds['b']<=bounds['vh']+1,(label,id,bounds)
                       modal.screenshot(path=f'atlas-{label}-{id}.png')
                   phone.close()
               assert not errors,errors

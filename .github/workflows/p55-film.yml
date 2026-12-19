@@ -60,7 +60,7 @@ jobs:
               pg.screenshot(path='fullscreen-check.png')
               # Captions use real recording timestamps, never synthetic animation frames.
               t0=time.monotonic()
-              rec=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','x11grab','-draw_mouse','1','-framerate','30','-video_size','1280x720','-i',':99','-t','115','-c:v','libx264','-preset','veryfast','-crf','19','-maxrate','1.3M','-bufsize','2.6M','-pix_fmt','yuv420p','raw.mp4'],stdin=subprocess.PIPE)
+              rec=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','x11grab','-draw_mouse','1','-framerate','30','-video_size','1280x720','-i',':99','-t','145','-c:v','libx264','-preset','veryfast','-crf','19','-maxrate','1.3M','-bufsize','2.6M','-pix_fmt','yuv420p','raw.mp4'],stdin=subprocess.PIPE)
               def caption(text):
                   subtitles.append((time.monotonic()-t0,text))
               def home(id):
@@ -97,15 +97,17 @@ jobs:
                   pg.locator('#orbit61 [data-atlas]').click()
                   atlas=pg.locator('#o56-inspect[open]')
                   atlas.wait_for()
+                  for _ in range(3): atlas.locator('[data-speed]').click()
                   labels={'lab':'Laboratorium — turkusowe żyły minerałów','arcade':'Arcade — gazowe pasma i kolorowe burze','arena':'Graj — aktywne rzeki lawy','collection':'Kolekcja — ametysty i srebrne refleksy','puzzles':'Zagadki — świetliste szczeliny','profile':'Profil — oceany, kontynenty i chmury','shop':'Sklep — złote złoża i pierścień','settings':'Ustawienia — struktury technologiczne','event':'Christmas Event — śnieg, zorza i świąteczne światła','sun':'Słońce — granulacja i korona'}
                   for id,label in labels.items():
                       caption(label)
                       atlas.locator('select').select_option(id)
-                      pg.wait_for_timeout(1200)
-                      for deg in [60,120,180,240,300,360]:
-                          atlas.locator('input').evaluate('(e,v)=>{e.value=v;e.dispatchEvent(new Event("input",{bubbles:true}))}',str(deg))
-                          pg.wait_for_timeout(420)
-                      pg.wait_for_timeout(450)
+                      pg.wait_for_timeout(650)
+                      atlas.locator('[data-play]').click()
+                      seconds=pg.evaluate('id=>window.NexusWorld56.spec[id].speed',id)/12
+                      pg.wait_for_timeout(round(seconds*1000)+650)
+                      atlas.locator('[data-play]').click()
+                      pg.wait_for_timeout(250)
                   atlas.locator('[data-close]').click()
                   for id,label in [('collection','Kolekcja — wejście z nowej planety'),('event','Christmas Event — wejście z lodowej planety'),('lab','Laboratorium — zachowane funkcje')]:
                       caption(label)
