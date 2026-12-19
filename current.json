@@ -1,10 +1,11 @@
 {
-  "version": "P05.5",
-  "label": "NEXUS V61 P05.5 — Orbita Premium",
-  "entry": "BVB_NEXUS_V61_WEB_P05_5_ORBIT_INTEGRATED.html",
+  "version": "P05.6",
+  "label": "NEXUS V61 P05.6 — Atlas Orbity",
+  "entry": "BVB_NEXUS_V61_WEB_P05_6_ORBIT_WORLDS.html",
   "steps": [
     "build.py",
     "orbit-premium.py",
-    "orbit-integrated.py"
+    "orbit-integrated.py",
+    "orbit-worlds.py"
   ]
 }

@@ -1,0 +1,117 @@
+name: NEXUS — individual world review
+on:
+  workflow_call:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  worlds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          node --check worlds56.js
+          python3 build_current.py
+          python3 -m pip install playwright pillow
+          python3 -m playwright install --with-deps chromium
+      - name: Individual quality tests and real game screenshots
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/nexus-http.log 2>&1 &
+          python3 - <<'PY'
+          from playwright.sync_api import sync_playwright
+          from pathlib import Path
+          from PIL import Image,ImageDraw
+          import json,hashlib,time
+          cfg=json.loads(Path('current.json').read_text())
+          url='http://127.0.0.1:8765/'+cfg['entry']
+          ids=['lab','arcade','arena','collection','puzzles','profile','shop','settings','event','sun']
+          reports=[];errors=[];hashes=set()
+          with sync_playwright() as p:
+              b=p.chromium.launch(args=['--no-sandbox'])
+              pg=b.new_page(viewport={'width':1280,'height':720},locale='pl-PL')
+              pg.on('pageerror',lambda e: errors.append(str(e)))
+              pg.goto(url,wait_until='load',timeout=120000)
+              pg.locator('.nxintro').wait_for(state='hidden',timeout=30000)
+              pg.locator('#orbit61 .o61-stage').wait_for(timeout=90000)
+              pg.wait_for_function("document.querySelectorAll('#orbit61 canvas[data-rendered=true]').length===10",timeout=90000)
+              pg.screenshot(path='worlds-orbit-desktop.png')
+              pg.locator('#orbit61 [data-atlas]').click()
+              atlas=pg.locator('#o56-inspect[open]')
+              atlas.wait_for()
+              for id in ids:
+                  atlas.locator('select').select_option(id)
+                  # Review one world at a time; each check completes before the next.
+                  metrics=pg.evaluate("""id=>{
+                    const api=window.NexusWorld56,N=192,T=Math.PI*2;
+                    const read=(a,lx=-.6,ly=.5,c=0)=>{let q=api.render(id,a,lx,ly,N,c);return q.getContext('2d').getImageData(0,0,N,N).data};
+                    const start=read(0),last=read(T),quarter=read(Math.PI/2),other=read(0,.6,-.5),cloud=read(0,-.6,.5,1.0);
+                    const diff=(a,b)=>{let n=0,s=0;for(let i=0;i<a.length;i+=4)if(a[i+3]>245&&b[i+3]>245){s+=Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2]);n+=3}return s/Math.max(1,n)};
+                    let edge=0,opaque=0,holes=0,min=255,max=0,average=0;
+                    for(let y=0;y<N;y++)for(let x=0;x<N;x++){let q=(y*N+x)*4,v=start[q+3],r=Math.hypot(x+.5-N/2,y+.5-N/2);if(x===0||y===0||x===N-1||y===N-1)edge=Math.max(edge,v);if(v>245){opaque++;let c=(start[q]+start[q+1]+start[q+2])/3;min=Math.min(min,c);max=Math.max(max,c);average+=c}if(r<N*.29&&v<250)holes++}
+                    let seam=0;for(let i=0;i<start.length;i++)seam=Math.max(seam,Math.abs(start[i]-last[i]));
+                    // Full revolution sampled every 30 degrees. Test disk continuity each time.
+                    for(let j=1;j<12;j++){let frame=read(j*T/12);for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(Math.hypot(x+.5-N/2,y+.5-N/2)<N*.28&&frame[(y*N+x)*4+3]<250)holes++}
+                    return {edge,opaque,holes,min,max,mean:average/opaque,fullTurnMaxDifference:seam,quarterDifference:diff(start,quarter),lightingDifference:diff(start,other),independentCloudDifference:diff(start,cloud),speed:api.spec[id].speed}
+                  }""",id)
+                  assert metrics['edge']<=3,(id,'clipped canvas boundary',metrics)
+                  assert metrics['opaque']>9000 and metrics['holes']==0,(id,'surface integrity',metrics)
+                  assert metrics['max']-metrics['min']>22,(id,'contrast',metrics)
+                  assert metrics['fullTurnMaxDifference']<=1,(id,'wrap discontinuity',metrics)
+                  assert metrics['quarterDifference']>.6,(id,'rotation',metrics)
+                  if id!='sun':assert metrics['lightingDifference']>6,(id,'lighting',metrics)
+                  if id in ['profile','event']:assert metrics['independentCloudDifference']>.15,(id,'cloud movement',metrics)
+                  for angle in [0,90,180,270,360]:
+                      atlas.locator('input').evaluate('(e,v)=>{e.value=v;e.dispatchEvent(new Event("input",{bubbles:true}))}',str(angle))
+                      atlas.locator('canvas').screenshot(path=f'world-{id}-{angle:03}.png')
+                  h=hashlib.sha256(Path(f'world-{id}-000.png').read_bytes()).hexdigest()
+                  assert h not in hashes,(id,'duplicate render')
+                  hashes.add(h)
+                  atlas.screenshot(path=f'atlas-{id}.png')
+                  reports.append({'id':id,'automated':'PASS','visual':'requires visual review of actual screenshots','metrics':metrics})
+                  print(id,metrics,flush=True)
+              atlas.locator('[data-close]').click()
+              pg.locator('#orbit61 [data-motion]').click()
+              before=pg.evaluate('window.NexusWorld56.spin')
+              pg.wait_for_timeout(650)
+              assert pg.evaluate('window.NexusWorld56.spin')==before
+              pg.locator('#orbit61 [data-motion]').click()
+              pg.wait_for_timeout(650)
+              assert pg.evaluate('window.NexusWorld56.spin')>before
+              for label,viewport in [('portrait',{'width':390,'height':844}),('landscape',{'width':802,'height':360})]:
+                  phone=b.new_page(viewport=viewport,has_touch=True,locale='pl-PL')
+                  phone.on('pageerror',lambda e: errors.append(str(e)))
+                  phone.goto(url,wait_until='load',timeout=120000)
+                  phone.locator('#orbit61 .o61-stage').wait_for(timeout=90000)
+                  phone.wait_for_function("document.querySelectorAll('#orbit61 canvas[data-rendered=true]').length===10",timeout=90000)
+                  phone.screenshot(path=f'worlds-orbit-{label}.png')
+                  phone.locator('#orbit61 [data-atlas]').click()
+                  modal=phone.locator('#o56-inspect[open]')
+                  for id in ids:
+                      modal.locator('select').select_option(id)
+                      assert modal.locator('canvas').evaluate('(e)=>{let r=e.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1}'),(label,id)
+                      modal.screenshot(path=f'atlas-{label}-{id}.png')
+                  phone.close()
+              assert not errors,errors
+              b.close()
+          # Real rendered images, arranged only for comparison, never fake renders.
+          sheet=Image.new('RGB',(1000,1200),(9,15,26));draw=ImageDraw.Draw(sheet)
+          for i,id in enumerate(ids):
+              y=i*120
+              draw.text((8,y+5),id,fill='white')
+              for j,angle in enumerate([0,90,180,270,360]):
+                  im=Image.open(f'world-{id}-{angle:03}.png').convert('RGBA');im.thumbnail((104,104))
+                  sheet.paste(im,(100+j*180,y+8),im)
+          sheet.save('worlds-contact.png')
+          Path('world-review.json').write_text(json.dumps({'worlds':reports,'errors':errors},indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: NEXUS-world-review
+          path: |
+            world-review.json
+            worlds-*.png
+            world-*.png
+            atlas-*.png
+          retention-days: 7

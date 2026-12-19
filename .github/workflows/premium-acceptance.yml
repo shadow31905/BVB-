@@ -51,7 +51,7 @@ jobs:
                   data=pg.evaluate("""() => {
                     let s=document.querySelector('#orbit61 .o61-stage').getBoundingClientRect();
                     const rect=e=>{let b=e.getBoundingClientRect();return {left:b.left,top:b.top,right:b.right,bottom:b.bottom,width:b.width,height:b.height}};
-                    return {stage:rect(document.querySelector('#orbit61 .o61-stage')),items:[...document.querySelectorAll('#orbit61 [data-planet]')].map(e=>({id:e.dataset.planet,img:rect(e.querySelector('img')),label:rect(e.querySelector('.o61-name')),loaded:e.querySelector('img').complete&&e.querySelector('img').naturalWidth>0})),mode:window.NexusOrbit61.mode,modules:window.NexusOrbit61.modules};
+                    return {stage:rect(document.querySelector('#orbit61 .o61-stage')),items:[...document.querySelectorAll('#orbit61 [data-planet]')].map(e=>({id:e.dataset.planet,img:rect(e.querySelector('canvas[data-world]')),label:rect(e.querySelector('.o61-name')),loaded:e.querySelector('canvas[data-world]').dataset.rendered==='true'})),mode:window.NexusOrbit61.mode,modules:window.NexusOrbit61.modules};
                   }""")
                   assert sorted(x['id'] for x in data['items'])==sorted(ids+['sun']),data
                   assert data['mode']=='orbit',data

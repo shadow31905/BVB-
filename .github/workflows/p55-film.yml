@@ -93,24 +93,31 @@ jobs:
               try:
                   caption(config['label']+' | 9 planet')
                   pg.wait_for_timeout(4000)
-                  for id,label in modules:
+                  caption('Atlas Orbity — dziesięć unikalnych powierzchni')
+                  pg.locator('#orbit61 [data-atlas]').click()
+                  atlas=pg.locator('#o56-inspect[open]')
+                  atlas.wait_for()
+                  labels={'lab':'Laboratorium — turkusowe żyły minerałów','arcade':'Arcade — gazowe pasma i kolorowe burze','arena':'Graj — aktywne rzeki lawy','collection':'Kolekcja — ametysty i srebrne refleksy','puzzles':'Zagadki — świetliste szczeliny','profile':'Profil — oceany, kontynenty i chmury','shop':'Sklep — złote złoża i pierścień','settings':'Ustawienia — struktury technologiczne','event':'Christmas Event — śnieg, zorza i świąteczne światła','sun':'Słońce — granulacja i korona'}
+                  for id,label in labels.items():
+                      caption(label)
+                      atlas.locator('select').select_option(id)
+                      pg.wait_for_timeout(1200)
+                      for deg in [60,120,180,240,300,360]:
+                          atlas.locator('input').evaluate('(e,v)=>{e.value=v;e.dispatchEvent(new Event("input",{bubbles:true}))}',str(deg))
+                          pg.wait_for_timeout(420)
+                      pg.wait_for_timeout(450)
+                  atlas.locator('[data-close]').click()
+                  for id,label in [('collection','Kolekcja — wejście z nowej planety'),('event','Christmas Event — wejście z lodowej planety'),('lab','Laboratorium — zachowane funkcje')]:
                       caption(label)
                       enter(id)
-                      pg.wait_for_timeout(3000)
-                      if id not in ['arcade','event']:
-                          pg.mouse.wheel(0,440)
-                          pg.wait_for_timeout(2000)
-                          pg.evaluate('window.scrollTo({top:0,behavior:"instant"})')
-                      else:
-                          pg.wait_for_timeout(2000)
+                      pg.wait_for_timeout(2300)
                       home(id)
-                      caption('Powrót do Orbity')
-                      pg.wait_for_timeout(650)
+                      pg.wait_for_timeout(600)
                   caption('Słońce — informacje o aktualizacji '+config['version'])
                   pg.locator('#orbit61 [data-planet=sun]').click()
                   pg.wait_for_timeout(4000)
                   pg.locator('#o61-updates [data-close]').click()
-                  caption('Orbita: jedyne menu główne • bez budynków Metropolii')
+                  caption('NEXUS — Orbita Premium • 9 planet i Słońce')
                   pg.wait_for_timeout(5000)
               finally:
                   if rec.poll() is None:

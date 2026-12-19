@@ -1,6 +1,6 @@
-# BVB / NEXUS — V61 P05.5
+# BVB / NEXUS — V61 P05.6
 
-Aktualna kompilacja: **P05.5 ORBIT INTEGRATED**. Orbita Premium jest jedynym menu głównym. Dziewięć planet, w tym Christmas Event. Architektura dawnej Metropolii nie jest uruchamiana w menu ani w modułach.
+Aktualna kompilacja: **P05.6 ORBIT WORLDS — weryfikacja w toku**. Orbita Premium jest jedynym menu głównym. Dziewięć planet, w tym Christmas Event. Architektura dawnej Metropolii nie jest uruchamiana w menu ani w modułach.
 
 ## Jedno źródło aktualnej gry
 
@@ -14,7 +14,7 @@ Każda zmiana kodu uruchamia [NEXUS — current game](https://github.com/shadow3
 python3 build_current.py
 ```
 
-Otwórz `BVB_NEXUS_V61_WEB_P05_5_ORBIT_INTEGRATED.html` w przeglądarce. Oryginał P05.3 przechowywany jest bezstratnie w 73 częściach; kompilacja stosuje kolejno aktualizacje P05.4 i P05.5. Zapis gracza i silnik rozgrywki zachowano.
+Otwórz `BVB_NEXUS_V61_WEB_P05_6_ORBIT_WORLDS.html` w przeglądarce. Oryginał P05.3 przechowywany jest bezstratnie w 73 częściach; kompilacja stosuje kolejno aktualizacje P05.4–P05.6. Zapis gracza i silnik rozgrywki zachowano.
 
 ## Weryfikacja
 
@@ -23,3 +23,5 @@ Otwórz `BVB_NEXUS_V61_WEB_P05_5_ORBIT_INTEGRATED.html` w przeglądarce. Orygina
 - Archiwalny pełny HTML P05.5 jest dostępny w artefakcie poprzedniego odbioru. Nowe przebiegi nie publikują kopii gry; kod źródłowy i receptura kompilacji pozostają w repozytorium.
 
 Repozytorium prywatne. Nie skonfigurowano publicznego hostingu.
+
+P05.6 dodaje renderer dziesięciu światów i atlas z regulacją obrotu. Indywidualne testy automatyczne oraz osobna kontrola wizualna zgodnie z QUALITY_GATE.md są wymagane przed odbiorem.

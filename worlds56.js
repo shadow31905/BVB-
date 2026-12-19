@@ -91,8 +91,8 @@ for(let j=0;j<H;j++){let lat=(.5-(j+.5)/H)*Math.PI,cy=Math.sin(lat),r=Math.cos(l
 for(let i=0;i<W;i++){let lon=(i+.5)/W*TAU-Math.PI,x=r*Math.cos(lon),z=r*Math.sin(lon);
 let p=material(id,x,cy,z,lon,lat);data.set(p,(j*W+i)*7)}}
 return maps[id]=data}
-function mesh(N,ring){let key=N+':'+ring;if(meshes.has(key))return meshes.get(key);
-let R=N*(ring?.335:.432),a=new Float32Array(N*N*4);
+function mesh(N,kind){let key=N+':'+kind;if(meshes.has(key))return meshes.get(key);
+let R=N*(kind==='ring'?.320:kind==='sun'?.391:.432),a=new Float32Array(N*N*4);
 for(let y=0;y<N;y++)for(let x=0;x<N;x++){let nx=(x+.5-N/2)/R,ny=(N/2-y-.5)/R,rr=nx*nx+ny*ny,p=(y*N+x)*4;
 a[p]=nx;a[p+1]=ny;a[p+2]=Math.sqrt(Math.max(0,1-rr));a[p+3]=cl((1-Math.sqrt(rr))*R+.5)}
 let v={R,a};meshes.set(key,v);return v}
@@ -100,16 +100,16 @@ function sample(t,u,v,ch){let x=u*W-.5,y=cl(v*H-.5,0,H-1),ix=Math.floor(x),iy=Ma
 let x0=(ix%W+W)%W,x1=(x0+1)%W,y1=Math.min(H-1,iy+1),a=(iy*W+x0)*7+ch,b=(iy*W+x1)*7+ch,c=(y1*W+x0)*7+ch,d=(y1*W+x1)*7+ch;
 return mix(mix(t[a],t[b],fx),mix(t[c],t[d],fx),fy)}
 function rings(ctx,N,R,id,front){ctx.save();ctx.translate(N/2,N/2);ctx.rotate(id==='shop'?-.31:.26);
-for(let i=0;i<22;i++){let r=R*(1.15+i*.036);ctx.beginPath();ctx.ellipse(0,0,r,r*.29,0,front?0:Math.PI,front?Math.PI:TAU);
+for(let i=0;i<22;i++){let r=R*(1.13+i*.0165);ctx.beginPath();ctx.ellipse(0,0,r,r*.29,0,front?0:Math.PI,front?Math.PI:TAU);
 let a=.12+.48*(.5+.5*Math.sin(i*2.13));ctx.strokeStyle=id==='shop'?'rgba(234,197,124,'+a+')':'rgba(143,224,220,'+a+')';ctx.lineWidth=Math.max(.65,R*.024);ctx.stroke()}
 ctx.restore()}
 function render(canvas,id,angle=0,lx=-.55,ly=.45,cloudPhase=0){
-let N=canvas.width,ctx=canvas.getContext('2d'),m=spec[id],t=map(id),{R,a}=mesh(N,!!m.ring);angle=((angle%TAU)+TAU)%TAU;
+let N=canvas.width,ctx=canvas.getContext('2d'),m=spec[id],t=map(id),{R,a}=mesh(N,m.ring?'ring':id==='sun'?'sun':'standard');angle=((angle%TAU)+TAU)%TAU;
 ctx.clearRect(0,0,N,N);
-let gr=ctx.createRadialGradient(N/2,N/2,R*.80,N/2,N/2,R*(id==='sun'?1.26:1.13));let rgb=m.air.join(',');
+let gr=ctx.createRadialGradient(N/2,N/2,R*.80,N/2,N/2,Math.min(N*.493,R*(id==='sun'?1.26:1.13)));let rgb=m.air.join(',');
 gr.addColorStop(0,'rgba('+rgb+',0)');gr.addColorStop(.51,'rgba('+rgb+','+(id==='sun'?.51:.32)+')');gr.addColorStop(1,'rgba('+rgb+',0)');ctx.fillStyle=gr;ctx.fillRect(0,0,N,N);
 if(m.ring)rings(ctx,N,R,id,false);
-if(id==='sun'){ctx.save();ctx.translate(N/2,N/2);for(let i=0;i<42;i++){let a=i*TAU/42+angle*.38,amp=.5+.5*Math.sin(i*3.17+angle*5),r=R*(.96+.12*amp);ctx.beginPath();ctx.moveTo(Math.cos(a)*R*.91,Math.sin(a)*R*.91);ctx.quadraticCurveTo(Math.cos(a+.045)*r*1.16,Math.sin(a+.045)*r*1.16,Math.cos(a+.09)*R*.97,Math.sin(a+.09)*R*.97);ctx.strokeStyle='rgba(255,154,53,'+(.10+amp*.34)+')';ctx.lineWidth=Math.max(.6,R*.018);ctx.stroke()}ctx.restore()}
+if(id==='sun'){ctx.save();ctx.translate(N/2,N/2);for(let i=0;i<42;i++){let a=i*TAU/42+angle*.38,amp=.5+.5*Math.sin(i*3.17+angle*5),r=R*(.96+.12*amp);ctx.beginPath();ctx.moveTo(Math.cos(a)*R*.91,Math.sin(a)*R*.91);ctx.quadraticCurveTo(Math.cos(a+.045)*r*1.10,Math.sin(a+.045)*r*1.10,Math.cos(a+.09)*R*.97,Math.sin(a+.09)*R*.97);ctx.strokeStyle='rgba(255,154,53,'+(.10+amp*.34)+')';ctx.lineWidth=Math.max(.6,R*.018);ctx.stroke()}ctx.restore()}
 let im=ctx.createImageData(N,N),d=im.data,ct=Math.cos(m.tilt),st=Math.sin(m.tilt),lz=.42,len=Math.hypot(lx,ly,lz)||1;lx/=len;ly/=len;lz/=len;
 let hx=lx,hy=ly,hz=lz+1,hl=Math.hypot(hx,hy,hz);hx/=hl;hy/=hl;hz/=hl;
 for(let p=0;p<a.length;p+=4){let alpha=a[p+3];if(!alpha)continue;let x=a[p],y=a[p+1],z=a[p+2],tx=x*ct+y*st,ty=-x*st+y*ct;

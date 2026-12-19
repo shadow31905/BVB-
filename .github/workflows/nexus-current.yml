@@ -7,6 +7,8 @@ on:
       - 'manifest.json'
       - 'current.json'
       - '**.py'
+      - '**.js'
+      - '.github/workflows/world-review.yml'
       - '.github/workflows/premium-acceptance.yml'
       - '.github/workflows/p55-regression.yml'
       - '.github/workflows/p55-film.yml'
@@ -22,6 +24,8 @@ jobs:
     uses: ./.github/workflows/premium-acceptance.yml
   engine-tests:
     uses: ./.github/workflows/p55-regression.yml
+  world-tests:
+    uses: ./.github/workflows/world-review.yml
   film:
-    needs: [module-tests, engine-tests]
+    needs: [module-tests, engine-tests, world-tests]
     uses: ./.github/workflows/p55-film.yml
