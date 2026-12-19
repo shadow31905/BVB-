@@ -1,0 +1,63 @@
+name: NEXUS P05.5 gameplay regression
+on:
+  push:
+    paths: ['.github/workflows/p55-regression.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 build.py
+          python3 orbit-premium.py
+          python3 orbit-integrated.py
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - name: Real engine and frame timing
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/nexus-http.log 2>&1 &
+          python3 - <<'PY'
+          from playwright.sync_api import sync_playwright
+          import json, pathlib
+          with sync_playwright() as p:
+              b=p.chromium.launch(args=['--no-sandbox'])
+              pg=b.new_page(viewport={'width':1280,'height':720})
+              errors=[]
+              pg.on('pageerror',lambda e: errors.append(str(e)))
+              pg.goto('http://127.0.0.1:8765/BVB_NEXUS_V61_WEB_P05_5_ORBIT_INTEGRATED.html',wait_until='load',timeout=90000)
+              pg.locator('.nxintro').wait_for(state='hidden',timeout=15000)
+              pg.locator('#orbit61 .o61-stage').wait_for(timeout=15000)
+              perf=pg.evaluate("""() => new Promise(resolve=>{let start=performance.now(),frames=0;function frame(t){frames++;if(t-start>=2000)resolve({frames,elapsed:t-start,fps:frames*1000/(t-start),architecture:window.NexusPremium55.architectureActive});else requestAnimationFrame(frame)}requestAnimationFrame(frame)})""")
+              assert not perf['architecture'],perf
+              assert perf['fps']>=20,perf
+              pg.locator('#orbit61 [data-room=training]').click()
+              pg.locator('#trainingStart').click()
+              pg.wait_for_function("document.body.classList.contains('match-active')&&window.Nexus60?.session?.world")
+              before=pg.evaluate("()=>({phase:document.body.dataset.phase,status:window.Nexus60.session.world.status,balls:window.Nexus60.session.world.balls.map(b=>({hp:b.hp,x:b.x,y:b.y}))})")
+              assert len(before['balls'])==2,before
+              pg.locator('#fightStart').click()
+              pg.wait_for_function("window.Nexus60.session?.world?.status==='fight'",timeout=25000)
+              pg.wait_for_timeout(2500)
+              after=pg.evaluate("()=>({time:window.Nexus60.session.world.t,balls:window.Nexus60.session.world.balls.map(b=>({hp:b.hp,x:b.x,y:b.y})),canvas:document.getElementById('fightCanvas').getBoundingClientRect().width})")
+              assert after['time']>0 and after['canvas']>0,after
+              assert before['balls']!=after['balls'],(before,after)
+              pg.screenshot(path='battle-smoke.png')
+              pg.locator('#matchQuit').click()
+              pg.locator('#orbit61 .o61-stage').wait_for(state='visible',timeout=15000)
+              assert not errors,errors
+              result={'orbit_performance':perf,'training_before':before,'training_after':after,'js_errors':errors,'result':'PASS'}
+              pathlib.Path('gameplay-regression.json').write_text(json.dumps(result,indent=2))
+              print(json.dumps(result,indent=2))
+              b.close()
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: P05.5-gameplay-regression
+          path: |
+            battle-smoke.png
+            gameplay-regression.json
