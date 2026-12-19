@@ -1,0 +1,60 @@
+name: NEXUS gameplay recording test
+on:
+  push:
+    paths:
+      - '.github/workflows/nexus-record.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore exact game
+        run: python3 build.py
+      - name: Set up browser and capture
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb ffmpeg
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - name: Capture actual game menu at 30 fps
+        shell: bash
+        run: |
+          Xvfb :99 -screen 0 1280x720x24 &
+          export DISPLAY=:99
+          sleep 2
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/nexus-http.log 2>&1 &
+          python3 - <<'PY'
+          from playwright.sync_api import sync_playwright
+          import subprocess, time, os, json
+          from pathlib import Path
+          with sync_playwright() as p:
+              browser = p.chromium.launch(headless=False, args=['--no-sandbox','--start-fullscreen','--window-position=0,0','--window-size=1280,720'])
+              page = browser.new_page(viewport=None)
+              errors = []
+              page.on('pageerror', lambda e: errors.append(str(e)))
+              manifest = json.loads(Path('manifest.json').read_text())
+              page.goto('http://127.0.0.1:8765/' + manifest['filename'], wait_until='load', timeout=90000)
+              page.locator('#orbit61 .o61-stage').wait_for(state='visible', timeout=60000)
+              recorder = subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','x11grab','-framerate','30','-video_size','1280x720','-i',':99','-t','15','-c:v','libx264','-preset','veryfast','-crf','23','-maxrate','5M','-bufsize','5M','-pix_fmt','yuv420p','-movflags','+faststart','nexus-record.mp4'])
+              page.wait_for_timeout(5000)
+              page.locator('#orbit61 [data-planet="sun"]').click(timeout=5000)
+              page.wait_for_timeout(3000)
+              page.locator('#o61-updates [data-close]').click(timeout=5000)
+              page.wait_for_timeout(7500)
+              if recorder.wait(timeout=30): raise RuntimeError('Recording failed')
+              browser.close()
+              Path('capture-errors.json').write_text(json.dumps(errors, ensure_ascii=False))
+              assert Path('nexus-record.mp4').stat().st_size <= 20000000
+          PY
+          ffprobe -v error -show_entries stream=codec_name,avg_frame_rate,width,height -show_entries format=duration,size -of json nexus-record.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nexus-record
+          path: |
+            nexus-record.mp4
+            capture-errors.json
+          retention-days: 3
