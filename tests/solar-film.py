@@ -73,7 +73,7 @@ with sync_playwright() as pw:
         caption('Laboratorium reakcji • 16 składników startowych, 87 elementów i 152 reakcje')
         wait(1200)
         def select_rx(k):
-            name=f.locator('#rx-panel').evaluate('(k)=>NexusReactions.BY_ID[k].name',k)
+            name=f.locator('#rx-panel').evaluate('(el,k)=>NexusReactions.BY_ID[k].name',k)
             f.locator('#rx-search').fill(name);f.locator('#rx-shelf [data-rxelement="'+k+'"]').click()
         select_rx('stone');select_rx('dust');f.locator('#rx-combine').click()
         caption('Skała + pył → regolit');wait(1900)
