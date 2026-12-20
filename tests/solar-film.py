@@ -69,7 +69,7 @@ with sync_playwright() as pw:
         f.locator('[data-sstab=education]').first.click();f.locator('[data-sslesson=period]').click();caption('Lekcja • okres orbitalny i prawo Keplera')
         f.locator('[data-ssside=edit]').click();f.locator('#ss-axis').locator('xpath=ancestor::details').evaluate('e=>e.open=true');f.locator('#ss-axis').fill('2');f.locator('#ss-orbit').click();wait(1900);assert 'education:period' in snap(f)['completed'];wait(1200)
         f.locator('#ss-back').click()
-        f.locator('[data-sstab=modes]').first.click();f.locator('[data-ssnew=reactions]').click()
+        f.locator('[data-sstab=modes]').first.click();f.locator('[data-ssnew=reactions]').click();f.locator('[data-rxtab=lab]').click()
         caption('Laboratorium reakcji • 16 składników startowych, 87 elementów i 152 reakcje')
         wait(1200)
         def select_rx(k):
