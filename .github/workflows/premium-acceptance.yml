@@ -119,17 +119,28 @@ jobs:
                       if id=='arcade':
                           page.wait_for_function("document.querySelector('.ngarcframe')?.contentWindow?.arcade")
                           frame=page.locator('.ngarcframe').element_handle().content_frame()
-                          frame.locator('#arcade-empty').wait_for()
-                          assert frame.evaluate("arcade.roster.length===0 && arcade.start('snake')===false && arcade.start('pacman')===false && !arcade.snapshot().active")
-                          assert frame.locator('canvas,[data-game]').count()==0
-                          assert frame.evaluate("!document.querySelector('script[src]')")
+                          frame.locator('[data-game=stack]').wait_for()
+                          assert frame.evaluate("arcade.roster.length===1 && arcade.start('snake')===false")
                           record_key='bvbArcade:v54:practice:snake:1:classic:4'
                           balance=page.evaluate('state.arcadePoints')
                           frame.evaluate("k=>localStorage.setItem(k,'9876')",record_key)
-                          frame.evaluate("arcade.setHostActive(true,'practice');arcade.start('tetris')")
+                          frame.locator('[data-game=stack]').click()
+                          frame.locator('#canvas').wait_for()
+                          # Wait for the real moving block, then place it via the actual UI handler.
+                          frame.wait_for_function("Math.abs(arcade.snapshot().moving.offset)<.10")
+                          frame.locator('#drop').click()
+                          assert frame.evaluate("arcade.snapshot().score===1")
+                          frame.evaluate("arcade.setHostActive(false,'practice')")
+                          old=frame.evaluate("arcade.snapshot().moving.offset")
+                          page.wait_for_timeout(300)
+                          assert frame.evaluate("arcade.snapshot().moving.offset")==old
+                          frame.evaluate("arcade.setHostActive(true,'practice')")
                           assert page.evaluate('state.arcadePoints')==balance
                           assert frame.evaluate("k=>localStorage.getItem(k)",record_key)=='9876'
-                          report.append({'test':'arcade empty, former games unavailable, score and records preserved','pass':True})
+                          assert frame.evaluate("JSON.parse(localStorage.getItem('bvbArcade:nexus:stack:v1')).best")>=1
+                          frame.locator('#menu').click()
+                          assert frame.locator('#catalogBest').inner_text()=='Rekord: 1'
+                          report.append({'test':'Stack Tower real controls, pause on host hide, saved record, former games unavailable and no practice rewards','pass':True})
                   page.screenshot(path='module-'+id+'.png')
                   home(page,id)
                   report.append({'test':'navigation + no metropolis / '+id,'pass':True})

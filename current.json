@@ -1,6 +1,6 @@
 {
-  "version": "P06.1.1",
-  "label": "NEXUS V61 P06.1.1 — Pusty katalog Arcade",
+  "version": "P06.3.1",
+  "label": "NEXUS V61 P06.3.1 — Arcade: Stack Tower",
   "entry": "BVB_NEXUS_V61_WEB_P06_1_PROFILE.html",
   "steps": [
     "build.py",
@@ -9,7 +9,7 @@
     "orbit-worlds.py",
     "collection-integrated.py",
     "profile-integrated.py",
-    "arcade-empty.py"
+    "arcade-stage1.py"
   ],
   "releaseReady": false
 }
