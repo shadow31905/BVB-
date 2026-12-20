@@ -71,6 +71,8 @@ with sync_playwright() as p:
   for n in [1,4,7,10,13]:
    start('level',1,n);f.evaluate('arcade.game.ready=0;arcade.game.fright=0;arcade.game.draw(ctx)')
    assert f.evaluate('cvs.width===1600&&cvs.height===880')
+   colors=f.evaluate("""()=>{let p=ctx.getImageData(0,0,1600,880).data,black=0,blue=0,yellow=0,side=0;for(let i=0;i<p.length;i+=4){const x=(i/4)%1600;if(p[i]===0&&p[i+1]===0&&p[i+2]===0)black++;else if(x<350||x>1250)side++;if(p[i]===37&&p[i+1]===73&&p[i+2]===237)blue++;if(p[i]===255&&p[i+1]===223&&p[i+2]===0)yellow++}return {black,blue,yellow,side}}""")
+   assert colors['black']>1100000 and colors['blue']>5000 and colors['yellow']>100 and colors['side']==0,colors
    fr.locator('#game').screenshot(path=str(out/f'round-{n}.png'))
   f.evaluate('arcade.game.fright=4;arcade.game.draw(ctx)')
   fr.locator('#game').screenshot(path=str(out/'power.png'))
@@ -80,7 +82,7 @@ with sync_playwright() as p:
    assert fit['ok'],fit
    fr.locator('.stage').screenshot(path=str(out/f'fit-{w}x{h}.png'))
   page.set_viewport_size({'width':1440,'height':900})
- test('five themes, power animation capture and mobile fit',visuals)
+ test('classic palette, native maze layouts, power state and mobile fit',visuals)
  def other():
   for id in f.evaluate('arcade.roster'):
    f.evaluate('id=>{arcade.menu();arcade.configure({mode:"classic",level:1});arcade.start(id);arcade.step(1/120)}',id)

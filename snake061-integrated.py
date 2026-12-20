@@ -26,12 +26,12 @@ css="""<style>
 body.playing[data-game=snake]{overflow:hidden}
 body.playing[data-game=snake] .wrap{padding:8px;max-width:none;height:100dvh}
 body.playing[data-game=snake] #play{display:grid!important;grid-template-rows:auto minmax(0,1fr) auto auto auto auto;gap:3px;height:calc(100dvh - 16px);min-height:0}
-body.playing[data-game=snake] .stage{position:relative;display:block;min-height:0;min-width:0;max-height:none;overflow:hidden;background:#10231f;container-type:size}
+body.playing[data-game=snake] .stage{position:relative;display:block;min-height:0;min-width:0;max-height:none;overflow:hidden;background:#111b12;container-type:size}
 body.playing[data-game=snake] #game{aspect-ratio:20/11;image-rendering:auto;position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;width:min(100cqw,181.81818cqh)!important;max-width:none!important;height:auto!important;max-height:none!important;margin:0!important}
-body.playing[data-game=snake] .hud{border-color:#567a69;margin:0}
-body.playing[data-game=snake] .hud .num{color:#d8f6c3}
+body.playing[data-game=snake] .hud{border-color:#71895e;margin:0}
+body.playing[data-game=snake] .hud .num{color:#dbe6b2}
 body.playing[data-game=snake] .control{padding:2px!important;margin:0!important}
-body.playing[data-game=snake] .control button{border-color:#5a8576;background:linear-gradient(180deg,#244c43,#142b28)}
+body.playing[data-game=snake] .control button{border-color:#5a8576;background:#283928}
 body.playing[data-game=snake] .hint{margin:0;font-size:10px;line-height:1.3}
 @media(max-width:700px) and (orientation:portrait){
  body.playing[data-game=snake] #game{width:min(181.81818cqw,181.81818cqh)!important}

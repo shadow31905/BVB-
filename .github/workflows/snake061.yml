@@ -38,11 +38,14 @@ jobs:
           python3 build_current.py
           python3 snake061-integrated.py
           sudo apt-get update -qq
-          sudo apt-get install -y xvfb ffmpeg openbox xdotool fonts-dejavu-core
+          sudo apt-get install -y xvfb ffmpeg openbox xdotool fonts-dejavu-core pulseaudio pulseaudio-utils
           python3 -m pip install playwright
           python3 -m playwright install --with-deps chromium
       - name: Record actual full-screen gameplay
         run: |
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=nexus
+          pactl set-default-sink nexus
           Xvfb :99 -screen 0 1280x720x24 &
           export DISPLAY=:99
           sleep 1

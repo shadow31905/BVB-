@@ -14,7 +14,7 @@ with sync_playwright() as p:
  page.bring_to_front();page.wait_for_timeout(500);subprocess.run(['xdotool','key','Escape']);page.wait_for_timeout(200)
  if page.evaluate('innerHeight')<700:subprocess.run(['xdotool','key','F11']);page.wait_for_timeout(1000)
  assert page.evaluate('innerHeight')>=700
- rec=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','x11grab','-draw_mouse','1','-framerate','30','-video_size','1280x720','-i',':99','-c:v','libx264','-preset','veryfast','-crf','19','-maxrate','2M','-bufsize','4M','-pix_fmt','yuv420p','-movflags','+faststart','NEXUS_PacMan.mp4'],stdin=subprocess.PIPE)
+ rec=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','x11grab','-draw_mouse','1','-framerate','30','-video_size','1280x720','-i',':99','-thread_queue_size','512','-f','pulse','-i','nexus.monitor','-c:a','aac','-b:a','96k','-c:v','libx264','-preset','veryfast','-crf','19','-maxrate','2M','-bufsize','4M','-pix_fmt','yuv420p','-movflags','+faststart','NEXUS_PacMan.mp4'],stdin=subprocess.PIPE)
  try:
   page.wait_for_timeout(1000);page.locator('#orbit61 [data-planet=arcade]').click()
   fr=page.frame_locator('iframe.ngarcframe');fr.locator('[data-game=pacman]').wait_for()
@@ -27,12 +27,12 @@ with sync_playwright() as p:
     if a is None:break
     if a['dir'] is not None and not a['ready'] and not a['death']:page.keyboard.press(['ArrowUp','ArrowLeft','ArrowDown','ArrowRight'][a['dir']])
     page.wait_for_timeout(85)
-  for n in [1,4,7,10,13]:
+  for n in [1,4]:
    fr.locator('[data-game=pacman]').click()
    fr.locator('#v54mode').select_option('level')
    fr.locator('#v54level').fill(str(n));fr.locator('#v54level').dispatch_event('change')
    page.wait_for_timeout(500);fr.locator('#playSelected08').click()
-   play(11 if n==1 else 6)
+   play(22 if n==1 else 12)
    fr.locator('#back').click()
   page.wait_for_timeout(800)
  finally:
@@ -42,4 +42,4 @@ with sync_playwright() as p:
  ctx.close()
 info=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_entries','stream=codec_name,avg_frame_rate,width,height','-show_entries','format=duration,size','-of','json','NEXUS_PacMan.mp4']))
 print(json.dumps(info))
-assert Path('NEXUS_PacMan.mp4').stat().st_size<=20000000 and info['streams'][0]['avg_frame_rate']=='30/1'
+assert Path('NEXUS_PacMan.mp4').stat().st_size<=20000000 and any(v.get('avg_frame_rate')=='30/1' for v in info['streams']) and any(v.get('codec_name')=='aac' for v in info['streams'])

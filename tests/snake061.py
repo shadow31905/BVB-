@@ -65,11 +65,13 @@ with sync_playwright() as p:
   for theme in range(1,7):
    start('classic',1,theme)
    f.evaluate("arcade.game.body=[[11,8],[10,8],[9,8],[8,8],[8,9],[8,10],[7,10],[6,10],[5,10]];arcade.game.prev=arcade.game.body.map(p=>[...p]);arcade.game.food={p:[14,8],type:0};arcade.game.eaten=6;arcade.step(1/120)")
+   colors=f.evaluate("""()=>{let p=ctx.getImageData(0,0,1600,880).data,lcd=0,ink=0,other=0;for(let i=0;i<p.length;i+=4){if(p[i]===168&&p[i+1]===183&&p[i+2]===124)lcd++;if(p[i]===37&&p[i+1]===53&&p[i+2]===31)ink++;if(Math.max(p[i],p[i+1],p[i+2])-Math.min(p[i],p[i+1],p[i+2])>100)other++}return {lcd,ink,other}}""")
+   assert colors['lcd']>550000 and colors['ink']>5000 and colors['other']==0,colors
    frame.locator('#game').screenshot(path=str(out/f'snake-theme-{theme}.png'))
   f.evaluate("arcade.menu();arcade.start('pacman')")
   assert f.evaluate("document.getElementById('game').width")==800
   f.evaluate("arcade.menu()")
- test('six actual render captures and canvas reset for other game',visuals)
+ test('classic LCD captures and canvas reset for other game',visuals)
  def viewport_fit():
   for width,height in [(1440,900),(1280,720),(390,844),(802,360)]:
    page.set_viewport_size({'width':width,'height':height})

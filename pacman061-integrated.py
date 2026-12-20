@@ -20,9 +20,9 @@ css="""<style>
 body.playing[data-game=pacman]{overflow:hidden}
 body.playing[data-game=pacman] .wrap{padding:8px;max-width:none;height:100dvh}
 body.playing[data-game=pacman] #play{display:grid!important;grid-template-rows:auto minmax(0,1fr) auto auto auto auto;gap:3px;height:calc(100dvh - 16px);min-height:0}
-body.playing[data-game=pacman] .stage{position:relative;display:block;min-height:0;min-width:0;max-height:none;overflow:hidden;background:#101a29;container-type:size}
+body.playing[data-game=pacman] .stage{position:relative;display:block;min-height:0;min-width:0;max-height:none;overflow:hidden;background:#000000;container-type:size}
 body.playing[data-game=pacman] #game{aspect-ratio:20/11;image-rendering:auto;position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;width:min(100cqw,181.81818cqh)!important;max-width:none!important;height:auto!important;max-height:none!important;margin:0!important}
-body.playing[data-game=pacman] .hud{border-color:#5b7290;margin:0}
+body.playing[data-game=pacman] .hud{border-color:#2549ed;margin:0}
 body.playing[data-game=pacman] .control{padding:2px!important;margin:0!important}
 body.playing[data-game=pacman] .hint{margin:0;font-size:10px;line-height:1.3}
 @media(max-width:700px) and (orientation:portrait){
