@@ -33,7 +33,7 @@ class CookieWorks{
  get criticalMultiplier(){return 2+this.sum('critPower')}
  rate(i){if(!defs[i])return 0;let v=defs[i].cps*2**upgrades.filter(u=>u.kind==='production'&&u.index===i&&this.upgrades.has(u.id)).length;const s=upgrades.find(u=>u.kind==='synergy'&&u.index===i&&this.upgrades.has(u.id));if(s)v*=1+Math.min(1.5,this.owned[s.other]*s.mult);return v*(1+this.sum('global'))*(this.bonus==='factory'?3:this.bonus==='festival'?2:1)}
  get cps(){return Math.min(MAX,this.owned.reduce((sum,n,i)=>sum+n*this.rate(i),0))}
- checkAchievements(){const fresh=achievements.filter(a=>this[a.kind]>=a.target&&!this.achieved.has(a.id)).map(a=>a.id);fresh.forEach(x=>this.achieved.add(x));return fresh}
+ checkAchievements(){const fresh=achievements.filter(a=>(a.kind==='upgrades'?this.upgrades.size:this[a.kind])>=a.target&&!this.achieved.has(a.id)).map(a=>a.id);fresh.forEach(x=>this.achieved.add(x));return fresh}
  earn(n){n=safe(n);this.balance=Math.min(MAX,this.balance+n);this.total=Math.min(MAX,this.total+n);return this.checkAchievements()}
  click(random=Math.random){this.clicks=Math.min(Number.MAX_SAFE_INTEGER,this.clicks+1);const critical=this.criticalChance>0&&random()<this.criticalChance;this.lastClick={critical,amount:this.clickPower*(critical?this.criticalMultiplier:1)};return this.earn(this.lastClick.amount)}
  tick(dt){if(!Number.isFinite(dt)||dt<=0)return [];dt=Math.min(dt,1);this.seconds+=dt;const boosted=Math.min(dt,this.eventRemaining);let n=this.cps*boosted;this.eventRemaining=Math.max(0,this.eventRemaining-boosted);if(!this.eventRemaining)this.eventId=null;n+=this.cps*(dt-boosted);this.eventClock=Math.min(60,this.eventClock+dt);return this.earn(n)}
