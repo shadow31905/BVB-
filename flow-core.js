@@ -31,7 +31,7 @@ function solve(spec,limit=2,budget=15000,preferred=null){
  const g=graph(spec),N=g.nodes.length,M=g.edges.length,target=new Uint8Array(N).fill(2),label=new Int16Array(N).fill(-1);
  for(let c=0;c<spec.pairs.length;c++)for(const v of spec.pairs[c]){if(!g.nodes[v]||label[v]!==-1||g.nodes[v].ch!=='n'||g.portalMate.has(v))return {count:0,visits:0,limited:false};target[v]=1;label[v]=c}
  const pref=new Set();if(preferred)for(const p of preferred)for(let i=1;i<p.length;i++)pref.add(g.lookup.get(edgeKey(p[i-1],p[i])));
- let visits=0,count=0,limited=false,first=null;
+ let visits=0,count=0,limited=false,first=null,second=null;
  function dfs(st){
   if(count>=limit||limited)return;if(++visits>budget){limited=true;return}
   let on,unknown,ds,lab,ends;
@@ -49,11 +49,11 @@ function solve(spec,limit=2,budget=15000,preferred=null){
   // Connectivity pruning: each pair must still have a route through available edges.
   for(const [start,finish] of spec.pairs){if(ds.find(start)===ds.find(finish))continue;let seen=new Uint8Array(N),queue=[start];seen[start]=1;for(let j=0;j<queue.length&&!seen[finish];j++){let v=queue[j];for(const e of g.adj[v])if(st[e]!==0){let a=g.edges[e].a===v?g.edges[e].b:g.edges[e].a,r=ds.find(a);if(!seen[a]&&(lab[r]===-1||lab[r]===label[start])){seen[a]=1;queue.push(a)}}}if(!seen[finish])return}
   let pick=-1,best=Infinity;for(let v=0;v<N;v++){let k=unknown[v],need=target[v]-on[v];if(!k||need===0)continue;let score=k*10+(need===1?0:3)-(lab[ds.find(v)]>=0?2:0);if(score<best){best=score;pick=g.adj[v].find(e=>st[e]===-1)??-1}}
-  if(pick===-1){if(on.some((v,i)=>v!==target[i]))return;let ps=spec.pairs.map(([start,finish])=>{let p=[start],prev=-1,v=start;while(v!==finish&&p.length<=N){let ei=g.adj[v].find(e=>st[e]===1&&(g.edges[e].a===v?g.edges[e].b:g.edges[e].a)!==prev);if(ei===undefined)break;let next=g.edges[ei].a===v?g.edges[ei].b:g.edges[ei].a;prev=v;v=next;p.push(v)}return p});if(validate(spec,ps)){count++;if(!first)first=ps}return}
+  if(pick===-1){if(on.some((v,i)=>v!==target[i]))return;let ps=spec.pairs.map(([start,finish])=>{let p=[start],prev=-1,v=start;while(v!==finish&&p.length<=N){let ei=g.adj[v].find(e=>st[e]===1&&(g.edges[e].a===v?g.edges[e].b:g.edges[e].a)!==prev);if(ei===undefined)break;let next=g.edges[ei].a===v?g.edges[ei].b:g.edges[ei].a;prev=v;v=next;p.push(v)}return p});if(validate(spec,ps)){count++;if(!first)first=ps;else second=ps}return}
   const choice=pref.has(pick)?1:0;for(const v of [choice,1-choice]){const next=st.slice();next[pick]=v;dfs(next);if(count>=limit||limited)return}
  }
  const st=new Int8Array(M).fill(-1);for(const e of g.forced)st[e]=1;dfs(st);
- return {count,visits,limited,first};
+ return {count,visits,limited,first,second};
 }
 function candidate(n,pack,r){
  const spec={n,pack,blocked:[],bridges:[],portals:[],pairs:[]};
@@ -78,12 +78,12 @@ function generate(n,pack,seed,attempts=150){
  const r=rng(seed);
  for(let a=0;a<attempts;a++){
   let c=candidate(n,pack,r);if(!c)continue;let {spec,paths,g}=c;
-  for(let split=0;split<12;split++){
+  for(let split=0;split<Math.ceil(n*n/2);split++){
    spec.pairs=paths.map(p=>[p[0],p.at(-1)]);
    const res=solve(spec,2,2500,paths);
    if(res.count===1&&!res.limited){const longest=Math.max(...paths.map(p=>p.length)),turns=paths.reduce((sum,p)=>sum+p.slice(1,-1).filter((v,j)=>{let a=g.nodes[p[j]],b=g.nodes[v],c=g.nodes[p[j+2]];return (a.x===b.x)!==(b.x===c.x)}).length,0);if(longest>=4&&turns>=Math.max(2,Math.floor(n/2)))return {...spec,solution:paths,metrics:{visits:res.visits,turns,longest,pairs:paths.length,attempts:a+1}};break}
-   const options=[];for(let i=0;i<paths.length;i++){let p=paths[i];for(let j=2;j<=p.length-2;j++){let x=p[j-1],y=p[j];if(g.nodes[x].ch==='n'&&g.nodes[y].ch==='n'&&!g.portalMate.has(x)&&!g.portalMate.has(y)&&!g.forced.includes(g.lookup.get(edgeKey(x,y))))options.push([i,j,p.length])}}
-   if(!options.length)break;options.sort((a,b)=>b[2]-a[2]);let [i,j]=options[Math.floor(r()*Math.min(5,options.length))];let p=paths[i];paths.splice(i,1,p.slice(0,j),p.slice(j));
+   const alt=new Set();if(res.second)for(const p of res.second)for(let k=1;k<p.length;k++)alt.add(edgeKey(p[k-1],p[k]));const options=[];for(let i=0;i<paths.length;i++){let p=paths[i];for(let j=2;j<=p.length-2;j++){let x=p[j-1],y=p[j];if(g.nodes[x].ch==='n'&&g.nodes[y].ch==='n'&&!g.portalMate.has(x)&&!g.portalMate.has(y)&&!g.forced.includes(g.lookup.get(edgeKey(x,y))))options.push([i,j,p.length+(alt.size&&!alt.has(edgeKey(x,y))?1000:0)])}}
+   if(!options.length)break;options.sort((a,b)=>b[2]-a[2]);let [i,j]=options[Math.floor(r()*Math.min(3,options.length))];let p=paths[i];paths.splice(i,1,p.slice(0,j),p.slice(j));
   }
  }
  return null;
