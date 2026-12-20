@@ -35,7 +35,21 @@ sync={'audio_start':audio_start,'video_start':video_start,'audio_lead_seconds':o
 Path('capture-offset.json').write_text(json.dumps(sync,indent=2))
 print(sync,flush=True)
 assert 0.3<=offset<=15 and sync['audio_tail_seconds']>=0.05,sync
-subprocess.run(['ffmpeg','-y','-v','error','-i','capture.mp4','-ss',str(offset),'-i','capture-audio.wav','-map','0:v:0','-map','1:a:0','-vf',"setpts=N/(30*TB),subtitles=captions.srt:force_style='FontName=DejaVu Sans,FontSize=15,PrimaryColour=&H00F3F4F7,OutlineColour=&H00081220,BackColour=&H00121B29,BorderStyle=3,Outline=1,Shadow=0,Alignment=2,MarginV=8'",'-c:v','libx264','-preset','fast','-crf','18','-maxrate','1600k','-bufsize','3200k','-enc_time_base','1:30','-fps_mode','passthrough','-pix_fmt','yuv420p','-c:a','aac','-b:a','112k','-t',str(len(pts)/30),'-movflags','+faststart','NEXUS_Minesweeper_native30.mp4'],check=True)
+subprocess.run(['ffmpeg','-y','-v','error','-progress','final-encoding-progress.txt','-i','capture.mp4','-ss',str(offset),'-i','capture-audio.wav','-map','0:v:0','-map','1:a:0','-vf',"settb=1/30,setpts=N,subtitles=captions.srt:force_style='FontName=DejaVu Sans,FontSize=15,PrimaryColour=&H00F3F4F7,OutlineColour=&H00081220,BackColour=&H00121B29,BorderStyle=3,Outline=1,Shadow=0,Alignment=2,MarginV=8'",'-c:v','libx264','-preset','fast','-crf','18','-maxrate','1600k','-bufsize','3200k','-enc_time_base','1:30','-r','30','-fps_mode','cfr','-pix_fmt','yuv420p','-c:a','aac','-b:a','112k','-t',str(len(pts)/30),'-movflags','+faststart','NEXUS_Minesweeper_native30.mp4'],check=True)
+progress=Path('final-encoding-progress.txt').read_text()
+counts={k:max([int(v) for v in re.findall(r'^'+k+r'=(\d+),'-show_entries','stream=codec_type,codec_name,width,height,avg_frame_rate,nb_frames,duration:format=duration,size')
+Path('mines-film-info.json').write_text(json.dumps(final,indent=2))
+video=next(v for v in final['streams'] if v['codec_type']=='video')
+audio=next(v for v in final['streams'] if v['codec_type']=='audio')
+assert int(video['nb_frames'])==len(pts) and video['avg_frame_rate']=='30/1',final
+assert (video['width'],video['height'])==(1280,720) and audio['codec_name']=='aac',final
+assert abs(float(video['duration'])-float(audio['duration']))<.35,final
+assert int(final['format']['size'])<=20000000,final
+print('PASS: measured capture cadence, one-to-one encoding, original audio and 20 MB limit',final)
+,progress,re.M)] or [-1]) for k in ('dup_frames','drop_frames')}
+info['final_encoding']=counts
+Path('native-capture-quality.json').write_text(json.dumps(info,indent=2))
+assert counts=={'dup_frames':0,'drop_frames':0},counts
 final=probe('NEXUS_Minesweeper_native30.mp4','-show_entries','stream=codec_type,codec_name,width,height,avg_frame_rate,nb_frames,duration:format=duration,size')
 Path('mines-film-info.json').write_text(json.dumps(final,indent=2))
 video=next(v for v in final['streams'] if v['codec_type']=='video')
