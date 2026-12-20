@@ -165,8 +165,10 @@ with sync_playwright() as pw:
     home(page)
     page.locator('#orbit61 [data-planet=arena]').click()
     page.locator('#matchLobby').wait_for()
-    page.locator('#matchMode').select_option('progress')
-    page.locator('#rule03').select_option('classic')
+    page.locator('[data-context06=progress]').click()
+    assert page.locator('#matchMode').input_value()=='progress'
+    page.locator('[data-rule06=classic]').click()
+    assert page.locator('#rule03').input_value()=='classic'
     page.locator('#matchStart').click()
     page.locator('[data-draft]').first.click()
     page.wait_for_function("document.body.dataset.phase==='aim'",timeout=25000)
