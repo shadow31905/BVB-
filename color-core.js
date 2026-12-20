@@ -133,13 +133,20 @@ const LEVELS=Array.from({length:250},(_,i)=>{const tier=Math.min(7,Math.floor(i*
 function makeCourse(config,catalog,index){
  const r=rng((config.seed+Math.imul(index+1,2246822519))>>>0);
  const tier=config.mode==='endless'||config.mode==='timed'?Math.min(7,config.tier+Math.floor(index/7)):config.tier;
- const available=25;let type=Math.floor(r()*available);if(config.mode==='special')type=(type+index*7)%25;
+ const order=[0,12,1,4,5,3,7,17,18,16,2,6,8,10,13,11,15,19,20,22,14,9,21,23,24];
+ const available=Math.min(25,5+(tier-1)*4);let type=order[Math.floor(r()*available)];
+ if(config.mode==='campaign'&&config.id===1&&index===0)type=0;
+ if(config.mode==='special')type=(Math.floor(r()*25)+index*7)%25;
  const variant=Math.floor(r()*2),p=catalog?catalog.find(x=>x.type===type&&x.tier===tier&&x.variant===variant):calibrate(type,tier,variant);
  if(!p)throw Error('catalog missing');
- const color=Math.floor(r()*4);return {index,type,tier,variant,color,components:p.components,base:index*SPAN,center:index*SPAN+CENTER};
+ // Alternate disjoint color pairs, with seeded variation and a seed-specific
+ // permutation, so each changer always yields a different color.
+ const palette=[0,1,2,3],pr=rng(config.seed^0x9e3779b9);
+ for(let j=3;j>0;j--){let k=Math.floor(pr()*(j+1));[palette[j],palette[k]]=[palette[k],palette[j]]}
+ const color=palette[(index%2)*2+(Math.floor(r()*2))];return {index,type,tier,variant,color,components:p.components,base:index*SPAN,center:index*SPAN+CENTER};
 }
 function stageColor(config,catalog,i){return makeCourse(config,catalog,i).color}
-function configOK(c){return c&&MODES.includes(c.mode)&&int(c.tier,1,7)&&int(c.seed,0,4294967295)&&(c.count===null||int(c.count,1,250))&&(c.mode!=='timed'||Number.isFinite(c.limit)&&c.limit>0)}
+function configOK(c){return c&&MODES.includes(c.mode)&&int(c.tier,1,7)&&int(c.seed,0,4294967295)&&(c.count===null||int(c.count,1,250))&&(c.mode!=='timed'||Number.isFinite(c.limit)&&c.limit>0)&&(c.mode!=='special'||c.count!==null)}
 class ColorGame{
  constructor(config,catalog,raw){if(!configOK(config))throw Error('configuration');this.c=copy(config);this.catalog=catalog||null;this.stages=new Map();this.reset();if(raw)this.restore(raw)}
  stage(i){if(!int(i,0,1000000)||this.c.count!==null&&i>=this.c.count)return null;if(!this.stages.has(i))this.stages.set(i,makeCourse(this.c,this.catalog,i));return this.stages.get(i)}
@@ -168,6 +175,7 @@ class ColorGame{
   const s=this.stage(this.stageIndex);if(s&&Y>=y&&y<=s.center&&Y>=s.center&&!this.stars.includes(s.index))this.stars.push(s.index);
   if(s&&Y>=s.base+SPAN-12&&Y>=y){this.stageIndex++;this.changes++;if(this.c.count!==null&&this.stageIndex>=this.c.count){this.status='won';return true}this.color=this.stage(this.stageIndex).color;if(this.c.mode==='training')this.checkpoint=this.stageIndex;for(const k of this.stages.keys())if(k<this.stageIndex-3)this.stages.delete(k)}
   if(Y<Math.max(-55,this.maxY-290)){this.lose({type:'fall'});return false}
+  if(this.c.mode==='special'&&this.taps>this.c.count*9){this.lose({type:'tap-limit'});return false}
   if(this.c.mode==='timed'&&this.time>=this.c.limit){this.status='won'}
   return true
  }
