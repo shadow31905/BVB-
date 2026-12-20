@@ -51,7 +51,7 @@ with sync_playwright() as pw:
     home(page);f=enter(page)
     assert f.locator('[data-milevel]').count()==100
     assert f.locator('[data-milevel="2"]').is_disabled()
-    assert f.locator('#mi-panel').evaluate("()=>arcade.roster.map(x=>x.id).join(',')==='stack,cookie,flow,mines'&&!arcade.roster.some(x=>x.id==='unblock')")
+    assert f.locator('#mi-panel').evaluate("()=>arcade.roster.map(x=>x.id).join(',')==='stack,cookie,flow,mines,color'&&!arcade.roster.some(x=>x.id==='unblock')")
     f.locator('#mi-panel').screenshot(path=str(OUT/'campaign.png'))
     choose(f)
     f.locator('#mi-board').evaluate("""()=>{window.__miAudio=[];const AC=window.AudioContext||window.webkitAudioContext;if(AC){const old=AC.prototype.createOscillator;AC.prototype.createOscillator=function(){const o=old.call(this),start=o.start;o.start=function(...args){window.__miAudio.push(o.frequency.value);return start.apply(o,args)};return o}}}""")
