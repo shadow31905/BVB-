@@ -25,6 +25,13 @@ assert 'b.bridge={score(){return false}}' in s
 m=re.search(pat,s)
 assert m and base64.b64decode(re.search(r"const NEXUS_ARCADE585_SOURCE='([^']+)'",s)[1]).decode()==shell
 assert 'roster:Object.freeze([])' in shell and 'localStorage' not in shell
+# Keep the release notes and visible version synchronized with current.json.
+a=s.index('const Orbit61=(()=>{')
+b=s.index('window.NexusOrbit61=Orbit61;',a)
+orbit=s[a:b]
+assert 'P06.1' in orbit
+orbit=orbit.replace('P06.1','P06.1.1').replace('Profil: centrum dowodzenia, misje, poziomy, historia i osiągnięcia.','Arcade: wycofano dotychczasowe minigry; zapis gracza pozostał zachowany.')
+s=s[:a]+orbit+s[b:]
 # The underlying BVB combat roster is unrelated and remains untouched.
 p.write_bytes(s.encode('utf-8'))
 print('Arcade: 0 executable minigames in the active build. Historical saves untouched.',p.stat().st_size,hashlib.sha256(p.read_bytes()).hexdigest())
