@@ -1,0 +1,111 @@
+name: Cookie Clicker — actual game review
+on:
+  push:
+    branches: [development]
+    paths:
+      - '.github/workflows/cookie-review.yml'
+      - 'cookie-works.js'
+      - 'cookie-ui.html'
+      - 'arcade-stage1.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          node tests/cookie-works.js
+          python3 build_current.py
+      - run: |
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - name: Real Cookie Clicker interaction and visual review
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/cookie-http.log 2>&1 &
+          python3 - <<'PY'
+          from playwright.sync_api import sync_playwright
+          from pathlib import Path
+          import json
+          config=json.loads(Path('current.json').read_text())
+          url='http://127.0.0.1:8765/'+config['entry']
+          out=Path('cookie-review');out.mkdir(exist_ok=True)
+          key='bvbArcade:nexus:cookie:v1'
+          errors=[]
+          with sync_playwright() as p:
+              browser=p.chromium.launch(headless=True,args=['--no-sandbox','--disable-dev-shm-usage','--disable-translate'])
+              context=browser.new_context(viewport={'width':1280,'height':720},locale='pl-PL')
+              page=context.new_page()
+              page.on('pageerror',lambda e: errors.append(str(e)))
+              def enter():
+                  page.goto(url,wait_until='load',timeout=90000)
+                  page.locator('#orbit61 .o61-stage').wait_for(timeout=60000)
+                  page.locator('.nxintro').wait_for(state='hidden',timeout=15000)
+                  page.locator('#orbit61 [data-planet=arcade]').click(timeout=15000)
+                  frame=page.frame_locator('.ngarcframe')
+                  frame.locator('[data-game=cookie]').wait_for(timeout=15000)
+                  return frame
+              frame=enter()
+              frame.locator('[data-game=cookie]').click()
+              btn=frame.locator('#c-cookie')
+              btn.wait_for()
+              def snap():
+                  return btn.evaluate('()=>arcade.snapshot().cookie')
+              for _ in range(15): btn.click()
+              assert snap()['clicks']==15
+              frame.locator('[data-cbuy="0"]').click()
+              assert snap()['owned'][0]==1
+              page.wait_for_timeout(450)
+              assert snap()['balance']>0
+              frame.locator('#c-pause').click()
+              b=snap()['balance']
+              page.wait_for_timeout(400)
+              assert snap()['balance']==b
+              frame.locator('#c-pause').click()
+              frame.locator('#c-back').click()
+              # Explicit saved QA fixture for long-progression UI, not a player grant.
+              frame.locator('[data-game=cookie]').evaluate("(e,k)=>localStorage.setItem(k,JSON.stringify({balance:100000,total:105000,clicks:100,owned:[12,10,2],upgrades:[],seconds:300,spent:5000}))",key)
+              frame=enter()
+              frame.locator('[data-game=cookie]').click()
+              btn=frame.locator('#c-cookie')
+              frame.locator('[data-cqty="10"]').click()
+              frame.locator('[data-cbuy="0"]').click()
+              assert snap()['owned'][0]==22
+              frame.locator('[data-ctab=upgrade]').click()
+              frame.locator('[data-cupgrade="cursor-1"]').click()
+              assert 'cursor-1' in snap()['upgrades']
+              frame.locator('#cookie-panel').screenshot(path=str(out/'upgrades.png'))
+              frame.locator('[data-ctab=stats]').click()
+              frame.locator('#cookie-panel').screenshot(path=str(out/'stats.png'))
+              frame.locator('[data-ctab=ach]').click()
+              assert frame.locator('.c-ach:not(.locked)').count()>=3
+              frame.locator('#cookie-panel').screenshot(path=str(out/'achievements.png'))
+              frame.locator('[data-ctab=build]').click()
+              frame.locator('#cookie-panel').screenshot(path=str(out/'desktop.png'))
+              frame.locator('#c-back').click()
+              frame=enter()
+              frame.locator('[data-game=cookie]').click()
+              btn=frame.locator('#c-cookie')
+              assert snap()['owned'][0]==22 and 'cursor-1' in snap()['upgrades']
+              for label,size in [('portrait',{'width':390,'height':844}),('landscape',{'width':820,'height':390})]:
+                  page.set_viewport_size(size)
+                  frame=enter()
+                  frame.locator('[data-game=cookie]').click()
+                  btn=frame.locator('#c-cookie')
+                  prev=snap()['clicks']
+                  btn.click()
+                  assert snap()['clicks']==prev+1
+                  frame.locator('#cookie-panel').screenshot(path=str(out/(label+'.png')))
+                  frame.locator('#c-back').click()
+              assert not errors,errors
+              browser.close()
+          print('PASS: real Cookie Clicker, clicks, purchases, CPS, pause, bulk purchases, upgrades, achievements, saved state, portrait and landscape.')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: NEXUS-Cookie-Clicker-review
+          path: cookie-review/
+          retention-days: 7

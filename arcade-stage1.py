@@ -3,25 +3,25 @@ import base64,hashlib,re
 root=Path(__file__).resolve().parent
 p=root/'BVB_NEXUS_V61_WEB_P06_1_PROFILE.html'
 s=p.read_bytes().decode('utf-8')
-shell=(root/'arcade-stage1.html').read_text(encoding='utf-8').replace('/*CORE*/',(root/'stack-tower.js').read_text(encoding='utf-8'))
+shell=(root/'arcade-stage1.html').read_text(encoding='utf-8').replace('/*CORE*/',(root/'stack-tower.js').read_text(encoding='utf-8')).replace('/*COOKIEUI*/',(root/'cookie-ui.html').read_text(encoding='utf-8')).replace('/*COOKIECORE*/',(root/'cookie-works.js').read_text(encoding='utf-8'))
 pat=r"(const NEXUS_ARCADE585_SOURCE=')[A-Za-z0-9+/=]+(')"
 s,n=re.subn(pat,lambda m:m[1]+base64.b64encode(shell.encode()).decode('ascii')+m[2],s)
 assert n==1,('embedded Arcade',n)
 # Preserve native match-only rewards, allow only the newly implemented game.
-s,n=re.subn(r"const weights=\{snake:1,pacman:.*?\};if\(!Object.hasOwn\(weights,game\)\)", "const weights={stack:1};if(!Object.hasOwn(weights,game))",s,count=1)
+s,n=re.subn(r"const weights=\{snake:1,pacman:.*?\};if\(!Object.hasOwn\(weights,game\)\)", "const weights={stack:1,cookie:1};if(!Object.hasOwn(weights,game))",s,count=1)
 assert n==1,('reward whitelist',n)
 labels={
- '19 minigier':'1 minigra',
- 'Wybierz minigrę z istniejącego katalogu.':'Stack Tower — klasyczna gra zręcznościowa.',
+ '19 minigier':'2 minigry',
+ 'Wybierz minigrę z istniejącego katalogu.':'Stack Tower i Cookie Clicker — etap I.',
  'Strefa minigier · trening bez nagród. Punkty w progresji zdobywasz podczas meczu.':'Trening bez nagród. Punkty Arcade zdobywasz podczas meczu.',
  'Istniejące minigry BVB':'Katalog Arcade',
  "Graj równolegle z walką":"Graj równolegle z walką",
- "Wybierz dowolną z 19 gier. Zamknięcie zachowuje stan do końca rundy.":"Stack Tower. Zamknięcie zachowuje stan do końca rundy.",
+ "Wybierz dowolną z 19 gier. Zamknięcie zachowuje stan do końca rundy.":"Stack Tower i Cookie Clicker. Zamknięcie zachowuje stan do końca rundy.",
  "Punkty zapisują się podczas gry. Limit 500 pkt na rundę.":"Punkty zapisują się podczas gry. Limit 500 pkt na rundę.",
 }
 for a,b in labels.items():
  s=s.replace(a,b)
-assert 'const weights={stack:1}' in s
+assert 'const weights={stack:1,cookie:1}' in s
 m=re.search(pat,s)
 assert m and base64.b64decode(re.search(r"const NEXUS_ARCADE585_SOURCE='([^']+)'",s)[1]).decode()==shell
 assert "id:'stack'" in shell and 'class StackTower' in shell
@@ -30,8 +30,8 @@ a=s.index('const Orbit61=(()=>{')
 b=s.index('window.NexusOrbit61=Orbit61;',a)
 orbit=s[a:b]
 assert 'P06.1' in orbit
-orbit=orbit.replace('P06.1','P06.3.1').replace('Profil: centrum dowodzenia, misje, poziomy, historia i osiągnięcia.','Arcade: etap I, Stack Tower; zachowane dotychczasowe zapisy.')
+orbit=orbit.replace('P06.1','P06.3.2').replace('Profil: centrum dowodzenia, misje, poziomy, historia i osiągnięcia.','Arcade: etap I, Stack Tower i Cookie Clicker; zachowane dotychczasowe zapisy.')
 s=s[:a]+orbit+s[b:]
 # The underlying BVB combat roster is unrelated and remains untouched.
 p.write_bytes(s.encode('utf-8'))
-print('Arcade stage I: Stack Tower. Historical saves untouched.',p.stat().st_size,hashlib.sha256(p.read_bytes()).hexdigest())
+print('Arcade stage I: Stack Tower and Cookie Clicker. Historical saves untouched.',p.stat().st_size,hashlib.sha256(p.read_bytes()).hexdigest())

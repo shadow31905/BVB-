@@ -14,6 +14,8 @@ jobs:
         run: |
           node --check stack-tower.js
           node tests/stack-tower.js
+          node --check cookie-works.js
+          node tests/cookie-works.js
           python3 build_current.py
       - name: Set up browser and capture
         run: |
@@ -122,7 +124,7 @@ jobs:
                           page.wait_for_function("document.querySelector('.ngarcframe')?.contentWindow?.arcade")
                           frame=page.locator('.ngarcframe').element_handle().content_frame()
                           frame.locator('[data-game=stack]').wait_for()
-                          assert frame.evaluate("arcade.roster.length===1 && arcade.start('snake')===false")
+                          assert frame.evaluate("arcade.roster.length===2 && arcade.start('snake')===false")
                           record_key='bvbArcade:v54:practice:snake:1:classic:4'
                           balance=page.evaluate('state.arcadePoints')
                           frame.evaluate("k=>localStorage.setItem(k,'9876')",record_key)
@@ -143,6 +145,23 @@ jobs:
                           frame.locator('#menu').click()
                           assert frame.locator('#catalogBest').inner_text()=='Rekord: 1'
                           report.append({'test':'Stack Tower real controls, pause on host hide, saved record, former games unavailable and no practice rewards','pass':True})
+                          frame.locator('[data-game=cookie]').click()
+                          frame.locator('#c-cookie').wait_for()
+                          for _ in range(15): frame.locator('#c-cookie').click()
+                          assert frame.evaluate("arcade.snapshot().cookie.clicks===15")
+                          frame.locator('[data-cbuy="0"]').click()
+                          assert frame.evaluate("arcade.snapshot().cookie.owned[0]===1")
+                          page.wait_for_timeout(500)
+                          assert frame.evaluate("arcade.snapshot().cookie.balance>0")
+                          frame.evaluate("arcade.setHostActive(false,'practice')")
+                          old=frame.evaluate("arcade.snapshot().cookie.balance")
+                          page.wait_for_timeout(300)
+                          assert frame.evaluate("arcade.snapshot().cookie.balance")==old
+                          frame.evaluate("arcade.setHostActive(true,'practice')")
+                          frame.locator('#c-back').click()
+                          assert frame.evaluate("JSON.parse(localStorage.getItem('bvbArcade:nexus:cookie:v1')).owned[0]===1")
+                          assert page.evaluate('state.arcadePoints')==balance
+                          report.append({'test':'Cookie Clicker real purchases, production, host pause, persistence, no practice rewards','pass':True})
                   page.screenshot(path='module-'+id+'.png')
                   home(page,id)
                   report.append({'test':'navigation + no metropolis / '+id,'pass':True})

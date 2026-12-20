@@ -1,0 +1,21 @@
+'use strict';
+const a=require('node:assert/strict');
+const {CookieWorks,CookieDefs,CookieUpgrades,CookieMilestones}=require('../cookie-works.js');
+const e=new CookieWorks();
+a.equal(e.balance,0);a.equal(e.buy(0,1),false);
+for(let i=0;i<15;i++)e.click();
+a.equal(e.balance,15);a.equal(e.total,15);a.equal(e.buy(0,1),true);a.equal(e.balance,0);a.equal(e.owned[0],1);a.equal(e.cps,.1);
+for(let i=0;i<10;i++)e.tick(1);
+a.ok(Math.abs(e.balance-1)<1e-8);
+a.equal(e.quote(0,1),18);a.equal(e.buy(0,7),false);a.equal(e.tick(-1).length,0);
+const b=new CookieWorks({balance:1e12,total:1e12,clicks:10000});
+for(let i=0;i<CookieDefs.length;i++){let q=b.quote(i,10);if(q<=b.balance){let old=b.balance;a.equal(b.buy(i,10),true);a.equal(b.balance,old-q);a.equal(b.owned[i],10)}}
+a.equal(b.upgrade('cursor-1'),true);a.equal(b.rate(0),.2);a.equal(b.upgrade('cursor-1'),false);
+a.equal(b.upgrade('hand-1'),true);a.equal(b.clickPower,2);
+const before=b.total;b.click();a.equal(b.total,before+2);
+const round=new CookieWorks(JSON.parse(JSON.stringify(b.snapshot())));a.deepEqual(round.snapshot(),b.snapshot());
+const c=new CookieWorks({balance:-1,total:Infinity,owned:[-1,NaN,3.8],upgrades:['fake']});a.equal(c.balance,0);a.deepEqual(c.owned.slice(0,3),[0,0,3]);a.equal(c.upgrades.size,0);
+const m=new CookieWorks();let found=[];for(let i=0;i<1100;i++)found.push(...m.click());a.deepEqual(found,[100,1000]);a.equal(m.achieved.size,2);
+const large=new CookieWorks({balance:1e100,total:1e100,owned:[2000]});a.equal(large.quote(0,1),Infinity);a.ok(Number.isFinite(large.cps));a.equal(large.tick(1).length,0);
+a.equal(CookieDefs.length,10);a.equal(CookieUpgrades.length,35);a.equal(CookieMilestones.length,8);
+console.log('PASS: purchases, exact bulk costs, production, upgrades, achievements once, saved state roundtrip, malformed saves, numeric limits.');

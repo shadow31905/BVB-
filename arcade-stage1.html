@@ -33,4 +33,6 @@ $('start').onclick=()=>{unlock();begin()};$('again').onclick=()=>{unlock();begin
 window.arcade=Object.freeze({roster:Object.freeze([{id:'stack',name:'Stack Tower'}]),start(id){return id==='stack'?begin():false},menu,configure(){return false},setHostActive(value,host){active=!!value;mode=host||mode;$('host').textContent=mode==='match'?'Arcade podczas meczu':'Trening · bez nagród';last=0;return active},snapshot(){return {...engine.snapshot(),roster:['stack'],active,running,paused,mode,record:saved.best,recordStreak:saved.streak}}});
 updateHUD();requestAnimationFrame(frame);
 })();
-</script></body></html>
+</script>
+/*COOKIEUI*/
+</body></html>
