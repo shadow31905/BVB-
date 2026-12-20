@@ -21,7 +21,7 @@ def state(f):return snap(f)['reactions']
 def card(f,k):
     f.locator('#rx-search').fill('')
     f.locator('#rx-filter').select_option('')
-    name=f.locator('#rx-panel').evaluate('(k)=>NexusReactions.BY_ID[k].name',k)
+    name=f.locator('#rx-panel').evaluate('(el,k)=>NexusReactions.BY_ID[k].name',k)
     f.locator('#rx-search').fill(name)
     return f.locator('#rx-shelf [data-rxelement="'+k+'"]')
 def slots(f,a,b):
