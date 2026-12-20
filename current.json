@@ -1,6 +1,6 @@
 {
-  "version": "P06.3.3",
-  "label": "NEXUS V61 P06.3.3 — Cookie Clicker: rozbudowa",
+  "version": "P06.3.4",
+  "label": "NEXUS V61 P06.3.4 — Flow Free",
   "entry": "BVB_NEXUS_V61_WEB_P06_1_PROFILE.html",
   "steps": [
     "build.py",
