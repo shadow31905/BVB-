@@ -53,7 +53,12 @@ def drag(page,f,level,m,cdp=None):
         touch('touchEnd')
     else:
         page.mouse.move(*a);page.mouse.down();page.mouse.move(*b,steps=6);page.mouse.up()
+def check_labels(f):
+    bad=f.locator('#ub-board').evaluate("""e=>Array.from(e.querySelectorAll('[data-ublabel]')).filter(t=>{const a=e.querySelector('[data-ubarrow=\\"'+t.dataset.ublabel+'\\"]'),x=t.getBBox(),y=a.getBBox();return x.x<y.x+y.width&&x.x+x.width>y.x&&x.y<y.y+y.height&&x.y+x.height>y.y}).map(t=>t.dataset.ublabel)""")
+    assert not bad,bad
+
 def solve_ui(page,f,p,cdp=None):
+    check_labels(f)
     for i,m in enumerate(p['solution']):
         drag(page,f,p,m,cdp)
         s=snap(f);assert s['game']['pos'][m['i']]==m['to'] and s['moves']==i+1,(p['id'],i,s)
@@ -155,6 +160,40 @@ with sync_playwright() as pw:
         assert page.locator('.ngarcframe.unblock-open').count()==0
         mark('actual touch movement, full viewport, controls, sound toggle and exit '+name)
         context.close()
+    # Real match split: use the game draft and Arcade bridge, not a simulated parent.
+    context,page=context_for(browser,1280,720)
+    home(page)
+    page.locator('#orbit61 [data-planet=arena]').click()
+    page.locator('#matchLobby').wait_for()
+    page.locator('#matchMode').select_option('progress')
+    page.locator('#rule03').select_option('classic')
+    page.locator('#matchStart').click()
+    page.locator('[data-draft]').first.click()
+    page.wait_for_function("document.body.dataset.phase==='aim'",timeout=25000)
+    page.locator('#ngArc').click()
+    f=page.frame_locator('.arc-frame')
+    f.locator('[data-game=unblock]').click()
+    level=pick(f,'classic')
+    points_before=page.evaluate('state.arcadePoints')
+    solve_ui(page,f,level)
+    assert page.evaluate('state.arcadePoints')>points_before
+    f.locator('#ub-next').click()
+    page.locator('#ngArc').click()
+    t=snap(f)['game']['seconds']
+    page.wait_for_timeout(450)
+    assert not snap(f)['active'] and snap(f)['game']['seconds']==t
+    page.locator('#ngArc').click()
+    assert snap(f)['active']
+    page.locator('#fightStart').click()
+    page.wait_for_function("window.Nexus60?.session?.world?.status==='fight'",timeout=25000)
+    page.locator('#fightPause').click()
+    assert page.evaluate('NexusCookieRoundPaused()')
+    t=snap(f)['game']['seconds'];page.wait_for_timeout(400)
+    assert snap(f)['game']['seconds']==t and f.locator('#ub-hint-next').is_disabled()
+    page.locator('#fightPause').click()
+    page.locator('#matchQuit').click()
+    mark('actual match split, progress reward, hide/resume, real round pause')
+    context.close()
     browser.close()
 assert not errors,errors
 (OUT/'results.json').write_text(json.dumps({'tests':results,'page_errors':errors},indent=2))
