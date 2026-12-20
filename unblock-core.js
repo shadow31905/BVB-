@@ -46,7 +46,7 @@ function candidate(n,pack,r){
    if(cells.some(c=>occupied.has(c)))continue;cells.forEach(c=>occupied.add(c));p.blocks.push({axis,line,len});p.start.push(pos)
  }
  if(p.blocks.length<Math.max(4,n-1))return null;
- const g=compile(p);if(!g.valid(p.start))return null;
+ const g=compile(p);if(!g.valid(p.start))return null;if(pack==='gates'&&g.sm.some(m=>overlap(...g.occupancy(p.start),...m)))return null;
  return p
 }
 function canonical(p){
