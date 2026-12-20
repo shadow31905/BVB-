@@ -28,11 +28,11 @@ with sync_playwright() as pw:
     # Keep the Pulse monitor active before video capture. Wait for actual PCM
     # packets, not merely for the audio process to have been spawned.
     silence=subprocess.Popen(['ffmpeg','-nostdin','-hide_banner','-loglevel','error','-re','-f','lavfi','-i','anullsrc=r=48000:cl=stereo','-f','pulse','mi_capture'],stdout=subprocess.DEVNULL,stderr=open('capture-silence.log','w'))
-    audio=subprocess.Popen(['ffmpeg','-y','-hide_banner','-loglevel','info','-debug_ts','-stats_period','0.1','-progress','capture-audio-progress.txt','-f','pulse','-wallclock','1','-i','mi_capture.monitor','-t','130','-c:a','pcm_s16le','capture-audio.wav'],stdin=subprocess.PIPE,stderr=open('capture-audio.log','w'))
+    audio=subprocess.Popen(['ffmpeg','-y','-hide_banner','-loglevel','info','-debug_ts','-stats_period','0.1','-progress','capture-audio-progress.txt','-f','pulse','-wallclock','1','-i','mi_capture.monitor','-t','130','-af','aresample=async=1000:first_pts=0','-c:a','pcm_s16le','capture-audio.wav'],stdin=subprocess.PIPE,stderr=open('capture-audio.log','w'))
     deadline=time.monotonic()+15
     while time.monotonic()<deadline:
         p=Path('capture-audio-progress.txt')
-        values=re.findall(r'out_time_us=(\\d+)',p.read_text() if p.exists() else '')
+        values=[line.partition('=')[2].strip() for line in (p.read_text().splitlines() if p.exists() else []) if line.startswith('out_time_us=') and line.partition('=')[2].strip().isdigit()]
         if values and int(values[-1])>=1200000: break
         if audio.poll() is not None: raise RuntimeError('Audio capture exited')
         time.sleep(.05)
