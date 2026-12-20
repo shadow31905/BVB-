@@ -1,0 +1,15 @@
+name: NEXUS — Market core quality gate
+on:
+  push:
+    branches: [development]
+    paths: ['market062-core.js','tests/market062-core.js','.github/workflows/market062-core.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  market-core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --check market062-core.js
+      - run: node tests/market062-core.js
