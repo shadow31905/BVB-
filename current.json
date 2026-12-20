@@ -1,13 +1,14 @@
 {
-  "version": "P06",
-  "label": "NEXUS V61 P06 — Archiwum form",
-  "entry": "BVB_NEXUS_V61_WEB_P06_ARCHIVE.html",
+  "version": "P06.1",
+  "label": "NEXUS V61 P06.1 — Centrum dowodzenia",
+  "entry": "BVB_NEXUS_V61_WEB_P06_1_PROFILE.html",
   "steps": [
     "build.py",
     "orbit-premium.py",
     "orbit-integrated.py",
     "orbit-worlds.py",
-    "collection-integrated.py"
+    "collection-integrated.py",
+    "profile-integrated.py"
   ],
   "releaseReady": false
 }

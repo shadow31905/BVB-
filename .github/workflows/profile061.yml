@@ -1,0 +1,27 @@
+name: NEXUS — Profile individual tests
+on:
+  workflow_call:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          node --check profile061.js
+          python3 build_current.py
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - name: Test individual profile functions
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/profile-http.log 2>&1 &
+          python3 tests/profile061.py "http://127.0.0.1:8765/$(python3 -c 'import json;print(json.load(open("current.json"))["entry"])')"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: NEXUS-P06.1-profile-review
+          path: profile061-review/
+          retention-days: 7
