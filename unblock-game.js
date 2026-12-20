@@ -25,7 +25,7 @@ class UnblockGame{
  tick(dt){if(!this.finished)this.seconds+=clamp(dt,0,1)}
 }
 class UnblockProgress{
- constructor(catalog,raw){this.catalog=catalog;this.records={};this.sessions={};this.modeRecords={};this.hintsEnabled=true;this.volume=.7;this.restore(raw)}
+ constructor(catalog,raw){this.catalog=catalog;this.records={};this.sessions={};this.modeRecords={};this.daily={};this.hintsEnabled=true;this.volume=.7;this.restore(raw)}
  get frontier(){let i=0;while(i<this.catalog.length&&this.records[this.catalog[i].id])i++;return i}
  unlocked(p){let i=this.catalog.findIndex(x=>x.id===p.id);return i>=0&&i<=this.frontier}
  restore(raw){if(!raw||typeof raw!=='object')return;
@@ -33,11 +33,12 @@ class UnblockProgress{
   for(const p of this.catalog){const r=raw.records?.[p.id];if(!r||!Number.isInteger(r.stars)||r.stars<1||r.stars>3)break;this.records[p.id]={stars:r.stars,time:clamp(r.time),moves:Math.floor(clamp(r.moves,p.optimal)),plays:Math.floor(clamp(r.plays,1))}}
   if(raw.sessions&&typeof raw.sessions==='object')for(const [k,v] of Object.entries(raw.sessions)){let p=this.catalog.find(p=>p.id===v?.levelId);if(k.length<120&&p&&this.unlocked(p)&&v.state)this.sessions[k]=v}
   for(const k of MODES){let v=raw.modeRecords?.[k];if(v&&typeof v==='object')this.modeRecords[k]={wins:Math.floor(clamp(v.wins)),best:Math.floor(clamp(v.best)),streak:Math.floor(clamp(v.streak))}}
-  this.hintsEnabled=raw.hintsEnabled!==false;this.volume=Number.isFinite(raw.volume)?clamp(raw.volume,0,1):.7;
+  for(const [date,v] of Object.entries(raw.daily||{})){const p=this.catalog.find(x=>x.id===v?.id);if(/^\d{4}-\d{2}-\d{2}$/.test(date)&&p&&this.unlocked(p))this.daily[date]={id:p.id,done:!!v.done}}this.hintsEnabled=raw.hintsEnabled!==false;this.volume=Number.isFinite(raw.volume)?clamp(raw.volume,0,1):.7;
  }
- complete(game,mode,score=1){if(!game.finished||!this.unlocked(game.level)||!MODES.includes(mode))return false;let id=game.level.id,r=this.records[id];this.records[id]={stars:Math.max(game.stars,r?.stars||0),time:Math.min(game.seconds,r?.time??Infinity),moves:Math.min(game.moves,r?.moves??Infinity),plays:(r?.plays||0)+1};let m=this.modeRecords[mode]||{wins:0,best:0,streak:0};m.wins++;m.best=Math.max(m.best,score);m.streak++;this.modeRecords[mode]=m;return true}
+ dailyLevel(date,hash){const old=this.daily[date],p=old&&this.catalog.find(x=>x.id===old.id);if(p&&this.unlocked(p))return p;const next=this.catalog[(hash>>>0)%Math.min(this.catalog.length,this.frontier+1)];this.daily[date]={id:next.id,done:false};return next}
+ complete(game,mode,score=1,session=''){if(!game.finished||!this.unlocked(game.level)||!MODES.includes(mode))return false;let id=game.level.id,r=this.records[id];this.records[id]={stars:Math.max(game.stars,r?.stars||0),time:Math.min(game.seconds,r?.time??Infinity),moves:Math.min(game.moves,r?.moves??Infinity),plays:(r?.plays||0)+1};if(mode==='daily'&&session.startsWith('daily:')){let day=session.slice(6),d=this.daily[day];if(d?.done)return true;this.daily[day]={id,done:true}}let m=this.modeRecords[mode]||{wins:0,best:0,streak:0};m.wins++;m.best=Math.max(m.best,score);m.streak++;this.modeRecords[mode]=m;return true}
  save(key,game,extra={}){if(this.unlocked(game.level))this.sessions[key]={levelId:game.level.id,state:game.snapshot(),...extra}}
- snapshot(){return {records:this.records,sessions:this.sessions,modeRecords:this.modeRecords,hintsEnabled:this.hintsEnabled,volume:this.volume}}
+ snapshot(){return {records:this.records,sessions:this.sessions,modeRecords:this.modeRecords,daily:this.daily,hintsEnabled:this.hintsEnabled,volume:this.volume}}
 }
 const api={UnblockGame,UnblockProgress,MODES};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.NexusUnblockGame=api;
 })(typeof window!=='undefined'?window:globalThis);
