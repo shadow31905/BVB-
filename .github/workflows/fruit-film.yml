@@ -1,0 +1,60 @@
+name: Fruit Ninja — native gameplay film
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  film:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 build_current.py
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb ffmpeg openbox xdotool wmctrl pulseaudio pulseaudio-utils fonts-dejavu-core
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - name: Capture actual game at measured 30 FPS
+        run: |
+          set -e
+          Xvfb :99 -screen 0 1280x720x24 &
+          export DISPLAY=:99
+          sleep 1
+          openbox >/tmp/openbox.log 2>&1 &
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=fruit_capture
+          pactl set-default-sink fruit_capture
+          export PULSE_SINK=fruit_capture
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/fruit-http.log 2>&1 &
+          python3 tests/fruit-film.py
+          python3 tests/fruit-capture-quality.py
+          ffmpeg -hide_banner -i NEXUS_Fruit_Ninja_native30.mp4 -af volumedetect -vn -f null - 2>fruit-audio-info.txt
+          python3 - <<'PY'
+          import pathlib,re
+          m=re.search(r'max_volume:\s*(-?[\d.]+)\s*dB',pathlib.Path('fruit-audio-info.txt').read_text())
+          assert m and float(m.group(1))>-60
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: NEXUS-fruit-film
+          path: |
+            NEXUS_Fruit_Ninja_native30.mp4
+            native-capture-quality.json
+            fruit-film-info.json
+            fruit-audio-info.txt
+            capture.log
+            capture-audio.log
+            capture-offset.json
+            captions.srt
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: NEXUS-fruit-raw-debug
+          path: |
+            capture.mp4
+            capture-audio.wav
+            captions.srt
+          retention-days: 7
