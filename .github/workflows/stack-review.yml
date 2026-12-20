@@ -1,0 +1,109 @@
+name: Stack Tower — actual game review
+on:
+  push:
+    branches: [development]
+    paths:
+      - '.github/workflows/stack-review.yml'
+      - 'stack-tower.js'
+      - 'arcade-stage1.html'
+      - 'arcade-stage1.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          node tests/stack-tower.js
+          python3 build_current.py
+      - run: |
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - name: Real game mechanics, responsive controls and persistent save
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/stack-http.log 2>&1 &
+          python3 - <<'PY'
+          from playwright.sync_api import sync_playwright
+          from pathlib import Path
+          import json, time
+          config=json.loads(Path('current.json').read_text())
+          url='http://127.0.0.1:8765/'+config['entry']
+          out=Path('stack-review');out.mkdir(exist_ok=True)
+          key='bvbArcade:nexus:stack:v1'
+          errors=[]
+          with sync_playwright() as p:
+              browser=p.chromium.launch(headless=True,args=['--no-sandbox','--disable-dev-shm-usage','--disable-translate'])
+              context=browser.new_context(viewport={'width':1280,'height':720},locale='pl-PL')
+              page=context.new_page()
+              page.on('pageerror',lambda e: errors.append(str(e)))
+              def enter():
+                  page.goto(url,wait_until='load',timeout=90000)
+                  page.locator('#orbit61 .o61-stage').wait_for(timeout=60000)
+                  page.locator('.nxintro').wait_for(state='hidden',timeout=15000)
+                  page.locator('#orbit61 [data-planet=arcade]').click(timeout=15000)
+                  frame=page.frame_locator('.ngarcframe')
+                  frame.locator('[data-game=stack]').wait_for(timeout=15000)
+                  return frame
+              frame=enter()
+              frame.locator('[data-game=stack]').click()
+              canvas=frame.locator('#canvas')
+              canvas.wait_for()
+              def snap():
+                  return canvas.evaluate('()=>arcade.snapshot()')
+              def place(center=.03):
+                  # Place a real moving block at the chosen tolerance via pointer event.
+                  canvas.evaluate("""(e,target)=>new Promise(resolve=>{
+                    const tick=()=>{const s=arcade.snapshot();if(Math.abs(s.moving.offset-target)<.07){e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'mouse'}));resolve(arcade.snapshot())}else requestAnimationFrame(tick)};tick()
+                  })""",center)
+              for i in range(5): place()
+              assert snap()['score']==5 and snap()['streak']>=3, snap()
+              canvas.screenshot(path=str(out/'desktop-perfect.png'))
+              frame.locator('#play').screenshot(path=str(out/'desktop-play.png'))
+              before=snap()['top']['d'] if snap()['moving']['axis']=='z' else snap()['top']['w']
+              axis=snap()['moving']['axis']
+              place(.8)
+              after=snap()['top']['d' if axis=='z' else 'w']
+              assert before-after>.5
+              assert snap()['fragments']>=1
+              canvas.screenshot(path=str(out/'fragment.png'))
+              frame.locator('#pause').click()
+              old=snap()['moving']['offset']
+              page.wait_for_timeout(300)
+              assert snap()['moving']['offset']==old
+              frame.locator('#pause').click()
+              place(3.9)
+              assert snap()['ended']
+              frame.locator('#overlay').wait_for()
+              frame.locator('#play').screenshot(path=str(out/'result.png'))
+              assert frame.locator('#result').inner_text()=='6'
+              frame.locator('#again').click()
+              assert snap()['score']==0 and not snap()['ended']
+              assert canvas.evaluate("(e,k)=>JSON.parse(localStorage.getItem(k)).best",key)==6
+              frame=enter()
+              assert frame.locator('#catalogBest').inner_text()=='Rekord: 6'
+              for label,size in [('portrait',{'width':390,'height':844}),('landscape',{'width':820,'height':390})]:
+                  page.set_viewport_size(size)
+                  frame=enter()
+                  frame.locator('[data-game=stack]').click()
+                  canvas=frame.locator('#canvas')
+                  canvas.wait_for()
+                  box=canvas.bounding_box()
+                  assert box and box['width']>180 and box['height']>=180,box
+                  assert canvas.evaluate('e=>e.width>=e.clientWidth && e.height>=e.clientHeight')
+                  place()
+                  assert snap()['score']==1
+                  frame.locator('#play').screenshot(path=str(out/(label+'.png')))
+                  frame.locator('#menu').click()
+              assert not errors,errors
+              browser.close()
+          print('PASS: actual Stack Tower iframe, 5 perfect placements, partial overlap, falling fragment, pause, miss, restart, reload, portrait and landscape controls.')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: NEXUS-Stack-Tower-review
+          path: stack-review/
+          retention-days: 7
