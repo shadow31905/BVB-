@@ -4,6 +4,8 @@ on:
     branches: [mines-capture-native30]
     paths:
       - '.github/workflows/mines-native-capture.yml'
+      - 'tests/mines-film.py'
+      - 'tests/native-capture-quality.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -51,6 +53,8 @@ jobs:
             mines-audio-info.txt
             capture.log
             capture-audio.log
+            capture-audio-progress.txt
+            capture-silence.log
             capture-offset.json
             captions.srt
           retention-days: 7
