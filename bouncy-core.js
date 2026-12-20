@@ -82,7 +82,8 @@ function candidate(id,attempt=0,endlessSeed=null){
   if(world>=8&&k%7===5)type=18;if(world>=8&&k%7===6)type=19;
   if(type===19&&a.at(-1).type!==18)type=18;
   // Distances leave room for control recovery on low-traction surfaces.
-  let gap=46+r()*17+(world-1)*.8;if(last===2||last===14)gap=Math.min(gap,47);
+  const apex=BASE*BASE/(2*G)*(TYPES[last].bounce||1)**2/(TYPES[last].gravity||1)*(last===20?1.24**2:1);
+  let gap=apex*(.61+r()*.08);if(last===23)gap=58+r()*9;
   let move=(24+r()*(43+world*1.8))*(r()<.5?-1:1);
   if(x+move<100||x+move>620)move=-move;x=clamp(x+move,100,620);y+=gap;
   const z=TYPES[type],w=z.width||Math.max(84,128-world*2-r()*12),extra={};
@@ -109,7 +110,7 @@ function solve(level,limit=12000){
  if(last!==null)runs.push([start,g.tick-start,last]);return {status:g.status,ticks:g.tick,stars:g.stars.slice(),landings:g.landings,inputs:runs,last:g.snapshot()}
 }
 const cache=new Map();
-function generateLevel(id){if(!int(id,1,500))throw Error('campaign id');if(cache.has(id))return cache.get(id);for(let attempt=0;attempt<80;attempt++){let l=candidate(id,attempt),s=solve(l);if(s.status==='won'&&s.stars.length===l.platforms.length-1){const out={...l,parTicks:s.ticks,witness:s.inputs};cache.set(id,out);return out}}throw Error('unsolved '+id)}
+function generateLevel(id){if(!int(id,1,500))throw Error('campaign id');if(cache.has(id))return cache.get(id);for(let attempt=0;attempt<120;attempt++){let l=candidate(id,attempt),s=solve(l);if(s.status==='won'&&s.stars.length===l.platforms.length-1){const out={...l,parTicks:s.ticks,witness:s.inputs};cache.set(id,out);return out}}throw Error('unsolved '+id)}
 function generateEndless(index,seed){if(!int(index,0,1e6)||!int(seed,0,4294967295))throw Error('endless');for(let attempt=0;attempt<80;attempt++){let l=candidate(index+1,attempt,(seed+Math.imul(index+1,0x9e3779b1))>>>0),s=solve(l);if(s.status==='won')return {...l,parTicks:s.ticks,witness:s.inputs}}throw Error('endless generation')}
 function replay(level){let g=new BouncyGame(level);g.recording=false;for(const [start,count,input] of level.witness){if(g.tick!==start)throw Error('witness discontinuity');for(let i=0;i<count&&!g.terminal;i++)g.step(input)}return g}
 function medals(game){if(game.status!=='won')return 0;let p=game.level.parTicks||game.tick;return game.tick<=p*1.10?3:game.tick<=p*1.4?2:1}
