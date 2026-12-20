@@ -9,6 +9,7 @@ on:
       - 'tests/solar-review.py'
       - 'tests/solar-reactions.js'
       - 'tests/solar-reactions-review.py'
+      - 'tests/solar-reaction-render.js'
       - 'arcade-stage1.py'
   workflow_dispatch:
 permissions:
@@ -27,6 +28,7 @@ jobs:
           node tests/solar-game.js
           node --check solar-reactions.js
           node tests/solar-reactions.js
+          node tests/solar-reaction-render.js
           python3 build_current.py
       - run: |
           python3 -m pip install playwright
@@ -34,8 +36,8 @@ jobs:
       - name: Real desktop, mobile and match
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/solar-http.log 2>&1 &
-          python3 tests/solar-review.py
           python3 tests/solar-reactions-review.py
+          python3 tests/solar-review.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
