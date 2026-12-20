@@ -54,7 +54,7 @@ with sync_playwright() as pw:
     f.locator('[data-ssside=data]').click();assert f.locator('#ss-object-data').inner_text();f.locator('#ss-predict').click();screenshot(f,'data')
     f.locator('[data-ssside=save]').click();f.locator('#ss-save-name').fill('Test układu');f.locator('#ss-save').click();assert 'Test układu' in snap(f)['saves'];f.locator('#ss-export').click();assert json.loads(f.locator('#ss-json').input_value())['format']=='nexus-solar-v1';f.locator('#ss-import').click();assert len(snap(f)['system']['bodies'])==12
     f.locator('#ss-back').click();f.locator('[data-sstab=education]').first.click();assert f.locator('[data-sslesson]').count()==5;f.locator('[data-sslesson=period]').click()
-    f.locator('[data-ssside=edit]').click();f.locator('#ss-axis').fill('2');f.locator('#ss-orbit').click();p.wait_for_timeout(300);assert 'education:period' in snap(f)['completed'];screenshot(f,'lesson')
+    f.locator('[data-ssside=edit]').click();f.locator('#ss-axis').locator('xpath=ancestor::details').evaluate('e=>e.open=true');f.locator('#ss-axis').fill('2');f.locator('#ss-orbit').click();p.wait_for_timeout(300);assert 'education:period' in snap(f)['completed'];screenshot(f,'lesson')
     mark('20 scenarios, 3D and orbital projection, step/run/pause, SI editor, undo, trajectory, charts, library and lesson completion');c.close()
     for n,w,h in [('portrait',390,844),('landscape',820,390)]:
         c,p=context_for(b,w,h,True);home(p);f=enter(p);mobile(p,f);start(f);f.locator('#ss-step').tap();assert snap(f)['system']['t']>0;f.locator('#ss-view').tap();assert not snap(f)['view3'];screenshot(f,n);mark('actual touch '+n);c.close()
