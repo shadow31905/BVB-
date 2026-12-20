@@ -24,7 +24,8 @@ with sync_playwright() as p:
     def check(i,label,fn):
         try:
             fn()
-            pg.screenshot(path=str(out/('%02d-%s.png'%(i,label))))
+            pg.wait_for_timeout(450)
+            pg.screenshot(path=str(out/('%02d-%s.png'%(i,label))),full_page=True)
             results.append({'id':i,'test':label,'result':'PASS'})
             print('PASS',i,label,flush=True)
         except Exception as e:
@@ -77,6 +78,8 @@ with sync_playwright() as p:
         assert 'QA mecz' in pg.locator('.p61-history').inner_text()
         assert '+150 monet' in pg.locator('.p61-history').inner_text()
         assert 'Szczegółowa historia walk' in pg.locator('[data-p61panel=history]').inner_text()
+        assert pg.locator('[data-p61panel=history] .cityProfile').count()==1
+        assert pg.locator('#roomContent > .cityProfile').count()==0
     check(5,'real-history',history)
     def notices():
         tab('notices')

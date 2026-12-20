@@ -8,3 +8,11 @@
 @media(max-width:480px){.p61-timeline,.p61-ach-grid,.p61 .up-panel .up-grid{grid-template-columns:minmax(0,1fr)!important}.p61-title h2{font-size:18px}.p61-title small{font-size:8px}.p61-local{font-size:9px}.p61-stat{padding:9px}.p61-history article{display:grid}.p61-panel,.p61 .up-panel{padding:10px}.p61-name input{max-width:100%}}
 @media(prefers-reduced-motion:reduce){.p61 *{animation:none!important;transition:none!important}}
 html[data-anim=off] .p61 *{animation:none!important;transition:none!important}
+
+/* Match the existing premium hero selector's specificity: keep the profile content visible above the fold. */
+body:not(.match-active) #page.premium55[data-p55module=profile]>.room-hero.p55hero{height:76px!important;min-height:76px!important;padding:8px 18px!important}
+body:not(.match-active) #page.premium55[data-p55module=profile]>.room-hero.p55hero .p55title h1{font-size:clamp(20px,2.4vw,27px)!important;margin:0!important}
+body:not(.match-active) #page.premium55[data-p55module=profile]>.room-hero.p55hero .p55title p{font-size:11px!important}
+body:not(.match-active) #page.premium55[data-p55module=profile]>.room-hero.p55hero .p55planet{width:63px!important;height:63px!important}
+.p61 .cityProfile{margin:0!important}.p61 .cityProfileLine{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:600px){body:not(.match-active) #page.premium55[data-p55module=profile]>.room-hero.p55hero{height:60px!important;min-height:60px!important;padding:5px 10px!important}body:not(.match-active) #page.premium55[data-p55module=profile]>.room-hero.p55hero .p55planet{width:45px!important;height:45px!important}body:not(.match-active) #page.premium55[data-p55module=profile]>.room-hero.p55hero .p55title p{display:none!important}.p61 .cityProfileLine{grid-template-columns:repeat(3,minmax(0,1fr))}}

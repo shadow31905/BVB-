@@ -27,7 +27,7 @@ function progress(){
  panel('Osiągnięcia podstawowe','<p>'+ACHIEVEMENTS.filter(a=>p.earned.includes(a.id)).length+' / '+ACHIEVEMENTS.length+' ukończonych</p><div class="p61-ach-grid">'+ACHIEVEMENTS.map(a=>{let v=Math.min(a.goal,n(a.value(p))),done=p.earned.includes(a.id);return '<article data-ach="'+e(a.id)+'" data-done="'+done+'"><strong>'+e(a.name)+'</strong><span>'+e(a.desc)+'</span>'+track(v,a.goal)+'<small>'+v+' / '+a.goal+' · '+(done?'Zdobyte':'W trakcie')+'</small><span class="p61-reward">+'+a.coins+' monet · +'+a.gems+' kryształów · +'+a.xp+' XP</span></article>'}).join('')+'</div>')+
  panel('Eksploracja i kolekcja','<div class="p61-grid">'+stat('Odwiedzone areny',new Set(p.maps).size)+stat('Odblokowane kulki',owner())+stat('Formy V2',new Set(state.extras.evolved).size)+stat('Rozwiązane zagadki',new Set(state.extras.solved).size)+'</div>')
 }
-function installExtras(host){if(!host?.isConnected)return;const adv=section(host,'advanced');if(!adv)return;const room=host.parentElement;for(const node of [...room.children]){if(node===host)continue;if(node.matches('.v53box,.c59entry,.c59badge'))adv.append(node)}}
+function installExtras(host){if(!host?.isConnected)return;const adv=section(host,'advanced');if(!adv)return;const room=host.parentElement;for(const node of [...room.children]){if(node===host)continue;if(node.matches('.cityProfile')){const title=node.querySelector('h2');if(title)title.textContent='Wyniki rund z zapisanych statystyk kulek';section(host,'history').append(node)}else if(node.matches('.v53box,.c59entry,.c59badge'))adv.append(node)}}
 function mount(){
  const room=document.querySelector('#roomContent');if(!room)return;
  const old=[...room.children],name=room.querySelector('#playerName')?.closest('.formrow'),missions=old.find(x=>x.querySelector('[data-mission]')),notice=old.find(x=>x.querySelector('#clearNotice')),detail=old.find(x=>x.querySelector('[data-replay03]')||x.textContent.includes('Szczegółowa historia walk'));
@@ -49,7 +49,7 @@ function mount(){
  activate(host,selected);
  return host
 }
-renderProfile=function(){const previous=document.querySelector('#profile061');const preserved=previous?[...previous.querySelectorAll('.c59entry,.c59badge')]:[];baseRender();let host=mount();if(host){V53.install('profile');for(const node of preserved)section(host,'advanced').append(node);installExtras(host)}};
+renderProfile=function(){const previous=document.querySelector('#profile061');const preserved=previous?[...previous.querySelectorAll('.c59entry,.c59badge,.cityProfile')]:[];baseRender();let host=mount();if(host){V53.install('profile');for(const node of preserved)section(host,node.matches('.cityProfile')?'history':'advanced').append(node);installExtras(host)}};
 const extra=ng64RoomExtras;ng64RoomExtras=function(id){extra(id);if(id==='profile')installExtras(document.querySelector('#profile061'))};
 // Escape closes a profile dialog before the legacy global navigation receives it.
 document.addEventListener('keydown',ev=>{if(ev.key!=='Escape'||!document.querySelector('#profile061')?.getClientRects().length)return;const d=document.querySelector('.v53dlg[open]');if(!d)return;ev.preventDefault();ev.stopImmediatePropagation();d.close()},true);
