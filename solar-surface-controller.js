@@ -9,7 +9,7 @@ function surfaceLoad(){surfaceClose(false);try{surface=new U.Surface(JSON.parse(
 function surfaceSave(){surface.prune(field.objects.map(b=>b.id));localStorage.setItem(UK,JSON.stringify(surface.snapshot()))}
 function surfaceSelected(){return field.get(surfaceId)}
 function surfaceHUD(){let a=field.get(fieldSelected),b=surfaceSelected();$('rf-surface').disabled=!allowed()||(!b&&(!a||!U.eligible(a.type)));$('rf-surface').setAttribute('aria-pressed',String(!!b));if(b){$('rf-surface-name').textContent=name(b.type);let tip=toolMode&&U.TYPES.includes(toolMode)?P.TOOLS.find(t=>t.id===toolMode).label+' · dotknij powierzchni':'Przeciągnij, aby obracać glob';$('rf-surface-info').textContent=tip+' · strefy: '+surface.get(b.id).length;globe.style.cursor=toolMode&&U.TYPES.includes(toolMode)?'crosshair':'grab'}}
-function surfaceOpen(){let b=field.get(fieldSelected);if(!allowed()||!b||!U.eligible(b.type))return false;surfaceId=b.id;surfaceDrawAt=0;surfaceYaw=0;surfacePitch=.12;surfaceDirty=true;surfaceFlash=null;fieldTool=null;toolMode=null;fieldPan=false;fieldPointer=null;$('rx-field').classList.add('rf-surface-mode');globe.hidden=false;$('rf-surface-bar').hidden=false;toolHUD();surfaceHUD();surfaceResize();return true}
+function surfaceOpen(){let b=field.get(fieldSelected);if(!allowed()||!b||!U.eligible(b.type))return false;surfaceId=b.id;surfaceDrawAt=0;surfaceYaw=0;surfacePitch=.12;surfaceDirty=true;surfaceFlash=null;fieldTool=null;toolMode=null;fieldPan=false;fieldPointer=null;$('rx-field').classList.add('rf-surface-mode');globe.hidden=false;$('rf-surface-bar').hidden=false;toolHUD();surfaceHUD();surfaceResize();if(play.openSurface(b.id)){playHUD();fieldSave()}return true}
 function surfaceClose(redraw=true){surfaceId=null;surfacePointer=null;surfaceFlash=null;surfaceDirty=true;$('rx-field').classList.remove('rf-surface-mode');globe.hidden=true;$('rf-surface-bar').hidden=true;if(redraw){fieldResize();fieldInspector();toolHUD()}}
 $('rf-surface').onclick=()=>{if(surfaceId!==null)surfaceClose();else surfaceOpen()};
 $('rf-surface-back').onclick=()=>surfaceClose();
@@ -45,7 +45,7 @@ function surfaceFrame(t,dt,ok){let b=surfaceSelected();if(!b||!U.eligible(b.type
 }
 function surfacePoint(e){let r=globe.getBoundingClientRect(),x=(e.clientX-r.left)*surfaceW/r.width,y=(e.clientY-r.top)*surfaceH/r.height;return {u:(x-surfaceCX)/surfaceR,v:(y-surfaceCY)/surfaceR}}
 function surfaceApply(p){let b=surfaceSelected();if(!allowed()||!b||!toolMode)return;let q=U.unproject(p.u,p.v,surfaceYaw,surfacePitch);
- if(!q||!U.TYPES.includes(toolMode))return;let tool=toolMode,m=surface.mark(b.id,tool,q);if(!m)return;
+ if(!q||!U.TYPES.includes(toolMode))return;let tool=toolMode,m=surface.mark(b.id,tool,q);if(!m)return;if(play.surfaceAction(b.id,tool))playHUD();
  // A localized change never fabricates a new recipe. An actual compatible
  // contact uses the same ordered reaction engine as map mode.
  let inputs=[b.type,...b.pending.map(id=>field.get(id)?.type).filter(Boolean),tool],status=R.sequenceStatus(inputs);
