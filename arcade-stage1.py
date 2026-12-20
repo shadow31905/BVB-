@@ -13,15 +13,24 @@ assert len(levels)==500 and len({p['id'] for p in levels})==500
 flow=(root/'flow-ui.html').read_text(encoding='utf-8').replace('/*FLOWCORE*/',(root/'flow-core.js').read_text(encoding='utf-8')).replace('/*FLOWGAME*/',(root/'flow-game.js').read_text(encoding='utf-8')).replace('/*FLOWLEVELS*/','window.NexusFlowLevels='+json.dumps(levels,separators=(',',':'))+';')
 assert shell.count('/*FLOWUI*/')==1
 shell=shell.replace('/*FLOWUI*/',flow)
+ublevels=[]
+for pack in ('classic','obstacles','locked','gates'):
+    group=json.loads((root/f'unblock-levels-{pack}.json').read_text(encoding='utf-8'))
+    assert len(group)==125
+    ublevels.extend(group)
+assert len(ublevels)==500 and len({p['id'] for p in ublevels})==500
+ub=(root/'unblock-ui.html').read_text(encoding='utf-8').replace('/*UBCORE*/',(root/'unblock-core.js').read_text(encoding='utf-8')).replace('/*UBGAME*/',(root/'unblock-game.js').read_text(encoding='utf-8')).replace('/*UBLEVELS*/','window.NexusUnblockLevels='+json.dumps(ublevels,separators=(',',':'))+';')
+assert shell.count('/*UBUI*/')==1
+shell=shell.replace('/*UBUI*/',ub)
 pat=r"(const NEXUS_ARCADE585_SOURCE=')[A-Za-z0-9+/=]+(')"
 s,n=re.subn(pat,lambda m:m[1]+base64.b64encode(shell.encode()).decode('ascii')+m[2],s)
 assert n==1,('embedded Arcade',n)
 # Preserve native match-only rewards, allow only the newly implemented game.
-s,n=re.subn(r"const weights=\{snake:1,pacman:.*?\};if\(!Object.hasOwn\(weights,game\)\)", "const weights={stack:1,cookie:1,flow:1};if(!Object.hasOwn(weights,game))",s,count=1)
+s,n=re.subn(r"const weights=\{snake:1,pacman:.*?\};if\(!Object.hasOwn\(weights,game\)\)", "const weights={stack:1,cookie:1,flow:1,unblock:1};if(!Object.hasOwn(weights,game))",s,count=1)
 assert n==1,('reward whitelist',n)
 labels={
- '19 minigier':'3 minigry',
- 'Wybierz minigrę z istniejącego katalogu.':'Stack Tower, Cookie Clicker i Flow Free — etap I.',
+ '19 minigier':'4 minigry',
+ 'Wybierz minigrę z istniejącego katalogu.':'Stack Tower, Cookie Clicker, Flow Free i Unblock Me — etap I.',
  'Strefa minigier · trening bez nagród. Punkty w progresji zdobywasz podczas meczu.':'Trening bez nagród. Punkty Arcade zdobywasz podczas meczu.',
  'Istniejące minigry BVB':'Katalog Arcade',
  "Graj równolegle z walką":"Graj równolegle z walką",
@@ -30,7 +39,7 @@ labels={
 }
 for a,b in labels.items():
  s=s.replace(a,b)
-assert 'const weights={stack:1,cookie:1,flow:1}' in s
+assert 'const weights={stack:1,cookie:1,flow:1,unblock:1}' in s
 m=re.search(pat,s)
 assert m and base64.b64decode(re.search(r"const NEXUS_ARCADE585_SOURCE='([^']+)'",s)[1]).decode()==shell
 assert "id:'stack'" in shell and 'class StackTower' in shell
@@ -39,11 +48,11 @@ a=s.index('const Orbit61=(()=>{')
 b=s.index('window.NexusOrbit61=Orbit61;',a)
 orbit=s[a:b]
 assert 'P06.1' in orbit
-orbit=orbit.replace('P06.1','P06.3.4').replace('Profil: centrum dowodzenia, misje, poziomy, historia i osiągnięcia.','Arcade: Flow Free — 500 plansz, cztery pakiety i pięć trybów.')
+orbit=orbit.replace('P06.1','P06.3.5').replace('Profil: centrum dowodzenia, misje, poziomy, historia i osiągnięcia.','Arcade: Unblock Me — 500 poziomów i liniowa kampania.')
 s=s[:a]+orbit+s[b:]
 # One parent-owned clock and save, shared by every Arcade iframe. No off-site accrual.
 core=(root/'cookie-works.js').read_text(encoding='utf-8')
-host=";(function(){\n'use strict';\nconst key='bvbArcade:nexus:cookie:v1';\nlet raw;try{raw=JSON.parse(localStorage.getItem(key)||'null')}catch{}\nconst engine=new window.CookieWorks(raw);\nlet last=performance.now(),listener=null,dirty=false,saveAt=last;\nconst api={engine,paused:false,roundPaused(){try{return !!window.NexusCookieRoundPaused?.()}catch{return false}},subscribe(frame,fn){listener={frame,fn}},save(){localStorage.setItem(key,JSON.stringify(engine.snapshot()));dirty=false;saveAt=performance.now()}};\nwindow.NexusCookieHost=api;\nconst style=document.createElement('style');style.id='nexus-cookie-viewport';style.textContent=\"@media (max-width:620px), (max-height:500px) and (orientation:landscape){\\nbody:not(.match-active):has(.ngarcframe.cookie-open){overflow:hidden!important}\\nbody:not(.match-active) #page.premium55:has(.ngarcframe.cookie-open){animation:none!important;transform:none!important;position:relative!important;z-index:2147480000!important}\\nbody:not(.match-active) #page.premium55:has(.ngarcframe.cookie-open) .room-body>.actions:first-child{position:relative!important;top:auto!important}\\nbody:not(.match-active) .ngarcframe.cookie-open{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;min-height:0!important;max-height:none!important;max-width:none!important;margin:0!important;border:0!important;border-radius:0!important;z-index:2147480001!important;background:#241d20!important}\\n}\\n\\nbody:not(.match-active):has(.ngarcframe.flow-open){overflow:hidden!important}\\nbody:not(.match-active) #page.premium55:has(.ngarcframe.flow-open){animation:none!important;transform:none!important;position:relative!important;z-index:2147480000!important}\\nbody:not(.match-active) #page.premium55:has(.ngarcframe.flow-open) .room-body>.actions:first-child{position:relative!important;top:auto!important}\\nbody:not(.match-active) .ngarcframe.flow-open{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;min-height:0!important;max-height:none!important;max-width:none!important;margin:0!important;border:0!important;border-radius:0!important;z-index:2147480001!important;background:#0d1324!important}\\n\";document.head.append(style);\nfunction save(){try{api.save()}catch{}}\nfunction tick(t){const dt=Math.min(1,Math.max(0,(t-last)/1000));last=t;\n if(!api.paused&&!api.roundPaused()&&!document.hidden&&dt>0&&(engine.clicks>0||engine.buildings>0)){const fresh=engine.tick(dt);dirty=true;if(fresh.length&&listener){try{if(listener.frame.frameElement?.isConnected)listener.fn(fresh);else listener=null}catch{listener=null}}}\n if(dirty&&t-saveAt>=1000)save();requestAnimationFrame(tick)}\ndocument.addEventListener('visibilitychange',()=>{last=performance.now();if(document.hidden&&dirty)save()});window.addEventListener('pagehide',()=>{if(dirty)save()});\nrequestAnimationFrame(tick)\n})();"
+host=";(function(){\n'use strict';\nconst key='bvbArcade:nexus:cookie:v1';\nlet raw;try{raw=JSON.parse(localStorage.getItem(key)||'null')}catch{}\nconst engine=new window.CookieWorks(raw);\nlet last=performance.now(),listener=null,dirty=false,saveAt=last;\nconst api={engine,paused:false,roundPaused(){try{return !!window.NexusCookieRoundPaused?.()}catch{return false}},subscribe(frame,fn){listener={frame,fn}},save(){localStorage.setItem(key,JSON.stringify(engine.snapshot()));dirty=false;saveAt=performance.now()}};\nwindow.NexusCookieHost=api;\nconst style=document.createElement('style');style.id='nexus-cookie-viewport';style.textContent=\"@media (max-width:620px), (max-height:500px) and (orientation:landscape){\\nbody:not(.match-active):has(.ngarcframe.cookie-open){overflow:hidden!important}\\nbody:not(.match-active) #page.premium55:has(.ngarcframe.cookie-open){animation:none!important;transform:none!important;position:relative!important;z-index:2147480000!important}\\nbody:not(.match-active) #page.premium55:has(.ngarcframe.cookie-open) .room-body>.actions:first-child{position:relative!important;top:auto!important}\\nbody:not(.match-active) .ngarcframe.cookie-open{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;min-height:0!important;max-height:none!important;max-width:none!important;margin:0!important;border:0!important;border-radius:0!important;z-index:2147480001!important;background:#241d20!important}\\n}\\n\\nbody:not(.match-active):has(.ngarcframe:is(.flow-open,.unblock-open)){overflow:hidden!important}\\nbody:not(.match-active) #page.premium55:has(.ngarcframe:is(.flow-open,.unblock-open)){animation:none!important;transform:none!important;position:relative!important;z-index:2147480000!important}\\nbody:not(.match-active) #page.premium55:has(.ngarcframe:is(.flow-open,.unblock-open)) .room-body>.actions:first-child{position:relative!important;top:auto!important}\\nbody:not(.match-active) .ngarcframe:is(.flow-open,.unblock-open){position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;min-height:0!important;max-height:none!important;max-width:none!important;margin:0!important;border:0!important;border-radius:0!important;z-index:2147480001!important;background:#0d1324!important}\\n\";document.head.append(style);\nfunction save(){try{api.save()}catch{}}\nfunction tick(t){const dt=Math.min(1,Math.max(0,(t-last)/1000));last=t;\n if(!api.paused&&!api.roundPaused()&&!document.hidden&&dt>0&&(engine.clicks>0||engine.buildings>0)){const fresh=engine.tick(dt);dirty=true;if(fresh.length&&listener){try{if(listener.frame.frameElement?.isConnected)listener.fn(fresh);else listener=null}catch{listener=null}}}\n if(dirty&&t-saveAt>=1000)save();requestAnimationFrame(tick)}\ndocument.addEventListener('visibilitychange',()=>{last=performance.now();if(document.hidden&&dirty)save()});window.addEventListener('pagehide',()=>{if(dirty)save()});\nrequestAnimationFrame(tick)\n})();"
 needle="refs.fightPause.onclick="
 assert s.count(needle)==1,('round pause hook',s.count(needle))
 s=s.replace(needle,"window.NexusCookieRoundPaused=()=>!disposed&&phase==='fight'&&paused;"+needle,1)
@@ -52,4 +61,4 @@ assert sep and '</body>' in tail, 'host injection: outer main script missing'
 s=head+'\n'+core+'\n'+host+'\n'+sep+tail
 # The underlying BVB combat roster is unrelated and remains untouched.
 p.write_bytes(s.encode('utf-8'))
-print('Arcade stage I: Stack Tower, Cookie Clicker and Flow Free. Historical saves untouched.',p.stat().st_size,hashlib.sha256(p.read_bytes()).hexdigest())
+print('Arcade stage I: Stack Tower, Cookie Clicker, Flow Free and Unblock Me. Historical saves untouched.',p.stat().st_size,hashlib.sha256(p.read_bytes()).hexdigest())
