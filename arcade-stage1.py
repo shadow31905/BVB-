@@ -18,7 +18,7 @@ assert shell.count('/*MIUI*/')==1
 shell=shell.replace('/*MIUI*/',mi)
 extra=(root/'solar-ui.html').read_text(encoding='utf-8').replace('/*SSCORE*/',(root/'solar-core.js').read_text(encoding='utf-8'))
 rx=(root/'solar-reaction-ui.html').read_text(encoding='utf-8').replace('/*RXCORE*/',(root/'solar-reactions.js').read_text(encoding='utf-8'))
-rx=rx.replace('/*RFUI*/',(root/'solar-field-ui.html').read_text(encoding='utf-8')).replace('/*RFCORE*/',(root/'solar-field.js').read_text(encoding='utf-8')).replace('/*RFCONTROLLER*/',(root/'solar-field-controller.js').read_text(encoding='utf-8'))
+rx=rx.replace('/*RFUI*/',(root/'solar-field-ui.html').read_text(encoding='utf-8')).replace('/*RFCORE*/',(root/'solar-field.js').read_text(encoding='utf-8')).replace('/*RFCONTROLLER*/',(root/'solar-field-controller.js').read_text(encoding='utf-8')).replace('/*RPCORE*/',(root/'solar-play.js').read_text(encoding='utf-8'))
 assert extra.count('/*RXUI*/')==1
 extra=extra.replace('/*RXUI*/',rx)
 assert shell.count('/*SSUI*/')==1
