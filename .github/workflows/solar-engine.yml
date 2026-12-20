@@ -1,0 +1,27 @@
+name: Solar Sandbox — engine acceptance
+on:
+  push:
+    branches: [solar-p0644]
+    paths:
+      - 'solar-*.js'
+      - 'tests/solar-game.js'
+      - '.github/workflows/solar-engine.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -o pipefail
+          node --check solar-core.js
+          node tests/solar-game.js | tee solar-engine-results.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: NEXUS-solar-engine-report
+          path: solar-engine-results.txt
+          retention-days: 7
