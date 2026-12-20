@@ -1,0 +1,157 @@
+name: Flow Free P06.3.4 — actual gameplay film
+on:
+  push:
+    branches: [flow-film-p0634]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  film:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 build_current.py
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb ffmpeg openbox xdotool wmctrl pulseaudio pulseaudio-utils
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - name: Record actual Flow Free gameplay with original game audio
+        shell: bash
+        run: |
+          set -e
+          Xvfb :99 -screen 0 1280x720x24 &
+          export DISPLAY=:99
+          sleep 1
+          openbox >/tmp/openbox.log 2>&1 &
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=flow_capture sink_properties=device.description=FlowCapture
+          pactl set-default-sink flow_capture
+          export PULSE_SINK=flow_capture
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/flow-http.log 2>&1 &
+          python3 - <<'PY'
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright
+          import json,subprocess,time
+          root=Path('.')
+          url='http://127.0.0.1:8765/'+json.loads((root/'current.json').read_text())['entry']
+          packs=['classic','obstacles','bridges','portals']
+          levels={k:json.loads((root/f'flow-levels-{k}.json').read_text()) for k in packs}
+          key='bvbArcade:nexus:flow:v1'
+          # Disposable QA save unlocks showcase boards; gameplay and input are real.
+          fixture={'records':{l['id']:{'stars':3,'time':45,'moves':len(l['pairs']),'plays':1} for p in packs for l in levels[p][:124]}}
+          errors=[]
+          with sync_playwright() as pw:
+              ctx=pw.chromium.launch_persistent_context('flow-film-profile',headless=False,no_viewport=True,locale='pl-PL',args=['--no-sandbox','--disable-dev-shm-usage','--disable-translate','--disable-features=Translate,TranslateUI,TranslateSubFrames','--no-default-browser-check','--no-first-run','--start-fullscreen','--window-position=0,0','--window-size=1280,720','--autoplay-policy=no-user-gesture-required'])
+              ctx.add_init_script("if(window===top&&!localStorage.getItem('flowFilmSeeded')){localStorage.setItem("+json.dumps(key)+","+json.dumps(json.dumps(fixture))+");localStorage.setItem('flowFilmSeeded','1')}")
+              page=ctx.pages[0] if ctx.pages else ctx.new_page()
+              page.on('pageerror',lambda e: errors.append(str(e)))
+              page.goto(url,wait_until='load',timeout=90000)
+              page.locator('.nxintro').wait_for(state='hidden',timeout=15000)
+              page.locator('#orbit61 .o61-stage').wait_for(state='visible',timeout=60000)
+              page.bring_to_front();page.wait_for_timeout(500)
+              subprocess.run(['xdotool','key','Escape'],check=True)
+              if page.evaluate('innerHeight')<700:
+                  subprocess.run(['xdotool','key','F11'],check=True);page.wait_for_timeout(1000)
+              if page.evaluate('innerHeight')<700:
+                  subprocess.run(['wmctrl','-r',':ACTIVE:','-b','add,fullscreen'],check=True);page.wait_for_timeout(1000)
+              dims=page.evaluate('({w:innerWidth,h:innerHeight})')
+              assert dims['w']>=1260 and dims['h']>=700,dims
+              page.mouse.move(8,8)
+              # Capture the actual X11 framebuffer and Chromium audio monitor at 30 fps.
+              rec=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-thread_queue_size','512','-f','x11grab','-draw_mouse','1','-framerate','30','-video_size','1280x720','-i',':99','-thread_queue_size','512','-f','pulse','-i','flow_capture.monitor','-t','115','-c:v','libx264','-preset','veryfast','-crf','18','-maxrate','1150k','-bufsize','2300k','-pix_fmt','yuv420p','-c:a','aac','-b:a','96k','-movflags','+faststart','NEXUS_Flow_Free_P06_3_4.mp4'],stdin=subprocess.PIPE)
+              started=time.monotonic()
+              def wait(ms): page.wait_for_timeout(ms)
+              def snap(f): return f.locator('#flow-panel').evaluate('()=>arcade.snapshot().flow')
+              def pick(f,pack,index=0):
+                  f.locator('[data-fmode=classic]').click()
+                  f.locator('[data-fpack='+pack+']').click()
+                  level=levels[pack][index]
+                  f.locator('[data-flevel="'+level['id']+'"]').click()
+                  f.locator('#f-board').wait_for()
+                  wait(650)
+                  return level
+              def points(f,level,route):
+                  board=f.locator('#f-board')
+                  xy=board.evaluate("""(e,a)=>{const level=NexusFlowLevels.find(p=>p.id===a.id),g=NexusFlowCore.graph(level),m=e.getScreenCTM();return a.route.map(v=>{const n=g.nodes[v],p=new DOMPoint(3+(n.x+.5)*20,3+(n.y+.5)*20).matrixTransform(m);return [p.x,p.y]})}""",{'id':level['id'],'route':route})
+                  bb=board.bounding_box()
+                  local=board.evaluate('e=>{let b=e.getBoundingClientRect();return {x:b.x,y:b.y}}')
+                  return [(x+bb['x']-local['x'],y+bb['y']-local['y']) for x,y in xy]
+              def drag(f,level,route,delay=125):
+                  xy=points(f,level,route)
+                  page.mouse.move(*xy[0]);wait(80);page.mouse.down()
+                  for pt in xy[1:]:
+                      page.mouse.move(*pt);wait(delay)
+                  page.mouse.up();wait(160)
+              def solve(f,level,delay=125):
+                  for i,route in enumerate(level['solution']):
+                      drag(f,level,route,delay)
+                      assert snap(f)['linked']==i+1,(level['id'],i,snap(f))
+                  f.locator('#f-result').wait_for()
+                  assert snap(f)['finished'] and snap(f)['coverage']==1
+                  wait(1500)
+              try:
+                  wait(1300)
+                  page.locator('#orbit61 [data-planet=arcade]').click(timeout=15000)
+                  f=page.frame_locator('.ngarcframe')
+                  f.locator('[data-game=flow]').wait_for();wait(1400)
+                  f.locator('[data-game=flow]').click();f.locator('#f-modes').wait_for();wait(2400)
+                  # Classic board: demonstrate history and a complete solve.
+                  level=pick(f,'classic')
+                  drag(f,level,level['solution'][0][:2])
+                  f.locator('#f-undo').click();wait(500)
+                  f.locator('#f-redo').click();wait(500)
+                  f.locator('#f-reset').click();wait(450)
+                  solve(f,level)
+                  f.locator('#f-result-menu').click();wait(500)
+                  # Each separate mechanic: actual solved board, not a reconstruction.
+                  for pack in ['obstacles','bridges','portals']:
+                      level=pick(f,pack)
+                      solve(f,level,140)
+                      f.locator('#f-result-menu').click();wait(450)
+                  # Large board and animated hint UI.
+                  level=pick(f,'classic',124)
+                  assert level['n']==12
+                  for route in level['solution'][:3]: drag(f,level,route,105)
+                  f.locator('#f-hint-next').click();wait(900)
+                  f.locator('#f-hint-segment').click();wait(900)
+                  f.locator('#f-hint-route').click();wait(900)
+                  f.locator('#f-back').click();wait(600)
+                  # Show each alternate mode in actual game.
+                  for mode in ['timed','endless','daily','special']:
+                      f.locator('[data-fmode='+mode+']').click();wait(600)
+                      f.locator('#f-launch').click();f.locator('#f-board').wait_for();wait(1500)
+                      f.locator('#f-back').click();wait(350)
+                  f.locator('#f-back').click();wait(1600)
+                  print('Actual gameplay captured:',time.monotonic()-started,'seconds')
+              finally:
+                  if rec.poll() is None:
+                      rec.stdin.write(b'q\n');rec.stdin.flush()
+                  assert rec.wait(timeout=45)==0
+              assert not errors,errors
+              ctx.close()
+          PY
+          ffprobe -v error -show_entries stream=codec_type,codec_name,avg_frame_rate,width,height -show_entries format=duration,size -of json NEXUS_Flow_Free_P06_3_4.mp4 > flow-film-info.json
+          ffmpeg -hide_banner -i NEXUS_Flow_Free_P06_3_4.mp4 -af volumedetect -vn -f null - 2>flow-audio-info.txt
+          python3 - <<'PY'
+          import json,pathlib
+          p=pathlib.Path('NEXUS_Flow_Free_P06_3_4.mp4')
+          d=json.loads(pathlib.Path('flow-film-info.json').read_text())
+          v=next(x for x in d['streams'] if x['codec_type']=='video')
+          a=next(x for x in d['streams'] if x['codec_type']=='audio')
+          assert 25<float(d['format']['duration'])<=115,d
+          assert p.stat().st_size<=20000000,(p.stat().st_size,d)
+          assert v['avg_frame_rate']=='30/1' and v['width']==1280 and v['height']==720,d
+          assert a['codec_name']=='aac',d
+          print(d)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: NEXUS-Flow-Free-gameplay
+          path: |
+            NEXUS_Flow_Free_P06_3_4.mp4
+            flow-film-info.json
+            flow-audio-info.txt
+          retention-days: 7
