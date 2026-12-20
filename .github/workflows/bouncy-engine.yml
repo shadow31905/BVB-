@@ -1,0 +1,27 @@
+name: Bouncy Ball — engine acceptance
+on:
+  push:
+    branches: [bouncy-p0643]
+    paths:
+      - 'bouncy-*.js'
+      - 'tests/bouncy-game.js'
+      - '.github/workflows/bouncy-engine.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -o pipefail
+          node --check bouncy-core.js
+          node tests/bouncy-game.js | tee bouncy-engine-results.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: NEXUS-bouncy-engine-report
+          path: bouncy-engine-results.txt
+          retention-days: 7
