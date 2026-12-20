@@ -1,0 +1,39 @@
+name: Bouncy Ball — browser acceptance
+on:
+  push:
+    branches: [bouncy-p0643]
+    paths:
+      - '.github/workflows/bouncy-review.yml'
+      - 'bouncy-*.js'
+      - 'bouncy-*.html'
+      - 'tests/bouncy-review.py'
+      - 'arcade-stage1.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: bouncy-browser-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          node --check bouncy-core.js
+          node tests/bouncy-game.js
+          python3 build_current.py
+      - run: |
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - name: Real desktop, mobile and match
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/bouncy-http.log 2>&1 &
+          python3 tests/bouncy-review.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: NEXUS-bouncy-browser-review
+          path: bouncy-review/
+          retention-days: 7
