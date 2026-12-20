@@ -4,7 +4,7 @@ const SnakeArt61=(()=>{
  function mono(c,s,x,y,align='left',size=13){
   c.font='bold '+size+'px monospace';c.textAlign=align;c.textBaseline='middle';c.fillStyle=INK;c.fillText(s,x,y)
  }
- function pixel(c,x,y,w,h,col=INK){c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),Math.max(1,Math.round(w)),Math.max(1,Math.round(h)))}
+ function pixel(c,x,y,w,h,col=INK){c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),Math.max(1,Math.round(x+w)-Math.round(x)),Math.max(1,Math.round(y+h)-Math.round(y)))}
  function delta(a,b,n,wrap){let d=b-a;if(wrap&&d>n/2)d-=n;if(wrap&&d<-n/2)d+=n;return d}
  function render(g,c,preview=false){
   const n=g.n,{x,y,size}=board,u=size/n,wrap=g.mode61==='endless',phase=preview||ended?1:clamp(g.acc*g.rate,0,1);

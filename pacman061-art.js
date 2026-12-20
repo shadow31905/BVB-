@@ -4,7 +4,7 @@ const MazeChase61=(()=>{
  const T=16,OX=176,OY=20,BW=28*T,BH=25*T;
  const BLACK='#000000',BLUE='#2549ed',YELLOW='#ffdf00',DOT='#ffcc9c',pal=['#ed252c','#ffa2c9','#30dbe4','#ff9e38'];
  const cache=new Map();
- function pixel(c,x,y,w,h,col){c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),Math.max(1,Math.round(w)),Math.max(1,Math.round(h)))}
+ function pixel(c,x,y,w,h,col){c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),Math.max(1,Math.round(x+w)-Math.round(x)),Math.max(1,Math.round(y+h)-Math.round(y)))}
  function label(c,s,x,y,align='left',color='#ffffff',size=12){c.font='bold '+size+'px monospace';c.textBaseline='middle';c.textAlign=align;c.fillStyle=color;c.fillText(s,x,y)}
  function wallMap(rows){
   const key=rows.join('|');if(cache.has(key))return cache.get(key);

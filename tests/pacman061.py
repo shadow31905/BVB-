@@ -83,6 +83,11 @@ with sync_playwright() as p:
    fr.locator('.stage').screenshot(path=str(out/f'fit-{w}x{h}.png'))
   page.set_viewport_size({'width':1440,'height':900})
  test('classic palette, native maze layouts, power state and mobile fit',visuals)
+ def sprite_pixels():
+  start('classic',1,1)
+  a=f.evaluate("""()=>{let g=arcade.game;g.ready=0;g.time=.1;g.p=PM_CENTER(13,19);g.p.dir=3;g.draw(ctx);let x=(176+13.5*16)*2,y=(20+19.5*16)*2,p=ctx.getImageData(x-8,y-4,6,8).data;let holes=0;for(let i=0;i<p.length;i+=4)if(p[i]!==255||p[i+1]!==223||p[i+2]!==0)holes++;return {holes}}""")
+  assert a['holes']==0,a
+ test('contiguous pixel sprite fill without unintended transparent gaps',sprite_pixels)
  def other():
   for id in f.evaluate('arcade.roster'):
    f.evaluate('id=>{arcade.menu();arcade.configure({mode:"classic",level:1});arcade.start(id);arcade.step(1/120)}',id)
