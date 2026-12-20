@@ -1,0 +1,62 @@
+name: Unblock Me — actual gameplay film
+on:
+  workflow_call:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  film:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 build_current.py
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb ffmpeg openbox xdotool wmctrl pulseaudio pulseaudio-utils fonts-dejavu-core
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - name: Record actual Unblock Me gameplay and original audio
+        shell: bash
+        run: |
+          set -e
+          Xvfb :99 -screen 0 1280x720x24 &
+          export DISPLAY=:99
+          sleep 1
+          openbox >/tmp/openbox.log 2>&1 &
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=ub_capture sink_properties=device.description=UnblockCapture
+          pactl set-default-sink ub_capture
+          export PULSE_SINK=ub_capture
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/unblock-http.log 2>&1 &
+          python3 tests/unblock-film.py
+          # Original audio copied; stable video rate without interpolation.
+          ffmpeg -y -v error -i capture.mp4 -vf "subtitles=captions.srt:force_style='FontName=DejaVu Sans,FontSize=15,PrimaryColour=&H00F3F4F7,OutlineColour=&H00081220,BackColour=&H00121B29,BorderStyle=3,Outline=1,Shadow=0,Alignment=2,MarginV=8'" -c:v libx264 -preset fast -crf 18 -maxrate 1200k -bufsize 2400k -r 30 -fps_mode cfr -pix_fmt yuv420p -c:a copy -movflags +faststart NEXUS_Unblock_Me_P06_3_5.mp4
+          ffprobe -v error -show_entries stream=codec_type,codec_name,avg_frame_rate,width,height -show_entries format=duration,size -of json NEXUS_Unblock_Me_P06_3_5.mp4 > unblock-film-info.json
+          ffmpeg -hide_banner -i NEXUS_Unblock_Me_P06_3_5.mp4 -af volumedetect -vn -f null - 2>unblock-audio-info.txt
+          python3 - <<'PY'
+          import json,pathlib,re
+          p=pathlib.Path('NEXUS_Unblock_Me_P06_3_5.mp4')
+          d=json.loads(pathlib.Path('unblock-film-info.json').read_text())
+          v=next(x for x in d['streams'] if x['codec_type']=='video')
+          a=next(x for x in d['streams'] if x['codec_type']=='audio')
+          assert 25<float(d['format']['duration'])<=116,d
+          assert p.stat().st_size<=20000000,(p.stat().st_size,d)
+          assert v['avg_frame_rate']=='30/1' and v['width']==1280 and v['height']==720,d
+          assert a['codec_name']=='aac',d
+          info=pathlib.Path('unblock-audio-info.txt').read_text()
+          m=re.search(r'max_volume:\s*(-?[\d.]+)\s*dB',info)
+          assert m and float(m.group(1))>-60,info
+          print(d)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: NEXUS-Unblock-Me-gameplay
+          path: |
+            NEXUS_Unblock_Me_P06_3_5.mp4
+            unblock-film-info.json
+            unblock-audio-info.txt
+            capture.log
+            captions.srt
+          retention-days: 7
