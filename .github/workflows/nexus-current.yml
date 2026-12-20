@@ -13,6 +13,10 @@ on:
       - 'arcade-*.html'
       - 'cookie-ui.html'
       - 'flow-ui.html'
+      - 'unblock-ui.html'
+      - 'unblock-levels-*.json'
+      - '.github/workflows/unblock-review.yml'
+      - '.github/workflows/unblock-film.yml'
       - 'flow-levels-*.json'
       - '.github/workflows/flow-review.yml'
       - '.github/workflows/cookie-review.yml'
@@ -47,12 +51,14 @@ jobs:
     uses: ./.github/workflows/cookie-review.yml
   flow-tests:
     uses: ./.github/workflows/flow-review.yml
+  unblock-tests:
+    uses: ./.github/workflows/unblock-review.yml
   film:
-    needs: [module-tests, engine-tests, world-tests, save-tests, collection-tests, profile-tests, cookie-tests, flow-tests]
-    uses: ./.github/workflows/p55-film.yml
+    needs: [module-tests, engine-tests, world-tests, save-tests, collection-tests, profile-tests, cookie-tests, flow-tests, unblock-tests]
+    uses: ./.github/workflows/unblock-film.yml
   publish-tested-game:
     if: github.ref == 'refs/heads/development' && vars.NEXUS_PROFILE_RELEASE_APPROVED == 'true'
-    needs: [module-tests, engine-tests, world-tests, save-tests, collection-tests, profile-tests, cookie-tests, flow-tests]
+    needs: [module-tests, engine-tests, world-tests, save-tests, collection-tests, profile-tests, cookie-tests, flow-tests, unblock-tests]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -70,8 +76,8 @@ jobs:
           git push origin "$GITHUB_SHA:refs/heads/main"
   pages:
     # Explicit opt-in; enabling Pages can expose the compiled game publicly.
-    if: ${{ always() && vars.NEXUS_PAGES_ENABLED == 'true' && needs.module-tests.result == 'success' && needs.engine-tests.result == 'success' && needs.world-tests.result == 'success' && needs.save-tests.result == 'success' && needs.collection-tests.result == 'success' && needs.profile-tests.result == 'success' && needs.cookie-tests.result == 'success' && needs.flow-tests.result == 'success' && (github.ref == 'refs/heads/main' || needs.publish-tested-game.result == 'success') }}
-    needs: [module-tests, engine-tests, world-tests, save-tests, collection-tests, profile-tests, cookie-tests, flow-tests, publish-tested-game]
+    if: ${{ always() && vars.NEXUS_PAGES_ENABLED == 'true' && needs.module-tests.result == 'success' && needs.engine-tests.result == 'success' && needs.world-tests.result == 'success' && needs.save-tests.result == 'success' && needs.collection-tests.result == 'success' && needs.profile-tests.result == 'success' && needs.cookie-tests.result == 'success' && needs.flow-tests.result == 'success' && needs.unblock-tests.result == 'success' && (github.ref == 'refs/heads/main' || needs.publish-tested-game.result == 'success') }}
+    needs: [module-tests, engine-tests, world-tests, save-tests, collection-tests, profile-tests, cookie-tests, flow-tests, unblock-tests, publish-tested-game]
     runs-on: ubuntu-latest
     permissions:
       contents: read
