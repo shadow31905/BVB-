@@ -1,6 +1,7 @@
 from playwright.sync_api import sync_playwright
 from pathlib import Path
 import subprocess,sys,time,json
+from arcade_record import RecordArcade
 url=sys.argv[1]
 profile=Path('/tmp/snake-film-profile')
 (profile/'Default').mkdir(parents=True,exist_ok=True)
@@ -15,7 +16,7 @@ with sync_playwright() as p:
  page.bring_to_front();page.wait_for_timeout(500);subprocess.run(['xdotool','key','Escape']);page.wait_for_timeout(200)
  if page.evaluate('innerHeight')<700:subprocess.run(['xdotool','key','F11']);page.wait_for_timeout(1000)
  assert page.evaluate('innerHeight')>=700
- rec=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','x11grab','-draw_mouse','1','-framerate','30','-video_size','1280x720','-i',':99','-thread_queue_size','512','-f','pulse','-i','nexus.monitor','-c:a','aac','-b:a','96k','-c:v','libx264','-preset','veryfast','-crf','19','-maxrate','2M','-bufsize','4M','-pix_fmt','yuv420p','-movflags','+faststart','NEXUS_Snake.mp4'],stdin=subprocess.PIPE)
+ rec=RecordArcade('NEXUS_Snake.mp4')
  try:
   page.wait_for_timeout(1500)
   page.locator('#orbit61 [data-planet=arcade]').click()
@@ -47,8 +48,7 @@ with sync_playwright() as p:
   frame.locator('#back').click()
   page.wait_for_timeout(1000)
  finally:
-  if rec.poll() is None:rec.stdin.write(b'q\n');rec.stdin.flush()
-  assert rec.wait(timeout=45)==0
+  rec.finish()
  assert not errors,errors
  ctx.close()
 info=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_entries','stream=codec_name,avg_frame_rate,width,height','-show_entries','format=duration,size','-of','json','NEXUS_Snake.mp4']))

@@ -2,7 +2,7 @@ name: NEXUS — Snake integrated quality gate
 on:
   push:
     branches: [development]
-    paths: ['snake061-art.js','snake061-integrated.py','tests/snake061.py','tests/snake061-film.py','.github/workflows/snake061.yml']
+    paths: ['tests/arcade_record.py','snake061-art.js','snake061-integrated.py','tests/snake061.py','tests/snake061-film.py','.github/workflows/snake061.yml']
   workflow_dispatch:
 permissions:
   contents: read

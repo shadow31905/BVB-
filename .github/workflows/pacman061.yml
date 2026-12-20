@@ -2,7 +2,7 @@ name: NEXUS — Pac-Man integrated quality gate
 on:
   push:
     branches: [development]
-    paths: ['pacman061-art.js','pacman061-integrated.py','tests/pacman061.py','tests/pacman061-film.py','.github/workflows/pacman061.yml']
+    paths: ['tests/arcade_record.py','pacman061-art.js','pacman061-integrated.py','tests/pacman061.py','tests/pacman061-film.py','.github/workflows/pacman061.yml']
   workflow_dispatch:
 permissions:
   contents: read
