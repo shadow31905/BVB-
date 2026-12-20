@@ -91,6 +91,8 @@ with sync_playwright() as p:
         pg.locator('[data-p61panel=advanced] [data-id="cos"]').click()
         assert pg.locator('dialog[open]').count()>0
         pg.keyboard.press('Escape')
+        assert pg.locator('.v53dlg[open]').count()==0
+        assert pg.locator('#profile061').is_visible()
     check(7,'existing-emblems-and-season',advanced)
     def restore():
         tab('history')

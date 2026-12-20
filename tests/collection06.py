@@ -17,6 +17,11 @@ with sync_playwright() as p:
         pg.locator('#orbit61 .o61-stage').wait_for(state='visible',timeout=60000)
         pg.wait_for_function('window.NexusCollection06 && window.NexusOrbit61',timeout=60000)
     def enter(pg):
+        pg.locator('#orbit61 .o61-stage').wait_for(state='visible',timeout=30000)
+        # Use the actual motion toggle for deterministic navigation, rather than force-clicking moving targets.
+        if pg.evaluate('window.NexusOrbit61.motion'):
+            pg.locator('#orbit61 [data-motion]').click()
+            assert not pg.evaluate('window.NexusOrbit61.motion')
         pg.locator('#orbit61 [data-planet=collection]').click(timeout=15000)
         pg.locator('#archive06').wait_for()
         assert pg.evaluate('window.NexusPremium55.module')=='collection'
