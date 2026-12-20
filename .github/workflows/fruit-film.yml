@@ -1,5 +1,11 @@
 name: Fruit Ninja — native gameplay film
 on:
+  push:
+    branches: [fruit-p0642]
+    paths:
+      - '.github/workflows/fruit-film.yml'
+      - 'tests/fruit-film.py'
+      - 'tests/fruit-capture-quality.py'
   workflow_dispatch:
 permissions:
   contents: read
