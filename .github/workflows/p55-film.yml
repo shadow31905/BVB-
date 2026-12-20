@@ -92,7 +92,7 @@ jobs:
                   ('collection','Kolekcja — ekspozycja i katalog kulek'),
                   ('lab','Laboratorium — fuzje i badania'),
                   ('arena','Graj — tryby rozgrywki i areny'),
-                  ('arcade','Arcade — działający katalog minigier'),
+                  ('arcade','Arcade — pusty katalog, zachowany postęp'),
                   ('shop','Sklep — skrzynie i skiny'),
                   ('puzzles','Zagadki — sekretne kulki'),
                   ('profile','Profil — postęp i osiągnięcia'),

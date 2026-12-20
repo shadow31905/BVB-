@@ -1,6 +1,6 @@
 {
-  "version": "P06.1",
-  "label": "NEXUS V61 P06.1 — Centrum dowodzenia",
+  "version": "P06.1.1",
+  "label": "NEXUS V61 P06.1.1 — Pusty katalog Arcade",
   "entry": "BVB_NEXUS_V61_WEB_P06_1_PROFILE.html",
   "steps": [
     "build.py",
@@ -8,7 +8,8 @@
     "orbit-integrated.py",
     "orbit-worlds.py",
     "collection-integrated.py",
-    "profile-integrated.py"
+    "profile-integrated.py",
+    "arcade-empty.py"
   ],
   "releaseReady": false
 }
