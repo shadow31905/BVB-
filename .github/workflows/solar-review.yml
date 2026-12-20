@@ -12,6 +12,9 @@ on:
       - 'tests/solar-reaction-render.js'
       - 'tests/solar-field.js'
       - 'tests/solar-field-review.py'
+      - 'tests/solar-play.js'
+      - 'tests/solar-field-stress.js'
+      - 'tests/solar-play-review.py'
       - 'arcade-stage1.py'
   workflow_dispatch:
 permissions:
@@ -33,6 +36,8 @@ jobs:
           node tests/solar-reaction-render.js
           node --check solar-field.js
           node tests/solar-field.js
+          node tests/solar-field-stress.js
+          node tests/solar-play.js
           python3 build_current.py
       - run: |
           python3 -m pip install playwright
@@ -40,6 +45,7 @@ jobs:
       - name: Real desktop, mobile and match
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/solar-http.log 2>&1 &
+          python3 tests/solar-play-review.py
           python3 tests/solar-field-review.py
           python3 tests/solar-reactions-review.py
           python3 tests/solar-review.py
