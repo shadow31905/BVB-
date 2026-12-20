@@ -50,7 +50,7 @@ with sync_playwright() as pw:
         f.locator('[data-sstab=scenario]').first.click();f.locator('[data-ssscenario='+id+']').click();f.locator('#ss-canvas').wait_for();wait(700)
     try:
         caption('NEXUS P06.4.4 • Solar Sandbox');wait(800);f=enter()
-        caption('Pięć trybów • 20 gotowych scenariuszy');wait(1300)
+        caption('Sześć trybów • 20 scenariuszy i laboratorium reakcji');wait(1300)
         f.locator('[data-sstab=scenario]').first.click();wait(1500)
         f.locator('[data-ssscenario=solar]').click();caption('Układ Słoneczny • perspektywa 3D i rzeczywista grawitacja')
         f.locator('#ss-scale').select_option(str(86400*30));f.locator('#ss-pause').click();wait(4800)
@@ -68,6 +68,25 @@ with sync_playwright() as pw:
         f.locator('#ss-pause').click();wait(6000);assert len(snap(f)['system']['bodies'])==1;f.locator('#ss-back').click()
         f.locator('[data-sstab=education]').first.click();f.locator('[data-sslesson=period]').click();caption('Lekcja • okres orbitalny i prawo Keplera')
         f.locator('[data-ssside=edit]').click();f.locator('#ss-axis').locator('xpath=ancestor::details').evaluate('e=>e.open=true');f.locator('#ss-axis').fill('2');f.locator('#ss-orbit').click();wait(1900);assert 'education:period' in snap(f)['completed'];wait(1200)
+        f.locator('#ss-back').click()
+        f.locator('[data-sstab=modes]').first.click();f.locator('[data-ssnew=reactions]').click()
+        caption('Laboratorium reakcji • 16 składników startowych, 87 elementów i 152 reakcje')
+        wait(1200)
+        def select_rx(k):
+            name=f.locator('#rx-panel').evaluate('(k)=>NexusReactions.BY_ID[k].name',k)
+            f.locator('#rx-search').fill(name);f.locator('#rx-shelf [data-rxelement="'+k+'"]').click()
+        select_rx('stone');select_rx('dust');f.locator('#rx-combine').click()
+        caption('Skała + pył → regolit');wait(1900)
+        f.locator('#rx-swap').click();f.locator('#rx-combine').click();caption('Pył + skała → skalny agregat');wait(1900)
+        assert snap(f)['reactions']['last']['out']=='dustyrock'
+        f.locator('#rx-use').click();select_rx('gravity');f.locator('#rx-combine').click()
+        caption('Łańcuch reakcji • wykorzystaj wynik jako nową bazę');wait(1900)
+        assert snap(f)['reactions']['last']['out']=='proto'
+        f.locator('#rx-clear').click();select_rx('time');select_rx('metal');f.locator('#rx-combine').click()
+        caption('Nieznana kombinacja pozostawia składniki bez zmian');wait(1200)
+        f.locator('[data-rxtab=catalog]').click();caption('Katalog elementów • odkryte i ukryte');wait(1600)
+        f.locator('[data-rxtab=tree]').click();caption('Interaktywne drzewo odkryć');f.locator('[data-rxnode=proto]').click();wait(1600)
+        f.locator('[data-rxtab=history]').click();caption('Historia odkrytych kombinacji');wait(1400)
         print('Actual gameplay captured:',time.monotonic()-started,'seconds')
     finally:
         if rec.poll() is None:rec.stdin.write(b'q\n');rec.stdin.flush()
