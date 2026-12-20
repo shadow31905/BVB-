@@ -1,7 +1,7 @@
 // Embedded inside the existing reaction UI closure: one shared discovery Lab.
 const F=NexusField,fc=$('rf-canvas'),fx=fc.getContext('2d',{alpha:false}),FK='bvbArcade:nexus:solar:field:v1';
-let field=new F.Field(lab),fieldSelected=null,fieldTool=null,fieldPan=false,fieldPointer=null,fieldParticles=[],fieldClock=0,fieldSaveClock=0,fieldScale=1,fieldOffset=[0,0],fieldZoom=1,fieldCenter=[F.W/2,F.H/2],fw=600,fh=350,fdpr=1;
-function fieldLoad(){try{field=new F.Field(lab,JSON.parse(localStorage.getItem(FK)||'null'))}catch{field=new F.Field(lab)}fieldSelected=null;fieldTool=null;fieldPan=false;fieldPointer=null;fieldParticles=[];fieldClock=0;fieldZoom=1;fieldCenter=[F.W/2,F.H/2]}
+let field=new F.Field(lab),fieldSelected=null,fieldTool=null,fieldPan=false,fieldPointer=null,fieldPaletteDrag=null,fieldParticles=[],fieldClock=0,fieldSaveClock=0,fieldScale=1,fieldOffset=[0,0],fieldZoom=1,fieldCenter=[F.W/2,F.H/2],fw=600,fh=350,fdpr=1;
+function fieldLoad(){try{field=new F.Field(lab,JSON.parse(localStorage.getItem(FK)||'null'))}catch{field=new F.Field(lab)}fieldSelected=null;fieldTool=null;fieldPan=false;fieldPointer=null;fieldPaletteDrag=null;fieldParticles=[];fieldClock=0;fieldZoom=1;fieldCenter=[F.W/2,F.H/2]}
 function fieldSave(){try{localStorage.setItem(FK,JSON.stringify(field.snapshot()));$('rf-save').textContent='Zapis lokalny aktywny'}catch{$('rf-save').textContent='Błąd zapisu przestrzeni'}}
 function fieldView(){fieldScale=Math.min(fw/F.W,fh/F.H)*fieldZoom;fieldOffset=[fw/2-fieldCenter[0]*fieldScale,fh/2-fieldCenter[1]*fieldScale]}
 function fieldResize(){let r=fc.getBoundingClientRect();if(r.width<2||r.height<2)return;fw=r.width;fh=r.height;fdpr=Math.min(devicePixelRatio||1,2);fc.width=Math.round(fw*fdpr);fc.height=Math.round(fh*fdpr);fieldView()}
@@ -17,7 +17,12 @@ function fieldCoord(e){let r=fc.getBoundingClientRect(),x=e.clientX-r.left,y=e.c
 function fieldHit(x,y){return field.objects.slice().reverse().find(b=>Math.hypot(b.x-x,b.y-y)<=b.r+6/fieldScale)}
 function setFieldTool(id){fieldTool=id;fieldPan=false;fieldPalette();fieldInspector()}
 $('rf-search').oninput=fieldPalette;
-$('rf-list').onclick=e=>{let b=e.target.closest('[data-rxelement]');if(!b||!allowed())return;e.stopPropagation();setFieldTool(b.dataset.rxelement)};
+let paletteSuppress=0;
+$('rf-list').onclick=e=>{let b=e.target.closest('[data-rxelement]');if(!b||!allowed())return;e.stopPropagation();if(performance.now()<paletteSuppress)return;setFieldTool(b.dataset.rxelement)};
+$('rf-list').addEventListener('pointerdown',e=>{let b=e.target.closest('[data-rxelement]');if(!b||!allowed()||fieldPaletteDrag)return;fieldPaletteDrag={id:e.pointerId,type:b.dataset.rxelement,x:e.clientX,y:e.clientY,moved:false};try{b.setPointerCapture(e.pointerId)}catch{}});
+$('rf-list').addEventListener('pointermove',e=>{let p=fieldPaletteDrag;if(!p||p.id!==e.pointerId||!allowed())return;if(Math.hypot(e.clientX-p.x,e.clientY-p.y)>9)p.moved=true;if(!p.moved)return;if(!ghost){ghost=document.createElement('div');ghost.className='rx-ghost';ghost.textContent=name(p.type);document.body.append(ghost)}ghost.style.left=e.clientX+12+'px';ghost.style.top=e.clientY+12+'px'});
+$('rf-list').addEventListener('pointerup',e=>{let p=fieldPaletteDrag;if(!p||p.id!==e.pointerId)return;fieldPaletteDrag=null;removeGhost();if(!p.moved||!allowed())return;paletteSuppress=performance.now()+350;let r=fc.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return;let [x,y]=fieldCoord(e);let b=field.add(p.type,x,y);if(b){fieldSelected=b.id;field.begin(b.id);field.end(b.id);fieldConsume();fieldInspector();fieldSave()}});
+$('rf-list').addEventListener('pointercancel',()=>{fieldPaletteDrag=null;removeGhost()});
 $('rf-hand').onclick=()=>setFieldTool(null);$('rf-pan').onclick=()=>{fieldPan=!fieldPan;fieldTool=null;fieldPalette();fieldInspector()};
 $('rf-pause').onclick=()=>{if(!allowed())return;field.paused=!field.paused;fieldClock=0;fieldInspector();fieldSave()};
 $('rf-step').onclick=()=>{if(allowed()&&field.paused){field.step(true);fieldConsume();fieldInspector();fieldSave()}};
@@ -33,7 +38,7 @@ function fieldRelease(e,cancelled=false){let p=fieldPointer;if(!p||p.id!==e.poin
 fc.onpointerup=e=>fieldRelease(e);fc.onpointercancel=e=>fieldRelease(e,true);fc.onlostpointercapture=e=>fieldRelease(e,true);
 fc.addEventListener('wheel',e=>{e.preventDefault();fieldChangeZoom(Math.exp(-e.deltaY*.0015))},{passive:false});
 fc.addEventListener('keydown',e=>{if(!allowed())return;if(e.key==='Delete')$('rf-delete').click();if(e.key==='Escape')setFieldTool(null);if(e.code==='Space'){e.preventDefault();$('rf-pause').click()}});
-function fieldFrame(t,dt){if(!isOpen||tab!=='field')return;let ok=allowed();if(ok){if(!field.paused){fieldClock=Math.min(.09,fieldClock+dt);while(fieldClock>=F.DT){field.step();fieldClock-=F.DT}fieldConsume()}else fieldClock=0;for(let p of fieldParticles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.t-=dt}fieldParticles=fieldParticles.filter(p=>p.t>0);fieldSaveClock+=dt;if(fieldSaveClock>=2){fieldSaveClock=0;fieldSave();fieldInspector()}}else{fieldClock=0;if(fieldPointer){field.held=null;fieldPointer=null}}
+function fieldFrame(t,dt){if(!isOpen||tab!=='field')return;let ok=allowed();if(gain)gain.gain.value=soundOn()&&ok?volume()*.30:0;if(ok){if(!field.paused){fieldClock=Math.min(.09,fieldClock+dt);while(fieldClock>=F.DT){field.step();fieldClock-=F.DT}fieldConsume()}else fieldClock=0;for(let p of fieldParticles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.t-=dt}fieldParticles=fieldParticles.filter(p=>p.t>0);fieldSaveClock+=dt;if(fieldSaveClock>=2){fieldSaveClock=0;fieldSave();fieldInspector()}}else{fieldClock=0;if(fieldPointer){field.held=null;fieldPointer=null}if(fieldPaletteDrag){fieldPaletteDrag=null;removeGhost()}}
  fx.setTransform(fdpr,0,0,fdpr,0,0);fx.fillStyle='#07101c';fx.fillRect(0,0,fw,fh);let g=fx.createRadialGradient(fw*.46,fh*.42,0,fw*.46,fh*.42,Math.max(fw,fh)*.75);g.addColorStop(0,'#1b2b47');g.addColorStop(.6,'#101d30');g.addColorStop(1,'#080f1c');fx.fillStyle=g;fx.fillRect(0,0,fw,fh);
  fx.save();fx.translate(...fieldOffset);fx.scale(fieldScale,fieldScale);fx.beginPath();fx.rect(0,0,F.W,F.H);fx.clip();
  for(let i=0;i<240;i++){fx.fillStyle=i%6?'#88a4c444':'#e0eaff99';let x=(i*173.713%F.W),y=(i*213.177%F.H);fx.fillRect(x,y,(i%3+1)/fieldScale,(i%3+1)/fieldScale)}
@@ -42,5 +47,5 @@ function fieldFrame(t,dt){if(!isOpen||tab!=='field')return;let ok=allowed();if(o
  for(let b of field.objects){let e=R.BY_ID[b.type],sel=b.id===fieldSelected;ring(fx,b.x,b.y,b.r+4,b.r+4,sel?'#c4e6ff':'#8ca8ca55',0,(sel?2:1)/fieldScale);art(fx,e,b.x,b.y,b.r*.95,t/1000);fx.fillStyle=sel?'#ffffff':'#c6d6ee';fx.font='600 '+Math.max(14,10/fieldScale)+'px system-ui';fx.textAlign='center';fx.fillText(e.name,b.x,b.y+b.r+Math.max(18,13/fieldScale));if(b.parent!==null){let a=field.get(b.parent);fx.fillStyle='#f1d8a1';fx.font='bold '+Math.max(13,10/fieldScale)+'px system-ui';fx.fillText(String(a.pending.indexOf(b.id)+2),b.x+b.r,b.y-b.r)}}
  for(let p of fieldParticles){fx.globalAlpha=clamp(p.t/p.max,0,1);fx.fillStyle=p.col;fx.beginPath();fx.arc(p.x,p.y,p.r/Math.sqrt(fieldScale),0,TAU);fx.fill()}fx.globalAlpha=1;
  fx.strokeStyle='#9fb7d280';fx.lineWidth=2/fieldScale;fx.strokeRect(0,0,F.W,F.H);fx.restore();
- if(!ok||field.paused){fx.fillStyle='#080e1970';fx.fillRect(0,0,fw,fh);fx.fillStyle='#f4f7ff';fx.font='600 13px system-ui';fx.textAlign='center';fx.fillText(!ok?'PAUZA MECZU':'CZAS ZATRZYMANY',fw/2,fh-15)}
+ if(!ok||field.paused){fx.fillStyle=ok?'#080e1925':'#080e1970';fx.fillRect(0,0,fw,fh);fx.fillStyle='#f4f7ff';fx.font='600 13px system-ui';fx.textAlign='center';fx.fillText(!ok?'PAUZA MECZU':'CZAS ZATRZYMANY',fw/2,fh-15)}
 }
