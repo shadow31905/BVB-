@@ -1,0 +1,62 @@
+name: Minesweeper — actual gameplay film
+on:
+  workflow_call:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  film:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 build_current.py
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb ffmpeg openbox xdotool wmctrl pulseaudio pulseaudio-utils fonts-dejavu-core
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - name: Record actual Minesweeper gameplay and original audio
+        shell: bash
+        run: |
+          set -e
+          Xvfb :99 -screen 0 1280x720x24 &
+          export DISPLAY=:99
+          sleep 1
+          openbox >/tmp/openbox.log 2>&1 &
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=mi_capture sink_properties=device.description=MinesweeperCapture
+          pactl set-default-sink mi_capture
+          export PULSE_SINK=mi_capture
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/mines-http.log 2>&1 &
+          python3 tests/mines-film.py
+          # Original audio copied; stable video rate without interpolation.
+          ffmpeg -y -v error -i capture.mp4 -vf "subtitles=captions.srt:force_style='FontName=DejaVu Sans,FontSize=15,PrimaryColour=&H00F3F4F7,OutlineColour=&H00081220,BackColour=&H00121B29,BorderStyle=3,Outline=1,Shadow=0,Alignment=2,MarginV=8'" -c:v libx264 -preset fast -crf 18 -maxrate 1200k -bufsize 2400k -r 30 -fps_mode cfr -pix_fmt yuv420p -c:a copy -movflags +faststart NEXUS_Minesweeper_P06_3_6.mp4
+          ffprobe -v error -show_entries stream=codec_type,codec_name,avg_frame_rate,width,height -show_entries format=duration,size -of json NEXUS_Minesweeper_P06_3_6.mp4 > mines-film-info.json
+          ffmpeg -hide_banner -i NEXUS_Minesweeper_P06_3_6.mp4 -af volumedetect -vn -f null - 2>mines-audio-info.txt
+          python3 - <<'PY'
+          import json,pathlib,re
+          p=pathlib.Path('NEXUS_Minesweeper_P06_3_6.mp4')
+          d=json.loads(pathlib.Path('mines-film-info.json').read_text())
+          v=next(x for x in d['streams'] if x['codec_type']=='video')
+          a=next(x for x in d['streams'] if x['codec_type']=='audio')
+          assert 25<float(d['format']['duration'])<=116,d
+          assert p.stat().st_size<=20000000,(p.stat().st_size,d)
+          assert v['avg_frame_rate']=='30/1' and v['width']==1280 and v['height']==720,d
+          assert a['codec_name']=='aac',d
+          info=pathlib.Path('mines-audio-info.txt').read_text()
+          m=re.search(r'max_volume:\s*(-?[\d.]+)\s*dB',info)
+          assert m and float(m.group(1))>-60,info
+          print(d)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: NEXUS-Minesweeper-gameplay
+          path: |
+            NEXUS_Minesweeper_P06_3_6.mp4
+            mines-film-info.json
+            mines-audio-info.txt
+            capture.log
+            captions.srt
+          retention-days: 7
