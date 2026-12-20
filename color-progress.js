@@ -61,7 +61,7 @@ class ColorProgress{
  unlocked(id){return int(id,1,250)&&id<=this.frontier+1}
  restore(raw){
   if(!raw||typeof raw!=='object')return;
-  for(let i=1;i<=250;i++){let r=raw.campaign?.[i];if(!r||!Number.isFinite(r.time)||r.time<=0||!int(r.taps,1,1e9)||!int(r.score,1,100)||r.score!==LEVELS[i-1].count)break;this.campaign[i]={time:r.time,taps:r.taps,score:r.score,plays:int(r.plays,1,1e9)?r.plays:1}}
+  for(let i=1;i<=250;i++){let r=raw.campaign?.[i];if(!r||!Number.isFinite(r.time)||r.time<=0||!int(r.taps,1,1e9)||!int(r.score,1,100)||r.score!==LEVELS[i-1].count)break;this.campaign[i]={time:r.time,taps:r.taps,score:r.score,medal:int(r.medal,1,3)?r.medal:F.rating({status:'won',c:{count:LEVELS[i-1].count},taps:r.taps,time:r.time}),plays:int(r.plays,1,1e9)?r.plays:1}}
   for(const [k,r] of Object.entries(raw.records||{}))if(MODES.includes(k)&&k!=='campaign'&&k!=='training'&&r&&int(r.score,0,1e6)&&Number.isFinite(r.time)&&r.time>=0)this.records[k]={score:r.score,time:r.time,wins:int(r.wins,0,1e9)?r.wins:0,plays:int(r.plays,1,1e9)?r.plays:1};
   for(const [k,r] of Object.entries(raw.days||{}))if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&r&&Number.isFinite(r.time)&&r.time>0&&int(r.taps,1,1e9))this.days[k]={time:r.time,taps:r.taps};
   this.owned=[...new Set([0,...(Array.isArray(raw.owned)?raw.owned.filter(i=>int(i,0,49)):[])])].sort((a,b)=>a-b);
@@ -90,7 +90,7 @@ class ColorProgress{
   for(let i=0;i<g.stageIndex;i++)known.add(g.stage(i).type);
   this.encountered=[...known].sort((a,b)=>a-b);
   if(win){s.wins++;s.streak++;s.bestStreak=Math.max(s.bestStreak,s.streak)}else{s.losses++;s.streak=0}
-  if(c.mode==='campaign'&&win){const r=this.campaign[c.id];this.campaign[c.id]={time:Math.min(r?.time??Infinity,g.time),taps:Math.min(r?.taps??Infinity,g.taps),score:g.score,plays:(r?.plays||0)+1}}
+  if(c.mode==='campaign'&&win){const r=this.campaign[c.id];this.campaign[c.id]={time:Math.min(r?.time??Infinity,g.time),taps:Math.min(r?.taps??Infinity,g.taps),score:g.score,medal:Math.max(r?.medal||0,F.rating(g)),plays:(r?.plays||0)+1}}
   if(c.mode!=='campaign'){
    const old=this.records[c.mode],best=!old||g.score>old.score||g.score===old.score&&g.time<old.time;
    this.records[c.mode]={score:best?g.score:old.score,time:best?g.time:old.time,plays:(old?.plays||0)+1,wins:(old?.wins||0)+(win?1:0)}
@@ -98,7 +98,7 @@ class ColorProgress{
   if(win&&c.mode==='timed')s.timedWins++;
   if(win&&c.mode==='special')s.specialWins++;
   if(win&&c.mode==='daily'){s.dailyWins++;let old=this.days[c.date];this.days[c.date]={time:Math.min(old?.time??Infinity,g.time),taps:Math.min(old?.taps??Infinity,g.taps)}}
-  return {stars:g.score,achievements:this.updateAchievements()}
+  return {stars:g.score,medal:F.rating(g),achievements:this.updateAchievements()}
  }
  purchase(id){if(!int(id,0,49)||this.owned.includes(id)||this.wallet<SKINS[id].cost)return false;this.wallet-=SKINS[id].cost;this.owned.push(id);this.owned.sort((a,b)=>a-b);this.equipped=id;this.updateAchievements();return true}
  equip(id){if(!this.owned.includes(id))return false;this.equipped=id;return true}
