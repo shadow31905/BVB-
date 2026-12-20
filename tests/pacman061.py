@@ -40,7 +40,7 @@ with sync_playwright() as p:
   f.evaluate("""()=>{let g=arcade.game;g.p=PM_CENTER(13,14);g.fruitTime=9;g.consume()}""")
   assert f.evaluate('arcade.score')>=160
   # Native movement and four target functions are unchanged.
-  f.evaluate("""()=>{let g=arcade.game;g.p=PM_CENTER(13,19);g.mode='chase';g.p.dir=3;g.desired=3;g.ready=0;g.ghosts.forEach((a,i)=>{a.releaseAt=100;a.status='house'});g.tick(.1)}""")
+  f.evaluate("""()=>{let g=arcade.game;g.p=PM_CENTER(13,19);g.mode='chase';g.p.dir=3;g.desired=3;g.ready=0;g.pelletPause=0;g.ghosts.forEach((a,i)=>{a.releaseAt=100;a.status='house'});g.tick(.1)}""")
   assert f.evaluate('arcade.game.p.moving')
   assert f.evaluate('new Set(arcade.game.ghosts.map(g=>arcade.game.target(g).join(","))).size')>=3
  test('power pellet, normal pellet, bonus and native movement',scoring)

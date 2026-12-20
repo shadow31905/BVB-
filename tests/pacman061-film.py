@@ -1,14 +1,17 @@
 from playwright.sync_api import sync_playwright
 from pathlib import Path
 import subprocess,sys,time,json
+profile=Path('/tmp/maze-film-profile')
+(profile/'Default').mkdir(parents=True,exist_ok=True)
+(profile/'Default'/'Preferences').write_text(json.dumps({'translate':{'enabled':False},'intl':{'accept_languages':'pl-PL,pl'},'profile':{'default_content_setting_values':{'notifications':2}}}))
 with sync_playwright() as p:
- ctx=p.chromium.launch_persistent_context('/tmp/maze-film-profile',headless=False,no_viewport=True,args=['--no-sandbox','--start-fullscreen','--window-position=0,0','--window-size=1280,720','--disable-translate'])
+ ctx=p.chromium.launch_persistent_context('/tmp/maze-film-profile',headless=False,no_viewport=True,locale='pl-PL',args=['--no-sandbox','--start-fullscreen','--window-position=0,0','--window-size=1280,720','--disable-translate','--lang=pl-PL','--disable-features=Translate,TranslateUI,TranslateSubFrames','--no-default-browser-check','--no-first-run'])
  page=ctx.pages[0];errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
  page.goto(sys.argv[1],wait_until='load',timeout=180000)
  page.locator('.nxintro').wait_for(state='hidden',timeout=60000)
  page.locator('#orbit61 .o61-stage').wait_for(timeout=90000)
  if page.evaluate('window.NexusOrbit61.motion'):page.locator('#orbit61 [data-motion]').click()
- page.bring_to_front();page.wait_for_timeout(500)
+ page.bring_to_front();page.wait_for_timeout(500);subprocess.run(['xdotool','key','Escape']);page.wait_for_timeout(200)
  if page.evaluate('innerHeight')<700:subprocess.run(['xdotool','key','F11']);page.wait_for_timeout(1000)
  assert page.evaluate('innerHeight')>=700
  rec=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','x11grab','-draw_mouse','1','-framerate','30','-video_size','1280x720','-i',':99','-c:v','libx264','-preset','veryfast','-crf','19','-maxrate','2M','-bufsize','4M','-pix_fmt','yuv420p','-movflags','+faststart','NEXUS_PacMan.mp4'],stdin=subprocess.PIPE)
