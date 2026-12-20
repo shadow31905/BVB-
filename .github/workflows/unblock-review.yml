@@ -1,0 +1,30 @@
+name: Unblock Me — full game review
+on:
+  workflow_call:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          node --check unblock-core.js
+          node --check unblock-game.js
+          node tests/unblock-game.js
+          python3 build_current.py
+      - run: |
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - name: Real Unblock Me desktop and mobile
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/unblock-http.log 2>&1 &
+          python3 tests/unblock-review.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: NEXUS-Unblock-Me-review
+          path: unblock-review/
+          retention-days: 7
