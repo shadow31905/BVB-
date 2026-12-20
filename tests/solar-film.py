@@ -58,7 +58,7 @@ with sync_playwright() as pw:
         f.locator('#ss-pause').click();f.locator('[data-ssside=data]').click();caption('Dane fizyczne • energia, okres orbitalny i porównania')
         f.locator('#ss-predict').click();wait(2200);f.locator('#ss-back').click()
         scenario(f,'earth');caption('Ziemia i Słońce • edycja parametrów')
-        f.locator('[data-ssside=edit]').click();f.locator('#ss-axis').fill('2');f.locator('#ss-orbit').click();wait(1000)
+        f.locator('[data-ssside=edit]').click();f.locator('#ss-axis').locator('xpath=ancestor::details').evaluate('e=>e.open=true');f.locator('#ss-axis').fill('2');f.locator('#ss-orbit').click();wait(1000)
         f.locator('#ss-edit-undo').click();wait(800);f.locator('#ss-new-body').click();f.locator('#ss-preset').select_option('mars');f.locator('#ss-preset-fill').click();f.locator('#ss-px').fill('1.5');f.locator('#ss-apply').click();assert len(snap(f)['system']['bodies'])==3;wait(1800)
         f.locator('[data-ssside=save]').click();caption('Lokalna biblioteka • eksport i import układu')
         f.locator('#ss-save-name').fill('Układ demonstracyjny');f.locator('#ss-save').click();f.locator('#ss-export').click();wait(1400)
@@ -67,7 +67,7 @@ with sync_playwright() as pw:
         scenario(f,'collision');caption('Zderzenia ciał • zachowanie pędu')
         f.locator('#ss-pause').click();wait(6000);assert len(snap(f)['system']['bodies'])==1;f.locator('#ss-back').click()
         f.locator('[data-sstab=education]').first.click();f.locator('[data-sslesson=period]').click();caption('Lekcja • okres orbitalny i prawo Keplera')
-        f.locator('[data-ssside=edit]').click();f.locator('#ss-axis').fill('2');f.locator('#ss-orbit').click();wait(1900);assert 'education:period' in snap(f)['completed'];wait(1200)
+        f.locator('[data-ssside=edit]').click();f.locator('#ss-axis').locator('xpath=ancestor::details').evaluate('e=>e.open=true');f.locator('#ss-axis').fill('2');f.locator('#ss-orbit').click();wait(1900);assert 'education:period' in snap(f)['completed'];wait(1200)
         print('Actual gameplay captured:',time.monotonic()-started,'seconds')
     finally:
         if rec.poll() is None:rec.stdin.write(b'q\n');rec.stdin.flush()
