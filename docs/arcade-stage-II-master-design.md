@@ -1,6 +1,6 @@
 # NEXUS — Master Design etapu II
 
-Zatwierdzone 20.12.2026 — 76 ustaleń. Kolejność produkcji obowiązuje; żadna z poniższych funkcji nie jest oznaczona jako wykonana.
+Zatwierdzone 20.12.2026 — 76 ustaleń. Pierwotna kolejność produkcji została zastąpiona aneksem poniżej; żadna z poniższych funkcji nie jest oznaczona jako wykonana.
 
 ## P06.4.1 — Color Switch
 
@@ -80,7 +80,7 @@ Zatwierdzone 20.12.2026 — 76 ustaleń. Kolejność produkcji obowiązuje; żad
 
 ## Wspólne wymagania
 
-1. Jedna minigra naraz; kolejna dopiero po pełnej weryfikacji poprzedniej.
+1. Zastąpiono aneksem: cztery niezależne gałęzie; wspólna integracja po weryfikacji.
 2. Wierne zachowanie mechanik oryginałów, autorska oprawa i rozszerzenia.
 3. 60 FPS z obsługą 120 FPS, stały krok fizyki.
 4. Premium NEXUS, indywidualna identyfikacja.
@@ -96,3 +96,42 @@ Zatwierdzone 20.12.2026 — 76 ustaleń. Kolejność produkcji obowiązuje; żad
 ## Bramka jakości etapu I
 
 Minesweeper P06.3.6: testy #45 9/9, nagranie #45 ma 1205 sztucznie powielonych i 321 odrzuconych klatek. Przed Color Switch wymagany nowy film zweryfikowany pod kątem rzeczywistej częstotliwości rejestracji, bez maskowania braków klatek. Nie zmieniamy zatwierdzonej mechaniki Sapera ani stabilnej gałęzi main.
+
+
+# Aneks zatwierdzony — 20.12.2026
+
+24 dodatkowe ustalenia; łącznie 100 decyzji, z zastąpieniem poprzedniej zasady kolejności produkcji. Bramka etapu I: nagranie Sapera #3 uzyskało 1457 klatek, 30,0003 FPS źródłowo, zero dodanych i odrzuconych klatek, 3 548 715 bajtów, audio 48,566 s. Etap II odblokowany.
+
+## Organizacja produkcji
+1. Cztery niezależne gałęzie rozwijane równolegle.
+2. Wspólna integracja po niezależnej weryfikacji czterech minigier.
+3. Dynamiczne priorytety według testów i błędów.
+4. Cztery filmy indywidualne oraz zbiorczy trailer.
+
+## Color Switch
+1. Indywidualne tempo przeszkody i poziomu.
+2. Animowana zmiana koloru z efektem świetlnym i dźwiękowym.
+3. Trzy gwiazdki, rekord czasu i efektywność skoków.
+4. Zmienne wyzwania: limit skoków, rytm i nietypowe przeszkody.
+
+## Fruit Ninja
+1. Adaptacyjna liczba jednoczesnych owoców.
+2. Kombinacje, mnożniki, precyzja i specjalne sekwencje.
+3. Fizyka fragmentów, rotacja, indywidualne wnętrza i sok.
+4. Zróżnicowane cele, ograniczenia i warunki wyzwań.
+5. Trzy utracone owoce, odzyskanie szansy za wynik.
+
+## Bouncy Ball
+1. 50 poziomów na świat, rosnąca złożoność.
+2. Krótkie zagadki oraz rozbudowane trasy.
+3. Odbicia zależne od powierzchni i mechanik.
+4. Medale czasowe, rekordy i duch najlepszej próby.
+5. Edytor: konfiguracja, testowanie, cofanie, eksport i import.
+
+## Solar Sandbox
+1. Układy planetarne, wielogwiazdowe i większe struktury ograniczone wydajnością.
+2. Jednostki rzeczywiste z przeliczaniem.
+3. Adaptacyjny krok integracji i wybór precyzji.
+4. Edycja podczas pauzy i symulacji, cofanie zmian.
+5. Interaktywne wykresy, trajektorie i porównania.
+6. Lekcje, eksperymenty i zadania z wyjaśnieniem wyników.
