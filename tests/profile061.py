@@ -105,6 +105,7 @@ with sync_playwright() as p:
         pg.keyboard.press('ArrowRight')
         assert pg.locator('[data-p61panel=notices]').is_visible()
     check(8,'remembered-tab-keyboard',restore)
+    def inner_height(page): return page.evaluate('innerHeight')
     def mobile():
         for label,viewport in [('portrait',{'width':390,'height':844}),('landscape',{'width':802,'height':360})]:
             phone=browser.new_page(viewport=viewport,has_touch=True)
@@ -113,6 +114,10 @@ with sync_playwright() as p:
             for t in ['overview','progress','missions','history','notices','advanced']:
                 tab(t,phone)
                 assert phone.locator('#profile061').evaluate('(e)=>e.getBoundingClientRect().right<=innerWidth+2 && e.scrollWidth<=e.clientWidth+2'),(label,t)
+                phone.wait_for_timeout(350)
+                if label=='landscape':
+                    top=phone.locator('[data-p61panel="'+t+'"]').evaluate('(e)=>e.getBoundingClientRect().top')
+                    assert top<=inner_height(phone)-75,(label,t,top)
                 phone.screenshot(path=str(out/('09-'+label+'-'+t+'.png')))
             phone.close()
     check(9,'mobile-orientations',mobile)

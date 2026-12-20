@@ -44,7 +44,7 @@ jobs:
               pg.locator('#orbit61 .o61-stage').wait_for(state='visible')
               # Disposable demonstration profile: actual saved game data, not a separate simulation.
               pg.evaluate("""()=>{const k='bvb.qa.remaster.v35.nexus-test',s=JSON.parse(localStorage.getItem(k));
-                 s.extras.evolved=['fire'];s.extras.dupes.fire=7;s.extras.upgrades.fire=3;s.extras.skins=['Lazur'];
+                 s.name='NEXUS QA';s.level=12;s.xp=333;s.progress.matches=20;s.progress.wins=12;s.progress.losses=8;s.progress.roundWins=31;s.progress.bestStreak=4;s.progress.earned=['first'];s.progress.history=[{label:'Mecz testowy — dane demonstracyjne',coins:150,gems:4,xp:30}];s.upgrade.notices=['Profil testowy: przykładowe powiadomienie'];s.extras.evolved=['fire'];s.extras.dupes.fire=7;s.extras.upgrades.fire=3;s.extras.skins=['Lazur'];
                  s.extras.testV8Skins=['fire~0'];s.extras.equipped={fire:'Lazur'};
                  s.upgrade.ballStats.fire={rounds:24,wins:15,losses:9,draws:0,damage:1500,seconds:720,skills:11};
                  localStorage.setItem(k,JSON.stringify(s));localStorage.removeItem(k+'.p06.archive');
@@ -101,7 +101,7 @@ jobs:
                   ('training','Trening — konfiguracja pojedynków'),
                   ('event','Christmas Event — osobna lodowa planeta')]
               try:
-                  caption('P06.1 — Profil gracza | Rzeczywista gra')
+                  caption('P06.1 — Profil testowy w rzeczywistej grze')
                   pg.wait_for_timeout(3000)
                   enter('profile')
                   caption('Centrum dowodzenia — poziom, XP, waluty i rzeczywiste statystyki')
