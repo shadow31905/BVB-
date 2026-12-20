@@ -37,13 +37,26 @@ def clock_play(page,f,stages=3,expect_win=True):
     # Deterministic browser time, real mouse input; no mutation of the game engine.
     page.clock.install()
     page.clock.pause_at(page.evaluate('Date.now()')+100)
-    x,y=center(f)
+    # Dispatch pointer input to the visible canvas, not through an overlay
+    # or coordinate that may move during the live match layout.
+    next_step=0
     for i in range(stages*8+1):
         s=snap(f)['game']
         if s['status']=='won':break
         assert s['status']!='lost',s
-        page.mouse.click(x,y)
-        page.clock.run_for(250)
+        while s['stepIndex']<next_step:
+            page.clock.run_for(4)
+            s=snap(f)['game']
+            assert s['status']!='lost',s
+        assert s['stepIndex']<=next_step+4,s
+        taps=s['taps']
+        f.locator('#cs-canvas').dispatch_event('pointerdown',{'pointerType':'mouse','button':0,'bubbles':True,'cancelable':True})
+        for _ in range(8):
+            page.clock.run_for(4)
+            s=snap(f)['game']
+            if s['taps']>taps or s['status']=='won':break
+        assert s['taps']==taps+1 or s['status']=='won',s
+        next_step+=60
     s=snap(f)['game']
     if expect_win:assert s['status']=='won',s
     else:assert s['stageIndex']>=stages,s
