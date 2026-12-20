@@ -9,8 +9,8 @@ function surfaceLoad(){surfaceClose(false);try{surface=new U.Surface(JSON.parse(
 function surfaceSave(){surface.prune(field.objects.map(b=>b.id));localStorage.setItem(UK,JSON.stringify(surface.snapshot()))}
 function surfaceSelected(){return field.get(surfaceId)}
 function surfaceHUD(){let a=field.get(fieldSelected),b=surfaceSelected();$('rf-surface').disabled=!allowed()||(!b&&(!a||!U.eligible(a.type)));$('rf-surface').setAttribute('aria-pressed',String(!!b));if(b){$('rf-surface-name').textContent=name(b.type);let tip=toolMode&&U.TYPES.includes(toolMode)?P.TOOLS.find(t=>t.id===toolMode).label+' · dotknij powierzchni':'Przeciągnij, aby obracać glob';$('rf-surface-info').textContent=tip+' · strefy: '+surface.get(b.id).length;globe.style.cursor=toolMode&&U.TYPES.includes(toolMode)?'crosshair':'grab'}}
-function surfaceOpen(){let b=field.get(fieldSelected);if(!allowed()||!b||!U.eligible(b.type))return false;surfaceId=b.id;surfaceYaw=0;surfacePitch=.12;surfaceDirty=true;surfaceFlash=null;fieldTool=null;toolMode=null;fieldPan=false;fieldPointer=null;$('rx-field').classList.add('rf-surface-mode');globe.hidden=false;$('rf-surface-bar').hidden=false;toolHUD();surfaceHUD();surfaceResize();return true}
-function surfaceClose(redraw=true){surfaceId=null;surfacePointer=null;surfaceFlash=null;surfaceDirty=true;$('rx-field').classList.remove('rf-surface-mode');globe.hidden=true;$('rf-surface-bar').hidden=true;if(redraw){fieldResize();fieldInspector();surfaceHUD()}}
+function surfaceOpen(){let b=field.get(fieldSelected);if(!allowed()||!b||!U.eligible(b.type))return false;surfaceId=b.id;surfaceDrawAt=0;surfaceYaw=0;surfacePitch=.12;surfaceDirty=true;surfaceFlash=null;fieldTool=null;toolMode=null;fieldPan=false;fieldPointer=null;$('rx-field').classList.add('rf-surface-mode');globe.hidden=false;$('rf-surface-bar').hidden=false;toolHUD();surfaceHUD();surfaceResize();return true}
+function surfaceClose(redraw=true){surfaceId=null;surfacePointer=null;surfaceFlash=null;surfaceDirty=true;$('rx-field').classList.remove('rf-surface-mode');globe.hidden=true;$('rf-surface-bar').hidden=true;if(redraw){fieldResize();fieldInspector();toolHUD()}}
 $('rf-surface').onclick=()=>{if(surfaceId!==null)surfaceClose();else surfaceOpen()};
 $('rf-surface-back').onclick=()=>surfaceClose();
 function surfaceResize(){if(surfaceId===null)return;let r=globe.getBoundingClientRect();if(r.width<2||r.height<2)return;let d=Math.min(devicePixelRatio||1,2),w=Math.round(r.width*d),h=Math.round(r.height*d);if(globe.width!==w||globe.height!==h){globe.width=w;globe.height=h}surfaceW=w;surfaceH=h;surfaceCX=w*.50;surfaceCY=h*.53;surfaceR=Math.min(w*.38,h*.44);surfaceDirty=true}
@@ -29,9 +29,9 @@ function surfaceImage(b){let key=b.type+':'+JSON.stringify(surface.get(b.id))+':
  }
  sbx.putImageData(surfacePixels,0,0);surfaceRasterKey=key
 }
-function surfaceFrame(t,dt,ok){let b=surfaceSelected();if(!b||!U.eligible(b.type)){surfaceClose();return false}if(surfaceW<2||surfaceH<2)surfaceResize();if(ok&&surfaceFlash){surfaceFlash.t-=dt;if(surfaceFlash.t<=0){surfaceFlash=null;surfaceDirty=true}}
+function surfaceFrame(t,dt,ok){let b=surfaceSelected();if(!b||!U.eligible(b.type)){surfaceClose();return false}if(surfaceW<2||surfaceH<2)surfaceResize();if(!ok)surfacePointer=null;if(ok&&surfaceFlash){surfaceFlash.t-=dt;if(surfaceFlash.t<=0){surfaceFlash=null;surfaceDirty=true}}
  if(!surfaceDirty&&!surfaceFlash&&surfaceRasterKey.startsWith(b.type+':')&&t-surfaceDrawAt<260)return true;
- if(t-surfaceDrawAt<32)return true;surfaceDrawAt=t;surfaceDirty=false;surfaceImage(b);surfaceHUD();let w=surfaceW,h=surfaceH,x=surfaceCX,y=surfaceCY,r=surfaceR,e=R.BY_ID[b.type];
+ if(t-surfaceDrawAt<32&&!surfaceDirty)return true;surfaceDrawAt=t;surfaceDirty=false;surfaceImage(b);surfaceHUD();let w=surfaceW,h=surfaceH,x=surfaceCX,y=surfaceCY,r=surfaceR,e=R.BY_ID[b.type];
  gx.fillStyle='#060a10';gx.fillRect(0,0,w,h);let bg=gx.createRadialGradient(x,y,r*.2,x,y,Math.max(w,h)*.8);bg.addColorStop(0,'#1b2b3c');bg.addColorStop(.52,'#0e1621');bg.addColorStop(1,'#05080d');gx.fillStyle=bg;gx.fillRect(0,0,w,h);
  for(let i=0;i<190;i++){gx.fillStyle=i%11?'#b8cfe05c':'#f0f8ffb0';let k=i%11===0?2:1;gx.fillRect(i*173.713%w,i*213.177%h,k,k)}
  let atmosphere=gx.createRadialGradient(x,y,r*.90,x,y,r*1.14);atmosphere.addColorStop(0,e.color+'00');atmosphere.addColorStop(.52,e.color+'75');atmosphere.addColorStop(1,e.color+'00');gx.fillStyle=atmosphere;gx.beginPath();gx.arc(x,y,r*1.15,0,Math.PI*2);gx.fill();
