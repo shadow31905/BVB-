@@ -14,7 +14,7 @@ def enter(p):
     f=p.frame_locator('.ngarcframe')
     f.locator('[data-game=solar]').click(timeout=15000)
     f.locator('[data-ssnew=reactions]').click()
-    f.locator('#rx-panel').wait_for()
+    f.locator('#rx-panel').wait_for();f.locator('[data-rxtab=lab]').click()
     return f
 def snap(f):return f.locator('#rx-panel').evaluate('()=>arcade.snapshot().solar')
 def state(f):return snap(f)['reactions']
@@ -75,7 +75,7 @@ with sync_playwright() as pw:
     saved=state(f)['history'];f.locator('[data-rxhistory]').first.click();assert f.locator('#rx-work').is_visible()
     f.locator('#ss-back').click();assert not f.locator('#rx-panel').is_visible()
     f.locator('[data-ssnew=solar]').click();assert len(snap(f)['system']['bodies'])==12
-    f.locator('#ss-back').click();f.locator('[data-ssnew=reactions]').click();assert state(f)['history']==saved
+    f.locator('#ss-back').click();f.locator('[data-ssnew=reactions]').click();f.locator('[data-rxtab=lab]').click();assert state(f)['history']==saved
     home(p);f=enter(p);assert state(f)['history']==saved
     print('PASS: actual pointer drag, ordered reverse reactions, chain, no reaction, animation, audio oscillators, catalog, graph, history, reload and independent orbital mode',flush=True)
     c.close()
@@ -83,7 +83,7 @@ with sync_playwright() as pw:
     # every visual family through the ordinary chamber controls and animation.
     c=browser.new_context(viewport={'width':1280,'height':720});p=c.new_page();p.on('pageerror',lambda e: errors.append(str(e)));home(p);f=enter(p)
     f.locator('#rx-panel').evaluate("""()=>{let R=NexusReactions,l=new R.Lab();while(l.count<R.ELEMENTS.length){let before=l.count;for(let r of R.RECIPES)if(l.has(r.a)&&l.has(r.b)&&!l.has(r.out))l.combine(r.a,r.b);if(before===l.count)throw Error('catalog unreachable')}localStorage.setItem('bvbArcade:nexus:solar:reactions:v1',JSON.stringify(l.snapshot()))}""")
-    f.locator('#ss-back').click();f.locator('[data-ssnew=reactions]').click()
+    f.locator('#ss-back').click();f.locator('[data-ssnew=reactions]').click();f.locator('[data-rxtab=lab]').click()
     family=f.locator('#rx-panel').evaluate("""()=>{let seen=new Set(),out=[];for(let r of NexusReactions.RECIPES)if(!seen.has(r.style)){seen.add(r.style);out.push(r)}return out}""")
     assert len(family)>=10
     for r in family:
@@ -98,8 +98,8 @@ with sync_playwright() as pw:
     c=browser.new_context(viewport={'width':1280,'height':720});p=c.new_page();p.on('pageerror',lambda e: errors.append(str(e)));home(p)
     p.locator('#orbit61 [data-planet=arena]').click();p.locator('[data-context06=progress]').click();p.locator('[data-rule06=classic]').click()
     p.locator('#matchStart').click();p.locator('[data-draft]').first.click();p.wait_for_function("document.body.dataset.phase==='aim'",timeout=25000)
-    p.locator('#ngArc').click();f=p.frame_locator('.arc-frame');f.locator('[data-game=solar]').click();f.locator('[data-ssnew=reactions]').click()
-    slots(f,'stone','dust');f.locator('#ngArc').click();assert not snap(f)['active'];p.locator('#ngArc').click();assert snap(f)['active']
+    p.locator('#ngArc').click();f=p.frame_locator('.arc-frame');f.locator('[data-game=solar]').click();f.locator('[data-ssnew=reactions]').click();f.locator('[data-rxtab=lab]').click()
+    slots(f,'stone','dust');p.locator('#ngArc').click();assert not snap(f)['active'];p.locator('#ngArc').click();assert snap(f)['active']
     p.locator('#fightStart').click();p.wait_for_function("window.Nexus60?.session?.world?.status==='fight'",timeout=25000);p.locator('#fightPause').click()
     assert p.evaluate('NexusCookieRoundPaused()');f.locator('#rx-combine').wait_for();p.wait_for_timeout(200)
     assert f.locator('#rx-combine').is_disabled();assert state(f)['attempts']==0
