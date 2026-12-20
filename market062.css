@@ -9,3 +9,12 @@ body:not(.match-active) #page.premium55[data-p55module=shop]>.room-hero.p55hero{
 @media(max-width:580px){.m62-title{padding:8px}.m62-wallet{grid-template-columns:repeat(2,minmax(0,1fr))}.m62-wallet b{font-size:17px}.m62-tabs{display:flex;overflow-x:auto;gap:4px}.m62-tabs button{flex:none;padding:7px 10px;font-size:12px;min-height:36px}.m62-grid{grid-template-columns:1fr}.m62-card{padding:10px}.m62-card h3{font-size:19px}.m62-modal{padding:10px}.m62-reward{grid-template-columns:1fr}.m62-reward-art{min-height:80px}.m62-reward-art img{max-height:125px}.m62-pool{grid-template-columns:repeat(auto-fill,minmax(86px,1fr))}.m62-pool article img{height:70px}.m62-search{flex-wrap:wrap}.m62-search input,.m62-search select{width:100%}.m62-toolbar{justify-content:stretch}.m62-toolbar button{flex:1}}
 @media(max-height:500px) and (orientation:landscape){.m62-title{flex-direction:row;padding:6px}.m62-wallet{width:auto}.m62-wallet>div{padding:4px}.m62-wallet b{font-size:16px}.m62-tabs{padding:5px 0}.m62-tabs button{min-height:30px;font-size:12px}.m62-card{padding:7px}.m62-art{max-height:130px}.m62-modal{max-height:96dvh}.m62-reward-art img{max-height:120px}.m62-opening .m62-art{max-height:140px}.m62-opened{max-height:100px}}
 @media(prefers-reduced-motion:reduce){.m62 *,.m62-modal *{transition:none!important}}
+
+/* Market hero: all title baselines must fit inside the fixed-height banner. */
+body:not(.match-active) #page.premium55[data-p55module=shop]>.room-hero.p55hero{padding:10px 18px!important;align-items:center!important}
+body:not(.match-active) #page.premium55[data-p55module=shop]>.room-hero.p55hero .p55title{display:flex;flex-direction:column;justify-content:center;gap:3px;min-height:0}
+body:not(.match-active) #page.premium55[data-p55module=shop]>.room-hero.p55hero .p55title h1{font-size:clamp(20px,2.4vw,27px)!important;line-height:1.04!important;margin:0!important}
+body:not(.match-active) #page.premium55[data-p55module=shop]>.room-hero.p55hero .p55title p{font-size:11px!important;line-height:1.2!important;margin:0!important}
+body:not(.match-active) #page.premium55[data-p55module=shop]>.room-hero.p55hero .p55title small{font-size:9px!important;line-height:1!important;margin:0!important}
+.v53dlg .designOrb img{width:100%;height:100%;object-fit:contain;display:block}
+@media(max-width:600px){body:not(.match-active) #page.premium55[data-p55module=shop]>.room-hero.p55hero{height:94px!important;min-height:94px!important}.m62-wallet{gap:6px}.m62-wallet b{font-size:17px}}
