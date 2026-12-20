@@ -38,10 +38,10 @@ function candidate(n,pack,r){
  if(pack==='obstacles'){for(let i=0;i<(n>=7?2:1);i++){let c=pick(c=>Math.floor(c/n)!==exit);if(c===undefined)return null;p.obstacles.push(c);occupied.add(c)}}
  if(pack==='locked'){let c=pick(c=>Math.floor(c/n)===exit);if(c===undefined)return null;p.locked.push(c);occupied.add(c)}
  if(pack==='gates'){let c=pick(c=>Math.floor(c/n)===exit&&c%n<n-2);if(c===undefined)return null;p.gates.push(c);occupied.add(c);let sw=pick(c=>Math.floor(c/n)!==exit);if(sw===undefined)return null;p.switches.push(sw)}
- const targetCount=Math.min(15,Math.round(n*n*(.31+r()*.07)));
+ const targetCount=Math.min(n+4,Math.round(n*n*(.27+r()*.08)));
  for(let k=0;k<200&&p.blocks.length<targetCount;k++){
    let axis=r()<.5?'h':'v',len=r()<.25&&n>=6?3:2;if(n>=7&&r()<.08)len=4;if(pack==='gates'&&r()<.10)len=1;
-   let line=Math.floor(r()*n),pos=Math.floor(r()*(n-len+1));if(axis==='h'&&line===exit)continue;if(k<3&&pack!=='gates'){axis='v';len=2+(n>=6&&r()<.4?1:0);line=2+Math.floor(r()*(n-2));pos=Math.max(0,Math.min(n-len,exit-Math.floor(r()*len)))}
+   let line=Math.floor(r()*n),pos=Math.floor(r()*(n-len+1));if(axis==='h'&&line===exit)continue;if(k<2&&pack!=='gates'){axis='v';len=2+(n>=6&&r()<.4?1:0);line=2+Math.floor(r()*(n-2));pos=Math.max(0,Math.min(n-len,exit-Math.floor(r()*len)))}
    let cells=Array.from({length:len},(_,i)=>axis==='h'?line*n+pos+i:(pos+i)*n+line);
    if(cells.some(c=>occupied.has(c)))continue;cells.forEach(c=>occupied.add(c));p.blocks.push({axis,line,len});p.start.push(pos)
  }
