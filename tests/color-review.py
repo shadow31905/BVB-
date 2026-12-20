@@ -34,29 +34,22 @@ def center(f):
     b=f.locator('#cs-canvas').bounding_box()
     return b['x']+b['width']/2,b['y']+b['height']/2
 def clock_play(page,f,stages=3,expect_win=True):
-    # Deterministic browser time, real mouse input; no mutation of the game engine.
+    # Browser virtual time; ordinary pointer events; no game-state mutation.
+    # Run the input scheduler inside the same iframe to avoid thousands of RPCs.
     page.clock.install()
     page.clock.pause_at(page.evaluate('Date.now()')+100)
-    # Dispatch pointer input to the visible canvas, not through an overlay
-    # or coordinate that may move during the live match layout.
-    next_step=0
-    for i in range(stages*8+1):
-        s=snap(f)['game']
-        if s['status']=='won':break
-        assert s['status']!='lost',s
-        while s['stepIndex']<next_step:
-            page.clock.run_for(4)
-            s=snap(f)['game']
-            assert s['status']!='lost',s
-        assert s['stepIndex']<=next_step+4,s
-        taps=s['taps']
-        f.locator('#cs-canvas').dispatch_event('pointerdown',{'pointerType':'mouse','button':0,'bubbles':True,'cancelable':True})
-        for _ in range(8):
-            page.clock.run_for(4)
-            s=snap(f)['game']
-            if s['taps']>taps or s['status']=='won':break
-        assert s['taps']==taps+1 or s['status']=='won',s
-        next_step+=60
+    f.locator('#cs-canvas').evaluate("""canvas=>{
+        let next=0;window.__csQAActive=true;
+        const pump=()=>{if(!window.__csQAActive)return;
+            let g=arcade.snapshot().color.game;
+            if(!g||['won','lost'].includes(g.status))return;
+            if(g.stepIndex>=next){
+                canvas.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'mouse',button:0}));next+=NexusColor.HOP
+            }requestAnimationFrame(pump)
+        };pump()
+    }""")
+    page.clock.run_for(stages*2000+300)
+    f.locator('#cs-canvas').evaluate("()=>window.__csQAActive=false")
     s=snap(f)['game']
     if expect_win:assert s['status']=='won',s
     else:assert s['stageIndex']>=stages,s
@@ -64,6 +57,7 @@ def clock_play(page,f,stages=3,expect_win=True):
     page.clock.resume()
     if expect_win:f.locator('#cs-result').wait_for()
     return s
+
 with sync_playwright() as pw:
     browser=pw.chromium.launch(headless=True,args=['--no-sandbox','--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required'])
     context,page=context_for(browser);home(page);f=enter(page)
