@@ -1,5 +1,11 @@
 name: Bouncy Ball — native gameplay film
 on:
+  push:
+    branches: [bouncy-p0643]
+    paths:
+      - '.github/workflows/bouncy-film.yml'
+      - 'tests/bouncy-film.py'
+      - 'tests/bouncy-capture-quality.py'
   workflow_dispatch:
 permissions:
   contents: read
