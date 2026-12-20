@@ -74,8 +74,11 @@ with sync_playwright() as pw:
         f.locator('#ub-back').click()
         caption('Profil demonstracyjny • prezentacja późniejszych pakietów')
         fixture={'records':{p['id']:{'stars':3,'time':45,'moves':p['optimal'],'plays':1} for p in all_levels[:499]}}
-        page.evaluate("(x)=>localStorage.setItem(x[0],x[1])",[key,json.dumps(fixture)])
+        # Apply the demo fixture at the next document initialization, AFTER old-frame
+        # pagehide handlers have persisted the original fresh-profile game.
+        ctx.add_init_script("if(window===top&&!sessionStorage.getItem('ubFilmDemoApplied')){localStorage.setItem("+json.dumps(key)+","+json.dumps(json.dumps(fixture))+");sessionStorage.setItem('ubFilmDemoApplied','1')}")
         home();f=enter()
+        assert snap(f)['frontier']==499, snap(f)['frontier']
         for pack,label in [('obstacles','Nieruchome stalowe przeszkody'),('locked','Pola zastrzeżone dla złotego rdzenia'),('gates','Bramy i aktywowane przełączniki')]:
             caption(label)
             p=pick(f,pack);solve(f,p);f.locator('#ub-result-menu').click();wait(400)
