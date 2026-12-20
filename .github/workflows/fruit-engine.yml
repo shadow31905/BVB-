@@ -1,0 +1,27 @@
+name: Fruit Ninja — engine acceptance
+on:
+  push:
+    branches: [fruit-p0642]
+    paths:
+      - 'fruit-*.js'
+      - 'tests/fruit-game.js'
+      - '.github/workflows/fruit-engine.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -o pipefail
+          node --check fruit-core.js
+          node tests/fruit-game.js | tee fruit-engine-results.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: NEXUS-fruit-engine-report
+          path: fruit-engine-results.txt
+          retention-days: 7
