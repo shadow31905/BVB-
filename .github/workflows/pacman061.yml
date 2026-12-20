@@ -1,0 +1,59 @@
+name: NEXUS — Pac-Man integrated quality gate
+on:
+  push:
+    branches: [development]
+    paths: ['pacman061-art.js','pacman061-integrated.py','tests/pacman061.py','tests/pacman061-film.py','.github/workflows/pacman061.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  maze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          node --check pacman061-art.js
+          python3 build_current.py
+          python3 snake061-integrated.py
+          python3 pacman061-integrated.py
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - name: Validate native labyrinth, mechanics and mobile layout
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/maze-http.log 2>&1 &
+          python3 tests/pacman061.py http://127.0.0.1:8765/BVB_NEXUS_V61_WEB_P06_3_MAZE_CANDIDATE.html
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: NEXUS-PacMan-review
+          path: pacman061-review/
+          retention-days: 7
+  film:
+    needs: maze
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 build_current.py
+          python3 snake061-integrated.py
+          python3 pacman061-integrated.py
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb ffmpeg openbox xdotool fonts-dejavu-core
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - name: Record actual full-screen gameplay
+        run: |
+          Xvfb :99 -screen 0 1280x720x24 &
+          export DISPLAY=:99
+          sleep 1
+          openbox >/tmp/openbox.log 2>&1 &
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/maze-http.log 2>&1 &
+          python3 tests/pacman061-film.py http://127.0.0.1:8765/BVB_NEXUS_V61_WEB_P06_3_MAZE_CANDIDATE.html
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: NEXUS-PacMan-film
+          path: NEXUS_PacMan.mp4
+          retention-days: 7
