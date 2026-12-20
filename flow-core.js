@@ -108,7 +108,27 @@ function compose(n,pack,seed,attempts=90){
  }
  return null;
 }
-function generate(n,pack,seed,attempts=100){if(n>=9){return compose(n,pack,seed,Math.min(attempts,60))||baseGenerate(n,pack,seed^0x8674,attempts)}return baseGenerate(n,pack,seed,attempts)}
+
+function refine(p,seed){
+ const r=rng(seed^0x9E3779B9),g=graph(p);let paths=p.solution.map(x=>x.slice()),checks=0;
+ // Join adjacent endpoints of separate routes only when the merged puzzle is still provably unique.
+ const target=Math.max(3,Math.round(p.n*1.35));
+ for(let pass=0;pass<4&&paths.length>target;pass++){
+  let options=[],ends=new Map();
+  paths.forEach((v,i)=>{ends.set(v[0],[i,0]);ends.set(v.at(-1),[i,1])});
+  for(const e of g.edges){if(e.portal)continue;const a=ends.get(e.a),b=ends.get(e.b);if(a&&b&&a[0]!==b[0]&&paths[a[0]].length+paths[b[0]].length<=p.n*2.7)options.push([a,b])}
+  shuffle(options,r);let merged=false;
+  for(const [a,b] of options){if(checks++>=90)break;const x=paths[a[0]],y=paths[b[0]],u=a[1]?x.slice():x.slice().reverse(),v=b[1]?y.slice().reverse():y.slice(),next=paths.filter((_,i)=>i!==a[0]&&i!==b[0]);next.push(u.concat(v));const spec={...p,pairs:next.map(q=>[q[0],q.at(-1)])};if(!validate(spec,next))continue;
+   const res=solve(spec,2,900,next);if(res.count===1&&!res.limited){paths=next;merged=true;break}}
+  if(!merged)break;
+  // Continue until the target is reached or no merge can be certified.
+  pass=-1;
+ }
+ const spec={...p,pairs:paths.map(q=>[q[0],q.at(-1)])},res=solve(spec,2,8000,paths);if(res.count!==1||res.limited)return p;
+ const longest=Math.max(...paths.map(q=>q.length)),turns=paths.reduce((sum,q)=>sum+q.slice(1,-1).filter((v,j)=>{let a=g.nodes[q[j]],b=g.nodes[v],c=g.nodes[q[j+2]];return (a.x===b.x)!==(b.x===c.x)}).length,0);
+ return {...spec,solution:paths,metrics:{...p.metrics,visits:res.visits,turns,longest,pairs:paths.length,mergeChecks:checks}};
+}
+function generate(n,pack,seed,attempts=100){const p=n>=9?(compose(n,pack,seed,Math.min(attempts,60))||baseGenerate(n,pack,seed^0x8674,attempts)):baseGenerate(n,pack,seed,attempts);return p?refine(p,seed):null}
 function puzzleKey(p){return JSON.stringify([p.n,p.pack,[...p.blocked].sort((a,b)=>a-b),[...p.bridges].sort((a,b)=>a-b),p.portals.map(x=>x.slice().sort((a,b)=>a-b)).sort(),p.pairs.map(x=>x.slice().sort((a,b)=>a-b)).sort()])}
 const api={PACKS,COLORS,color,rng,shuffle,graph,edgeKey,validate,solve,generate,puzzleKey};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.NexusFlowCore=api;
