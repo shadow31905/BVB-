@@ -1,6 +1,6 @@
 {
-  "version": "P06.3.6",
-  "label": "NEXUS V61 P06.3.6 — Minesweeper",
+  "version": "P06.4.1",
+  "label": "NEXUS V61 P06.4.1 — Color Switch",
   "entry": "BVB_NEXUS_V61_WEB_P06_1_PROFILE.html",
   "steps": [
     "build.py",
