@@ -1,0 +1,33 @@
+name: NEXUS — Market stage 2 integrated candidate
+on:
+  push:
+    branches: [development]
+    paths: ['market062-core.js','market062-art.js','market062-ui.js','market062.css','market-stage2.py','tests/market062-stage2.py','.github/workflows/market062-stage2.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          node --check market062-core.js
+          node --check market062-art.js
+          node --check market062-ui.js
+          node tests/market062-core.js
+          python3 build_current.py
+          python3 market-stage2.py
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - name: Test chest purchase, opening and actual game inventory
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/market062-http.log 2>&1 &
+          python3 tests/market062-stage2.py "http://127.0.0.1:8765/BVB_NEXUS_V61_WEB_P06_2_MARKET_CANDIDATE.html"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: NEXUS-P06.2-stage2-review
+          path: market062-stage2-review/
+          retention-days: 7
