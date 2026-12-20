@@ -1,0 +1,39 @@
+name: Solar Sandbox — browser acceptance
+on:
+  push:
+    branches: [solar-p0644]
+    paths:
+      - '.github/workflows/solar-review.yml'
+      - 'solar-*.js'
+      - 'solar-*.html'
+      - 'tests/solar-review.py'
+      - 'arcade-stage1.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: solar-browser-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          node --check solar-core.js
+          node tests/solar-game.js
+          python3 build_current.py
+      - run: |
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - name: Real desktop, mobile and match
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/solar-http.log 2>&1 &
+          python3 tests/solar-review.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: NEXUS-solar-browser-review
+          path: solar-review/
+          retention-days: 7
