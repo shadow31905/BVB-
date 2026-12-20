@@ -7,7 +7,7 @@ const rng=seed=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4
 const shuffle=(a,r)=>{for(let i=a.length-1;i>0;i--){let j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const edgeKey=(a,b)=>a<b?a+':'+b:b+':'+a;
 function graph(spec){
- const n=spec.n;if(!Number.isInteger(n)||n<5||n>12)throw Error('board size');
+ const n=spec.n;if(!Number.isInteger(n)||n<4||n>12)throw Error('board size');
  const blocked=new Set(spec.blocked||[]),bridges=new Set(spec.bridges||[]),ports=spec.portals||[];
  const nodes=[],cells=Array.from({length:n*n},()=>[]),edges=[],adj=[],forced=[],portalMate=new Map(),lookup=new Map();
  function add(c,ch){let id=nodes.length;nodes.push({cell:c,ch,x:c%n,y:Math.floor(c/n)});cells[c].push(id);adj.push([]);return id}
@@ -74,20 +74,41 @@ function candidate(n,pack,r){
  if(seen.size!==N||paths.length<3||paths.length>Math.ceil(N/2))return null;
  shuffle(paths,r);spec.pairs=paths.map(p=>[p[0],p.at(-1)]);if(!validate(spec,paths))return null;return {spec,paths,g};
 }
-function generate(n,pack,seed,attempts=150){
+function baseGenerate(n,pack,seed,attempts=150){
  const r=rng(seed);
  for(let a=0;a<attempts;a++){
   let c=candidate(n,pack,r);if(!c)continue;let {spec,paths,g}=c;
   for(let split=0;split<Math.ceil(n*n/2);split++){
    spec.pairs=paths.map(p=>[p[0],p.at(-1)]);
    const res=solve(spec,2,2500,paths);
-   if(res.count===1&&!res.limited){const longest=Math.max(...paths.map(p=>p.length)),turns=paths.reduce((sum,p)=>sum+p.slice(1,-1).filter((v,j)=>{let a=g.nodes[p[j]],b=g.nodes[v],c=g.nodes[p[j+2]];return (a.x===b.x)!==(b.x===c.x)}).length,0);if(longest>=4&&turns>=Math.max(2,Math.floor(n/2)))return {...spec,solution:paths,metrics:{visits:res.visits,turns,longest,pairs:paths.length,attempts:a+1}};break}
+   if(res.count===1&&!res.limited){const longest=Math.max(...paths.map(p=>p.length)),turns=paths.reduce((sum,p)=>sum+p.slice(1,-1).filter((v,j)=>{let a=g.nodes[p[j]],b=g.nodes[v],c=g.nodes[p[j+2]];return (a.x===b.x)!==(b.x===c.x)}).length,0);if(longest>=Math.max(4,Math.floor(n*.72))&&turns>=Math.max(2,Math.floor(n/2))&&paths.length<=Math.ceil(g.nodes.length*.31))return {...spec,solution:paths,metrics:{visits:res.visits,turns,longest,pairs:paths.length,attempts:a+1}};break}
    const alt=new Set();if(res.second)for(const p of res.second)for(let k=1;k<p.length;k++)alt.add(edgeKey(p[k-1],p[k]));const options=[];for(let i=0;i<paths.length;i++){let p=paths[i];for(let j=2;j<=p.length-2;j++){let x=p[j-1],y=p[j];if(g.nodes[x].ch==='n'&&g.nodes[y].ch==='n'&&!g.portalMate.has(x)&&!g.portalMate.has(y)&&!g.forced.includes(g.lookup.get(edgeKey(x,y))))options.push([i,j,p.length+(alt.size&&!alt.has(edgeKey(x,y))?1000:0)])}}
    if(!options.length)break;options.sort((a,b)=>b[2]-a[2]);let [i,j]=options[Math.floor(r()*Math.min(3,options.length))];let p=paths[i];paths.splice(i,1,p.slice(0,j),p.slice(j));
   }
  }
  return null;
 }
+
+function compose(n,pack,seed,attempts=90){
+ const r=rng(seed),k=Math.floor(n/2),offsets=[[0,0],[k,0],[0,k],[k,k]];
+ for(let a=0;a<attempts;a++){
+  let parts=[],bad=false,featureSlot=Math.floor(r()*4);
+  for(let i=0;i<4;i++){const kind=pack==='classic'?'classic':i===featureSlot||((i===((featureSlot+2)%4))&&n>=10)?pack:'classic';const p=baseGenerate(k,kind,Math.floor(r()*4294967296),30);if(!p){bad=true;break}parts.push(p)}
+  if(bad)continue;
+  const spec={n,pack,blocked:[],bridges:[],portals:[],pairs:[]};let mapped=[];
+  for(let i=0;i<4;i++){const p=parts[i],g=graph(p),[ox,oy]=offsets[i],map=c=>(oy+Math.floor(c/k))*n+ox+c%k;spec.blocked.push(...p.blocked.map(map));spec.bridges.push(...p.bridges.map(map));spec.portals.push(...p.portals.map(([a,b])=>[map(a),map(b)]));for(const path of p.solution)mapped.push(path.map(v=>[map(g.nodes[v].cell),g.nodes[v].ch]))}
+  if(n%2){const edge=[];for(let x=0;x<n;x++)edge.push([((n-1)*n+x),'n']);for(let y=n-2;y>=0;y--)edge.push([y*n+n-1,'n']);let j=0;while(j<edge.length){let rem=edge.length-j, len=rem<=5?rem:3+Math.floor(r()*3);if(rem-len===1)len++;mapped.push(edge.slice(j,j+len));j+=len}}
+  let g;try{g=graph(spec)}catch{continue}
+  let paths=mapped.map(p=>p.map(([c,ch])=>g.cells[c].find(v=>g.nodes[v].ch===ch)));
+  shuffle(paths,r);spec.pairs=paths.map(p=>[p[0],p.at(-1)]);
+  if(!validate(spec,paths))continue;
+  const res=solve(spec,2,4000,paths);if(res.count!==1||res.limited)continue;
+  const longest=Math.max(...paths.map(p=>p.length)),turns=paths.reduce((sum,p)=>sum+p.slice(1,-1).filter((v,j)=>{let a=g.nodes[p[j]],b=g.nodes[v],c=g.nodes[p[j+2]];return (a.x===b.x)!==(b.x===c.x)}).length,0);
+  return {...spec,solution:paths,metrics:{visits:res.visits,turns,longest,pairs:paths.length,attempts:a+1}};
+ }
+ return null;
+}
+function generate(n,pack,seed,attempts=100){if(n>=9){return compose(n,pack,seed,Math.min(attempts,60))||baseGenerate(n,pack,seed^0x8674,attempts)}return baseGenerate(n,pack,seed,attempts)}
 function puzzleKey(p){return JSON.stringify([p.n,p.pack,[...p.blocked].sort((a,b)=>a-b),[...p.bridges].sort((a,b)=>a-b),p.portals.map(x=>x.slice().sort((a,b)=>a-b)).sort(),p.pairs.map(x=>x.slice().sort((a,b)=>a-b)).sort()])}
 const api={PACKS,COLORS,color,rng,shuffle,graph,edgeKey,validate,solve,generate,puzzleKey};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.NexusFlowCore=api;
