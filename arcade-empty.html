@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="pl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Arcade</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#101827;color:#e5e9f2;font:15px system-ui,sans-serif}
+main{min-height:100vh;display:grid;place-items:center;padding:24px}
+section{width:min(100%,440px);padding:24px;border:1px solid #48536b;border-radius:12px;background:#172235;text-align:center}
+p{color:#c6cddd;line-height:1.55}h1{font-size:clamp(20px,5vw,30px);margin:8px 0 16px}.count{font-size:12px;letter-spacing:1px;color:#c5b7df}
+</style></head>
+<body><main><section role="status" id="arcade-empty"><div class="count">ARCADE · 0 MINIGIER</div><h1>Katalog jest pusty</h1><p>Dotychczasowe minigry zostały wycofane. Nowy katalog nie został jeszcze ustalony.</p><p>Punkty Arcade i zapisane rekordy pozostają zachowane.</p></section></main>
+<script>
+'use strict';
+window.arcade=Object.freeze({
+ roster:Object.freeze([]),
+ start(){return false},
+ configure(){return false},
+ setHostActive(){return false},
+ snapshot(){return {roster:[],active:false}}
+});
+</script></body></html>
