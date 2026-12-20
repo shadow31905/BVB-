@@ -2,7 +2,7 @@
 (function(root){
 const R=typeof module==='object'&&module.exports?require('./solar-reactions.js'):root.NexusReactions;
 const W=1600,H=900,DT=1/120,MAX=64,V=520,clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),hyp=Math.hypot;
-const radius=id=>({cloud:29,cluster:33,planet:30,ringplanet:34,star:28,binary:32,rock:23,comet:24,orbit:25,wave:23,crystal:22,drop:20,flare:24,moon:24}[R.BY_ID[id].shape]||24);
+const radius=id=>1.5*({cloud:29,cluster:33,planet:30,ringplanet:34,star:28,binary:32,rock:23,comet:24,orbit:25,wave:23,crystal:22,drop:20,flare:24,moon:24}[R.BY_ID[id].shape]||24);
 const mass=id=>({cloud:.6,cluster:2.4,planet:3.2,ringplanet:3.5,star:3,binary:4,rock:1.6,comet:1.2,orbit:.7,wave:.5,crystal:1.3,drop:1,flare:.7,moon:1.8}[R.BY_ID[id].shape]||1);
 const copy=o=>JSON.parse(JSON.stringify(o));
 const pos=(b,x,y)=>{b.x=clamp(x,b.r,W-b.r);b.y=clamp(y,b.r,H-b.r)};
