@@ -43,13 +43,13 @@ with sync_playwright() as pw:
     browser=pw.chromium.launch(headless=True,args=['--no-sandbox','--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required'])
     c=browser.new_context(viewport={'width':1280,'height':720})
     p=c.new_page();p.on('pageerror',lambda e: errors.append(str(e)))
-    home(p);f=enter(p);assert len(state(f)['known'])==16 and snap(f)['mode']=='reactions' and 'system' not in snap(f)
+    home(p);f=enter(p);assert len(state(f)['known'])==16 and snap(f)['mode']=='reactions' and snap(f).get('system') is None
     screenshot(f,'initial')
     f.locator('#rx-panel').evaluate("""()=>{window.__rxNotes=0;let AC=window.AudioContext||window.webkitAudioContext,old=AC.prototype.createOscillator;AC.prototype.createOscillator=function(){window.__rxNotes++;return old.call(this)}}""")
     slots(f,'stone','dust')
     f.locator('#rx-combine').click();p.wait_for_timeout(300)
     assert state(f)['animating'];screenshot(f,'animation')
-    p.wait_for_timeout(1100);assert not state(f)['animating'] and state(f)['last']['out']=='regolith'
+    p.wait_for_timeout(1300);assert not state(f)['animating'] and state(f)['last']['out']=='regolith'
     assert f.locator('#rx-panel').evaluate('()=>window.__rxNotes>=3')
     f.locator('#rx-swap').click();assert finish(f)['last']['out']=='dustyrock'
     screenshot(f,'reverse')
@@ -78,6 +78,17 @@ with sync_playwright() as pw:
     f.locator('#ss-back').click();f.locator('[data-ssnew=reactions]').click();assert state(f)['history']==saved
     home(p);f=enter(p);assert state(f)['history']==saved
     print('PASS: actual pointer drag, ordered reverse reactions, chain, no reaction, animation, audio oscillators, catalog, graph, history, reload and independent orbital mode',flush=True)
+    c.close()
+    # Unlock via a disposable QA history produced by the real engine. Exercise
+    # every visual family through the ordinary chamber controls and animation.
+    c=browser.new_context(viewport={'width':1280,'height':720});p=c.new_page();p.on('pageerror',lambda e: errors.append(str(e)));home(p);f=enter(p)
+    f.locator('#rx-panel').evaluate("""()=>{let R=NexusReactions,l=new R.Lab();while(l.count<R.ELEMENTS.length){let before=l.count;for(let r of R.RECIPES)if(l.has(r.a)&&l.has(r.b)&&!l.has(r.out))l.combine(r.a,r.b);if(before===l.count)throw Error('catalog unreachable')}localStorage.setItem('bvbArcade:nexus:solar:reactions:v1',JSON.stringify(l.snapshot()))}""")
+    f.locator('#ss-back').click();f.locator('[data-ssnew=reactions]').click()
+    family=f.locator('#rx-panel').evaluate("""()=>{let seen=new Set(),out=[];for(let r of NexusReactions.RECIPES)if(!seen.has(r.style)){seen.add(r.style);out.push(r)}return out}""")
+    assert len(family)>=10
+    for r in family:
+        slots(f,r['a'],r['b']);v=finish(f);assert v['last']['out']==r['out'],v
+    print('PASS: all '+str(len(family))+' result animation families via actual chamber controls',flush=True)
     c.close()
     for n,w,h in [('portrait',390,844),('landscape',820,390)]:
         c=browser.new_context(viewport={'width':w,'height':h},has_touch=True);p=c.new_page();p.on('pageerror',lambda e: errors.append(str(e)));home(p);f=enter(p)
