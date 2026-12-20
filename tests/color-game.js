@@ -13,7 +13,7 @@ for(const level of F.LEVELS){
  ok(progress.save(g));solve(g);
  eq(g.status,'won');eq(g.stageIndex,c.count);eq(g.score,c.count);eq(g.deaths,0);eq(g.changes,c.count);eq(g.taps,c.count*8);
  eq(new F.ColorGame(c,catalog,JSON.parse(JSON.stringify(g.snapshot()))).snapshot(),g.snapshot());
- const reward=progress.complete(g);eq(reward.stars,c.count);eq(progress.complete(g),null);eq(progress.frontier,id);
+ const reward=progress.complete(g);eq(reward.stars,c.count);eq(progress.complete(g),null);eq(progress.frontier,id);eq(progress.campaign[id].medal,3);eq(reward.medal,3);
  stages+=c.count;taps+=g.taps;
 }
 eq(used.size,25);eq(progress.frontier,250);eq(progress.stats.wins,250);eq(progress.stats.stars,stages);ok(progress.achievements.includes('campaign250'));
@@ -22,6 +22,8 @@ const inf=P.makeConfig('endless',null,0x45764783,'2026-12-20','endless-1'),endle
 const timed=new F.ColorGame(P.makeConfig('timed',null,123,'2026-12-20','time-1'),catalog);solve(timed,false,61/F.DT);eq(timed.status,'won');ok(timed.time>=60&&timed.time<60+F.DT*2);
 const daily=new F.ColorGame(P.makeConfig('daily',null,0,'2026-12-20','daily-1'),catalog);solve(daily);eq(daily.status,'won');eq(daily.score,8);eq(F.daily('2026-12-20'),F.daily('2026-12-20'));
 const special=new F.ColorGame(P.makeConfig('special',null,5,'2026-12-20','special-1'),catalog);solve(special);eq(special.status,'won');eq(special.score,8);ok(special.taps<=72);
+for(let seed of [0,1,2]){const g=new F.ColorGame(P.makeConfig('special',null,seed,'2026-12-20','special-'+seed),catalog);solve(g);eq(g.status,'won');eq(g.score,8)}
+const rhythm=new F.ColorGame(P.makeConfig('special',null,0,'2026-12-20','rhythm-1'),catalog);rhythm.step(true);for(let n=0;n<10;n++)rhythm.step(false);rhythm.step(true);eq(rhythm.status,'lost');eq(rhythm.hit.type,'rhythm');
 const budget=new F.ColorGame(special.c,catalog);budget.taps=72;budget.step(true);eq(budget.status,'lost');eq(budget.hit.type,'tap-limit');
 const seg=(ax,ay,bx,by)=>({ax,ay,bx,by,r:5,color:1});
 ok(F.sweep(-100,100,seg(-40,0,40,0),seg(-40,0,40,0)));
