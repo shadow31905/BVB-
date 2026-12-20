@@ -21,6 +21,9 @@ jobs:
           node tests/flow-game.js
           node --check mines-core.js
           node tests/mines-game.js
+          node --check color-core.js
+          node --check color-progress.js
+          node tests/color-game.js
           python3 build_current.py
       - name: Set up browser and capture
         run: |
@@ -129,7 +132,7 @@ jobs:
                           page.wait_for_function("document.querySelector('.ngarcframe')?.contentWindow?.arcade")
                           frame=page.locator('.ngarcframe').element_handle().content_frame()
                           frame.locator('[data-game=stack]').wait_for()
-                          assert frame.evaluate("arcade.roster.map(x=>x.id).join(',')==='stack,cookie,flow,mines' && arcade.start('snake')===false && arcade.start('unblock')===false")
+                          assert frame.evaluate("arcade.roster.map(x=>x.id).join(',')==='stack,cookie,flow,mines,color' && arcade.start('snake')===false && arcade.start('unblock')===false")
                           record_key='bvbArcade:v54:practice:snake:1:classic:4'
                           balance=page.evaluate('state.arcadePoints')
                           frame.evaluate("k=>localStorage.setItem(k,'9876')",record_key)
