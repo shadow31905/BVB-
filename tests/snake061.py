@@ -58,7 +58,7 @@ with sync_playwright() as p:
  test('pause, host deactivation, original record key',pause_record)
  def sprint():
   start('sprint',0);f.evaluate("arcade.game.update=()=>{}") # isolate the native 60s timer from wall collisions
-  f.evaluate('()=>{for(let i=0;i<7300&&!arcade.ended;i++)arcade.step(1/120)}')
+  f.evaluate('()=>{for(let i=0;i<610&&!arcade.ended;i++)nx57Step(.1);arcade.game.draw(ctx)}')
   assert f.evaluate('arcade.ended && arcade.elapsed>=59.99')
  test('native sprint time limit (timer isolated)',sprint)
  def visuals():
@@ -70,6 +70,16 @@ with sync_playwright() as p:
   assert f.evaluate("document.getElementById('game').width")==800
   f.evaluate("arcade.menu()")
  test('six actual render captures and canvas reset for other game',visuals)
+ def viewport_fit():
+  for width,height in [(1440,900),(1280,720),(390,844),(802,360)]:
+   page.set_viewport_size({'width':width,'height':height})
+   start('classic',1,1)
+   frame.locator('#game').wait_for()
+   fit=f.evaluate("""()=>{const r=cvs.getBoundingClientRect(),s=cvs.closest('.stage').getBoundingClientRect(),h=innerHeight;const board={l:r.left+205*r.width/800,r:r.left+595*r.width/800,t:r.top+25*r.height/440,b:r.top+415*r.height/440};return {w:innerWidth,h,s:{l:s.left,r:s.right,t:s.top,b:s.bottom},board,ok:board.l>=s.left-1&&board.r<=s.right+1&&board.t>=s.top-1&&board.b<=s.bottom+1&&board.t>=0&&board.b<=h+1}}""")
+   assert fit['ok'],fit
+   frame.locator('.stage').screenshot(path=str(out/f'fit-{width}x{height}.png'))
+  page.set_viewport_size({'width':1440,'height':900})
+ test('complete board visible at desktop and mobile frame sizes',viewport_fit)
  # Keep other games intact; native constructors and initial renders for the whole catalogue.
  def catalogue():
   for id in f.evaluate('arcade.roster'):

@@ -75,9 +75,9 @@ const SnakeArt61=(()=>{
   panel(15,27,176,386);panel(609,27,176,386);
   txt(c,'S N A K E',28,49,22,t.accent,'left',true);txt(c,'ARCADE / 01',28,68,10,'#9bbab0');
   line(c,28,83,178,83,'#68897b',.8);
-  const stats=[['DŁUGOŚĆ',g.body.length],['ZEBRANO',g.eaten],['TEMPO',g.rate.toFixed(1)]];
+  const stats=[['DŁUGOŚĆ',g.body.length],['ZEBRANO',g.eaten],['KRATKI / SEKUNDĘ',g.rate.toFixed(1)]];
   stats.forEach(([label,value],i)=>{let yy=103+i*72;txt(c,label,28,yy,10,'#afc1b6');txt(c,String(value),28,yy+23,27,t.accent,'left',true);line(c,28,yy+47,177,yy+47,'#446358',.7)});
-  txt(c,'KRATKI / SEKUNDĘ',28,338,10,'#a5b7a9');txt(c,n+' × '+n,28,359,20,'#e8ebd9','left',true);
+  txt(c,'ROZMIAR PLANSZY',28,338,10,'#a5b7a9');txt(c,n+' × '+n,28,359,20,'#e8ebd9','left',true);
   txt(c,'ŚRODOWISKO',622,49,10,'#a8b9af');txt(c,t.name,622,71,15,t.accent,'left',true);txt(c,t.sub,622,89,9,'#9aada0');line(c,622,103,772,103,'#68897b',.8);
   txt(c,'TRYB',622,123,10,'#afc1b6');txt(c,wrap?'Nieskończony':g.mode61==='sprint'?'Sprint · 60 s':'Klasyczny',622,144,14,'#e8ebd9','left',true);
   txt(c,wrap?'Przejście przez ściany':'Kolizja ze ścianą',622,164,10,'#a8b9af');
