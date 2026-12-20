@@ -28,8 +28,8 @@ const TEMPLATES=[
  [P(85,8,{innerRatio:.54})],
  [R(73,{lobes:4,lobe:.17})],
  [R(85),R(47,{reverse:true,stroke:4.5})],
- [R(91),R(62,{reverse:true,stroke:4.5}),R(32,{stroke:4})],
- [R(44,{dy:-55}),R(44,{dy:55,reverse:true})],
+ [R(96),R(69,{reverse:true,stroke:4.5}),R(42,{stroke:4})],
+ [R(49,{dy:-52}),R(49,{dy:52,reverse:true})],
  [P(52,4,{dy:-60}),P(49,4,{dy:60,reverse:true})],
  [B(135)],
  [B(135,{dy:-34}),B(135,{dy:34,reverse:true})],
@@ -90,12 +90,12 @@ function sweep(y0,y1,a,b,r=BALL){
 }
 const witnessY=[0];let wy=0,wv=0;
 for(let i=0;i<STAGE_STEPS;i++){if(i%HOP===0)wv=JUMP;wv-=GRAVITY*DT;wy+=wv*DT;witnessY.push(wy)}
-function witnessMask(c,coarse=false){
+function witnessMask(c,coarse=false,timeShift=0,margin=0){
  const step=coarse?4:1;let mask=0;
  const bound=c.r*(1+(c.pulse||0))*(1+(c.lobe||0))+Math.abs(c.dy||0)+20;
  for(let i=0;i<STAGE_STEPS;i+=step){const j=Math.min(i+step,STAGE_STEPS),y=witnessY[i],Y=witnessY[j];if(Math.max(y,Y)<CENTER-bound||Math.min(y,Y)>CENTER+bound)continue;
-  const a=componentsAt(c,i*DT,CENTER),b=componentsAt(c,j*DT,CENTER);
-  for(let k=0;k<a.length;k++){if(mask&(1<<a[k].color))continue;if(sweep(y,Y,a[k],b[k])){mask|=1<<a[k].color;if(mask&(mask-1))return mask}}
+  const a=componentsAt(c,i*DT+timeShift,CENTER),b=componentsAt(c,j*DT+timeShift,CENTER);
+  for(let k=0;k<a.length;k++){if(mask&(1<<a[k].color))continue;if(sweep(y,Y,a[k],b[k],BALL+margin)){mask|=1<<a[k].color;if(mask&(mask-1))return mask}}
  }return mask
 }
 const cache=new Map();
@@ -108,7 +108,7 @@ function calibrate(type,tier,variant=0){
  const random=rng((type+1)*73471+tier*8137+variant*200003),arr=[];
  for(const raw of template(type)){
   let found=null;
-  for(let j=0;j<320&&!found;j++){
+  for(let j=0;j<1200&&!found;j++){
    // Circles usually require about a half revolution during traversal.
    // Narrow shapes and bars use different ranges; signs alternate.
    let base=raw.kind==='bar'&&!raw.rotate?1.7:raw.kind==='arms'?2.4:raw.swing?2.1:Math.PI*195/(2*raw.r);
@@ -120,7 +120,7 @@ function calibrate(type,tier,variant=0){
    mask=witnessMask(c,false);
    if(mask&&(mask&(mask-1)))continue;
    c.offset=mask?mod(-Math.log2(mask),4):Math.floor(random()*4);
-   if(witnessMask(c,false)>1)continue;
+   if(witnessMask(c,false)>1||witnessMask(c,false,-DT*4,.65)>1||witnessMask(c,false,DT*4,.65)>1)continue;
    found=c;
   }
   if(!found)throw Error('no witness '+key+' component '+raw.id);
@@ -168,14 +168,13 @@ class ColorGame{
  }
  lose(hit){this.hit=hit;this.deaths++;if(this.c.mode==='training'){this.y=this.checkpoint*SPAN;this.maxY=this.y;this.v=0;this.stepIndex=this.checkpoint*STAGE_STEPS;this.stageIndex=this.checkpoint;this.color=this.stage(this.stageIndex)?.color??this.color;this.status='ready';this.lastTap=-10000;return}this.status='lost'}
  step(tap=false){if(this.terminal)return false;if(this.status==='ready'){if(!tap)return false;this.status='playing'}
-  if(tap&&this.stepIndex-this.lastTap>=2){this.v=JUMP;this.lastTap=this.stepIndex;this.taps++}
+  if(tap&&this.stepIndex-this.lastTap>=2){this.v=JUMP;this.lastTap=this.stepIndex;this.taps++;if(this.c.mode==='special'&&this.taps>this.c.count*9){this.lose({type:'tap-limit'});return false}}
   let y=this.y,t=this.time;this.v-=GRAVITY*DT;const Y=y+this.v*DT,T=t+DT;let hit=this.collision(y,Y,t,T);this.stepIndex++;
   if(hit){this.lose(hit);return false}
   this.y=Y;this.maxY=Math.max(this.maxY,Y);
   const s=this.stage(this.stageIndex);if(s&&Y>=y&&y<=s.center&&Y>=s.center&&!this.stars.includes(s.index))this.stars.push(s.index);
   if(s&&Y>=s.base+SPAN-12&&Y>=y){this.stageIndex++;this.changes++;if(this.c.count!==null&&this.stageIndex>=this.c.count){this.status='won';return true}this.color=this.stage(this.stageIndex).color;if(this.c.mode==='training')this.checkpoint=this.stageIndex;for(const k of this.stages.keys())if(k<this.stageIndex-3)this.stages.delete(k)}
   if(Y<Math.max(-55,this.maxY-290)){this.lose({type:'fall'});return false}
-  if(this.c.mode==='special'&&this.taps>this.c.count*9){this.lose({type:'tap-limit'});return false}
   if(this.c.mode==='timed'&&this.time>=this.c.limit){this.status='won'}
   return true
  }
