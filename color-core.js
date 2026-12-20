@@ -34,13 +34,13 @@ const TEMPLATES=[
  [B(135)],
  [B(135,{dy:-34}),B(135,{dy:34,reverse:true})],
  [B(128,{dy:-52,shift:58}),B(128,{shift:79,reverse:true}),B(128,{dy:52,shift:65})],
- [B(88,{shift:0,swing:1.05,rotate:true})],
+ [B(88,{shift:38,swing:1.05,rotate:true})],
  [R(76,{swing:2.1})],
  [R(72,{pulse:.22})],
  [R(68,{shift:27})],
  [R(53,{dx:-32}),R(53,{dx:32,reverse:true})],
  [A(92,{inner:26})],
- [A(87,{inner:19,arms:8}),A(49,{inner:23,reverse:true,stroke:4})],
+ [A(87,{inner:34,arms:4}),A(49,{inner:26,reverse:true,stroke:4})],
  [O(79,{beads:28})],
  [B(144,{shift:85,gap:12})],
  [R(60,{dy:-34}),B(120,{dy:65,shift:72})]
@@ -111,7 +111,7 @@ function calibrate(type,tier,variant=0){
   for(let j=0;j<320&&!found;j++){
    // Circles usually require about a half revolution during traversal.
    // Narrow shapes and bars use different ranges; signs alternate.
-   let base=raw.kind==='bar'&&!raw.rotate?1.7:raw.kind==='arms'?2.4:raw.swing?2.1:GRAVITY*0+Math.PI*195/(2*raw.r);
+   let base=raw.kind==='bar'&&!raw.rotate?1.7:raw.kind==='arms'?2.4:raw.swing?2.1:Math.PI*195/(2*raw.r);
    let speed=(base*(.72+(tier-1)*.025+random()*.56))*(raw.reverse?-1:1);
    if(j>=240)speed=(.6+random()*5)*(raw.reverse?-1:1);
    let c={...raw,spin:speed,phase:random()*TAU,offset:0};
