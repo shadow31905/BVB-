@@ -45,7 +45,10 @@ with sync_playwright() as pw:
     assert state(f)['play']['stage']==3,state(f)
     f.locator('#rf-tool-gravity').click();click(p,f,650,450)
     assert state(f)['play']['stage']==4,state(f)
-    f.locator('#rf-focus').click();assert state(f)['play']['guideDone'];shot(f,'focus')
+    f.locator('#rf-focus').click();assert state(f)['play']['stage']==5;shot(f,'focus')
+    f.locator('#rf-surface').click();assert state(f)['play']['stage']==6
+    f.locator('#rf-tool-light').click();b0=f.locator('#rf-globe').bounding_box();p.mouse.click(b0['x']+b0['width']*.50,b0['y']+b0['height']*.53)
+    assert state(f)['play']['guideDone'];f.locator('#rf-surface-back').click()
     f.locator('#rf-fit').click();f.locator('#rf-hand').click()
     f.locator('#rf-mission').select_option('reverse');f.locator('#rf-mission-start').click()
     f.locator('#rf-hint').click();assert f.locator('#rf-mission-hint').is_visible()
@@ -67,7 +70,7 @@ with sync_playwright() as pw:
     assert state(f)['play']['guideDone'] and 'reverse' in state(f)['play']['completed']
     f.locator('#rf-guide-action').click();assert state(f)['play']['stage']==0
     f.locator('#rf-guide-action').click();assert state(f)['play']['guideDone']
-    print('PASS: real five-step tutorial, tool contact, focus, multi-order mission, heat/cold transformation, forces, persistence and restart/skip',flush=True)
+    print('PASS: real seven-step tutorial, tool contact, focus, multi-order mission, heat/cold transformation, forces, persistence and restart/skip',flush=True)
     c.close()
     for n,w,h in [('portrait',390,844),('landscape',820,390)]:
         c,p=context(b,w,h,True);f=enter(p);f.locator('#rf-pause').tap()
