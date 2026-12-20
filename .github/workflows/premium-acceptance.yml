@@ -155,13 +155,19 @@ jobs:
                           assert frame.evaluate("arcade.snapshot().cookie.balance>0")
                           frame.evaluate("arcade.setHostActive(false,'practice')")
                           old=frame.evaluate("arcade.snapshot().cookie.balance")
-                          page.wait_for_timeout(300)
-                          assert frame.evaluate("arcade.snapshot().cookie.balance")==old
+                          page.wait_for_timeout(350)
+                          assert frame.evaluate("arcade.snapshot().cookie.balance")>old
+                          assert frame.evaluate("arcade.snapshot().cookie.clicks")==15
                           frame.evaluate("arcade.setHostActive(true,'practice')")
+                          frame.locator('#c-pause').click()
+                          old=frame.evaluate("arcade.snapshot().cookie.balance")
+                          page.wait_for_timeout(350)
+                          assert frame.evaluate("arcade.snapshot().cookie.balance")==old
+                          frame.locator('#c-pause').click()
                           frame.locator('#c-back').click()
                           assert frame.evaluate("JSON.parse(localStorage.getItem('bvbArcade:nexus:cookie:v1')).owned[0]===1")
                           assert page.evaluate('state.arcadePoints')==balance
-                          report.append({'test':'Cookie Clicker real purchases, production, host pause, persistence, no practice rewards','pass':True})
+                          report.append({'test':'Cookie Clicker real purchases, background production, manual pause, persistence, no practice rewards','pass':True})
                   page.screenshot(path='module-'+id+'.png')
                   home(page,id)
                   report.append({'test':'navigation + no metropolis / '+id,'pass':True})
