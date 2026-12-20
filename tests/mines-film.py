@@ -23,7 +23,12 @@ with sync_playwright() as pw:
     dims=page.evaluate('({w:innerWidth,h:innerHeight})')
     assert dims['w']>=1260 and dims['h']>=700,dims
     page.mouse.move(8,8)
-    rec=subprocess.Popen(['ffmpeg','-y','-hide_banner','-loglevel','warning','-stats','-thread_queue_size','256','-f','x11grab','-draw_mouse','1','-framerate','30','-video_size','1280x720','-i',':99','-thread_queue_size','256','-f','pulse','-i','mi_capture.monitor','-t','115','-c:v','libx264','-preset','ultrafast','-threads','2','-crf','16','-r','30','-fps_mode','cfr','-pix_fmt','yuv420p','-c:a','aac','-b:a','112k','capture.mp4'],stdin=subprocess.PIPE,stderr=open('capture.log','w'))
+    # Independent video and audio capture avoids cross-input timestamp synchronization.
+    # Preserve the measured X11 timestamps; do not ask FFmpeg to duplicate or drop frames.
+    audio=subprocess.Popen(['ffmpeg','-y','-hide_banner','-loglevel','warning','-f','pulse','-i','mi_capture.monitor','-t','115','-c:a','pcm_s16le','capture-audio.wav'],stdin=subprocess.PIPE,stderr=open('capture-audio.log','w'))
+    audio_start=time.monotonic()
+    rec=subprocess.Popen(['ffmpeg','-y','-hide_banner','-loglevel','warning','-stats','-thread_queue_size','64','-f','x11grab','-draw_mouse','1','-framerate','30','-video_size','1280x720','-i',':99','-an','-t','115','-c:v','libx264','-preset','ultrafast','-threads','2','-crf','18','-enc_time_base','1:90000','-fps_mode','passthrough','-pix_fmt','yuv420p','capture.mp4'],stdin=subprocess.PIPE,stderr=open('capture.log','w'))
+    Path('capture-offset.json').write_text(json.dumps({'audio_lead_seconds':time.monotonic()-audio_start}))
     started=time.monotonic()
     def caption(s): captions.append((time.monotonic()-started,s))
     def wait(ms): page.wait_for_timeout(ms)
@@ -95,7 +100,9 @@ with sync_playwright() as pw:
         print('Actual gameplay captured:',time.monotonic()-started,'seconds')
     finally:
         if rec.poll() is None: rec.stdin.write(b'q\n');rec.stdin.flush()
+        if audio.poll() is None: audio.stdin.write(b'q\n');audio.stdin.flush()
         assert rec.wait(timeout=45)==0
+        assert audio.wait(timeout=45)==0
     assert not errors,errors
     ctx.close()
 duration=float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','default=noprint_wrappers=1:nokey=1','capture.mp4']))
