@@ -30,8 +30,16 @@ a=s.index('const Orbit61=(()=>{')
 b=s.index('window.NexusOrbit61=Orbit61;',a)
 orbit=s[a:b]
 assert 'P06.1' in orbit
-orbit=orbit.replace('P06.1','P06.3.2').replace('Profil: centrum dowodzenia, misje, poziomy, historia i osiągnięcia.','Arcade: etap I, Stack Tower i Cookie Clicker; zachowane dotychczasowe zapisy.')
+orbit=orbit.replace('P06.1','P06.3.3').replace('Profil: centrum dowodzenia, misje, poziomy, historia i osiągnięcia.','Arcade: Cookie Clicker — 75 ulepszeń, 30 osiągnięć, wydarzenia i produkcja w tle.')
 s=s[:a]+orbit+s[b:]
+# One parent-owned clock and save, shared by every Arcade iframe. No off-site accrual.
+core=(root/'cookie-works.js').read_text(encoding='utf-8')
+host=";(function(){\n'use strict';\nconst key='bvbArcade:nexus:cookie:v1';\nlet raw;try{raw=JSON.parse(localStorage.getItem(key)||'null')}catch{}\nconst engine=new window.CookieWorks(raw);\nlet last=performance.now(),listener=null,dirty=false,saveAt=last;\nconst api={engine,paused:false,roundPaused(){try{return !!window.NexusCookieRoundPaused?.()}catch{return false}},subscribe(frame,fn){listener={frame,fn}},save(){localStorage.setItem(key,JSON.stringify(engine.snapshot()));dirty=false;saveAt=performance.now()}};\nwindow.NexusCookieHost=api;\nfunction save(){try{api.save()}catch{}}\nfunction tick(t){const dt=Math.min(1,Math.max(0,(t-last)/1000));last=t;\n if(!api.paused&&!api.roundPaused()&&!document.hidden&&dt>0&&(engine.clicks>0||engine.buildings>0)){const fresh=engine.tick(dt);dirty=true;if(fresh.length&&listener){try{if(listener.frame.frameElement?.isConnected)listener.fn(fresh);else listener=null}catch{listener=null}}}\n if(dirty&&t-saveAt>=1000)save();requestAnimationFrame(tick)}\ndocument.addEventListener('visibilitychange',()=>{last=performance.now();if(document.hidden&&dirty)save()});window.addEventListener('pagehide',()=>{if(dirty)save()});\nrequestAnimationFrame(tick)\n})();"
+needle="refs.fightPause.onclick="
+assert s.count(needle)==1,('round pause hook',s.count(needle))
+s=s.replace(needle,"window.NexusCookieRoundPaused=()=>!disposed&&phase==='fight'&&paused;"+needle,1)
+assert s.count('</body>')==1,('host injection',s.count('</body>'))
+s=s.replace('</body>','<script>'+core+'\n'+host+'</script></body>',1)
 # The underlying BVB combat roster is unrelated and remains untouched.
 p.write_bytes(s.encode('utf-8'))
 print('Arcade stage I: Stack Tower and Cookie Clicker. Historical saves untouched.',p.stat().st_size,hashlib.sha256(p.read_bytes()).hexdigest())
