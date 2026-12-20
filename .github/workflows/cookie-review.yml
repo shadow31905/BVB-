@@ -31,7 +31,7 @@ jobs:
           errors=[]
           report=[]
           def mark(name): report.append(name); print('PASS:',name,flush=True)
-          fixture={ 'balance':1e20,'total':1e20,'clicks':1000,'owned':[12,10,2],'upgrades':[],'seconds':300,'spent':5000,'eventClock':60 }
+          fixture={ 'balance':1e12,'total':1e12,'clicks':1000,'owned':[12,10,2],'upgrades':[],'seconds':300,'spent':5000,'eventClock':60 }
           with sync_playwright() as p:
               browser=p.chromium.launch(headless=True,args=['--no-sandbox','--disable-dev-shm-usage','--disable-translate'])
               def context_for(size,qa=False,touch=False):
@@ -155,17 +155,37 @@ jobs:
                   home(page,True)
                   frame=enter(page)
                   btn=frame.locator('#c-cookie')
+                  page.wait_for_function("""() => {const f=document.querySelector('.ngarcframe.cookie-open');if(!f)return false;const b=f.getBoundingClientRect();return Math.abs(b.x)<2&&Math.abs(b.y)<2&&Math.abs(b.width-innerWidth)<2&&Math.abs(b.height-innerHeight)<2}""")
+                  def visible(selector):
+                      element=frame.locator(selector)
+                      assert element.is_visible(),selector
+                      return element.evaluate("""el=>{const r=el.getBoundingClientRect();return r.width>0&&r.height>0&&r.left>=-1&&r.top>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1}""")
+                  for selector in ['#c-back','#c-pause','#c-sound','#c-cookie','#c-event-action','[data-ctab=build]','[data-cqty="100"]','[data-cbuy="0"]']:
+                      assert visible(selector),selector
+                  assert frame.locator('#c-list').evaluate('el=>el.clientHeight>=120')
+                  assert frame.locator('#cookie-panel').evaluate('el=>el.scrollHeight<=el.clientHeight+1')
                   prev=snap(page)['clicks']
                   btn.tap()
                   assert snap(page)['clicks']==prev+1
+                  frame.locator('#c-sound').tap()
+                  assert frame.locator('#c-sound').get_attribute('aria-pressed')=='false'
+                  frame.locator('#c-sound').tap()
+                  assert frame.locator('#c-sound').get_attribute('aria-pressed')=='true'
+                  page.screenshot(path=str(out/(label+'.png')))
                   frame.locator('[data-ctab=upgrade]').tap()
                   assert frame.locator('[data-cupgrade]').count()==75
                   frame.locator('#c-category').select_option('synergy')
                   assert frame.locator('[data-cupgrade]').count()==10
-                  frame.locator('#cookie-panel').screenshot(path=str(out/(label+'-upgrades.png')))
-                  frame.locator('[data-ctab=build]').tap()
-                  frame.locator('#cookie-panel').screenshot(path=str(out/(label+'.png')))
-                  mark('touch controls and interface '+label)
+                  assert visible('#c-category') and visible('[data-cupgrade="synergy-cursor"]')
+                  page.screenshot(path=str(out/(label+'-upgrades.png')))
+                  last=frame.locator('[data-cupgrade]').last
+                  last.scroll_into_view_if_needed()
+                  assert last.evaluate("""el=>{const r=el.getBoundingClientRect(),p=el.closest('.c-scroll').getBoundingClientRect();return r.top>=p.top-1&&r.bottom<=p.bottom+1}""")
+                  page.screenshot(path=str(out/(label+'-scroll.png')))
+                  frame.locator('#c-back').tap()
+                  assert page.locator('.ngarcframe.cookie-open').count()==0
+                  frame.locator('[data-game=cookie]').wait_for()
+                  mark('touch, all controls visible, list scrolling, sound toggle and exit '+label)
                   context.close()
               assert not errors,errors
               browser.close()
