@@ -12,6 +12,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build complete updated game
         run: |
+          node --check stack-tower.js
+          node tests/stack-tower.js
           python3 build_current.py
       - name: Set up browser and capture
         run: |
