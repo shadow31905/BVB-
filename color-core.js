@@ -136,16 +136,18 @@ function makeCourse(config,catalog,index){
  const order=[0,12,1,4,5,3,7,17,18,16,2,6,8,10,13,11,15,19,20,22,14,9,21,23,24];
  const available=Math.min(25,5+(tier-1)*4);let type=order[Math.floor(r()*available)];
  if(config.mode==='campaign'&&config.id===1&&index===0)type=0;
- if(config.mode==='special')type=(Math.floor(r()*25)+index*7)%25;
+ if(config.mode==='special')type=specialRule(config)==='exotic'?[9,15,19,21,23,24,7,14][index%8]:(Math.floor(r()*25)+index*7)%25;
  const variant=Math.floor(r()*2),p=catalog?catalog.find(x=>x.type===type&&x.tier===tier&&x.variant===variant):calibrate(type,tier,variant);
  if(!p)throw Error('catalog missing');
  // Alternate disjoint color pairs, with seeded variation and a seed-specific
  // permutation, so each changer always yields a different color.
  const palette=[0,1,2,3],pr=rng(config.seed^0x9e3779b9);
  for(let j=3;j>0;j--){let k=Math.floor(pr()*(j+1));[palette[j],palette[k]]=[palette[k],palette[j]]}
- const color=palette[(index%2)*2+(Math.floor(r()*2))];return {index,type,tier,variant,color,components:p.components,base:index*SPAN,center:index*SPAN+CENTER};
+ const color=palette[(index%2)*2+(Math.floor(r()*2))];const rate=1+(r()-.5)*.004;const components=p.components.map(c=>({...c,spin:c.spin*rate}));return {index,type,tier,variant,color,components,base:index*SPAN,center:index*SPAN+CENTER,rate};
 }
 function stageColor(config,catalog,i){return makeCourse(config,catalog,i).color}
+const specialRule=c=>['rhythm','exotic','budget'][c.seed%3];
+function rating(g){if(g.status!=='won'||g.c.count===null)return 0;let n=g.c.count;return g.taps<=n*9&&g.time<=n*2.25?3:g.taps<=n*11&&g.time<=n*2.8?2:1}
 function configOK(c){return c&&MODES.includes(c.mode)&&int(c.tier,1,7)&&int(c.seed,0,4294967295)&&(c.count===null||int(c.count,1,250))&&(c.mode!=='timed'||Number.isFinite(c.limit)&&c.limit>0)&&(c.mode!=='special'||c.count!==null)}
 class ColorGame{
  constructor(config,catalog,raw){if(!configOK(config))throw Error('configuration');this.c=copy(config);this.catalog=catalog||null;this.stages=new Map();this.reset();if(raw)this.restore(raw)}
@@ -168,7 +170,7 @@ class ColorGame{
  }
  lose(hit){this.hit=hit;this.deaths++;if(this.c.mode==='training'){this.y=this.checkpoint*SPAN;this.maxY=this.y;this.v=0;this.stepIndex=this.checkpoint*STAGE_STEPS;this.stageIndex=this.checkpoint;this.color=this.stage(this.stageIndex)?.color??this.color;this.status='ready';this.lastTap=-10000;return}this.status='lost'}
  step(tap=false){if(this.terminal)return false;if(this.status==='ready'){if(!tap)return false;this.status='playing'}
-  if(tap&&this.stepIndex-this.lastTap>=2){this.v=JUMP;this.lastTap=this.stepIndex;this.taps++;if(this.c.mode==='special'&&this.taps>this.c.count*9){this.lose({type:'tap-limit'});return false}}
+  if(tap&&this.stepIndex-this.lastTap>=2){const interval=this.stepIndex-this.lastTap;this.v=JUMP;this.lastTap=this.stepIndex;this.taps++;if(this.c.mode==='special'){const rule=specialRule(this.c);if(rule==='budget'&&this.taps>this.c.count*9){this.lose({type:'tap-limit'});return false}if(rule==='rhythm'&&this.taps>1&&Math.abs(interval-HOP)>8){this.lose({type:'rhythm'});return false}}}
   let y=this.y,t=this.time;this.v-=GRAVITY*DT;const Y=y+this.v*DT,T=t+DT;let hit=this.collision(y,Y,t,T);this.stepIndex++;
   if(hit){this.lose(hit);return false}
   this.y=Y;this.maxY=Math.max(this.maxY,Y);
@@ -187,6 +189,6 @@ class ColorGame{
 }
 function campaign(id){let p=LEVELS[id-1];if(!p)throw Error('level');return {mode:'campaign',tier:p.tier,seed:p.seed,count:p.count,id:p.id}}
 function daily(date){const s=String(date);let h=2166136261;for(const ch of s){h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0}return {mode:'daily',tier:3+h%5,seed:h,count:8,date:s}}
-const api={DT,GRAVITY,JUMP,BALL,HOP,STAGE_STEPS,STAGE_TIME,SPAN,CENTER,COLORS,SYMBOLS,MODES,TIERS,names,LEVELS,template,componentsAt,distance,sweep,witnessY,witnessMask,calibrate,buildCatalog,makeCourse,ColorGame,campaign,daily,configOK,rng};
+const api={DT,GRAVITY,JUMP,BALL,HOP,STAGE_STEPS,STAGE_TIME,SPAN,CENTER,COLORS,SYMBOLS,MODES,TIERS,names,LEVELS,template,componentsAt,distance,sweep,witnessY,witnessMask,calibrate,buildCatalog,makeCourse,ColorGame,campaign,daily,configOK,rng,specialRule,rating};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.NexusColor=api;
 })(typeof window!=='undefined'?window:globalThis);
