@@ -56,5 +56,15 @@ jobs:
             capture-audio-progress.txt
             capture-silence.log
             capture-offset.json
+            final-encoding-progress.txt
+            captions.srt
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: NEXUS-Minesweeper-raw-debug
+          path: |
+            capture.mp4
+            capture-audio.wav
             captions.srt
           retention-days: 7
