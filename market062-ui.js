@@ -14,14 +14,14 @@ const num=v=>fmt(v);
 const text=(v)=>esc62(v??'');
 const money=d=>num(d.price)+' '+names[d.wallet];
 const reduced=()=>!state.settings.animations||ng64Prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches;
-let tab='chests',search='',filter='',sort='rarity',host=null,modal=null,refresh=null,timer=null;
+let tab='chests',search='',filter='',sort='rarity',host=null,modal=null;
 function button(label,action,attrs=''){return '<button type="button" class="m62-button" data-market="'+action+'" '+attrs+'>'+label+'</button>'}
 function close(){if(modal?.open)modal.close()}
 function dialog(title,html,onClose=null){
  if(modal?.open)modal.close();
  const d=document.createElement('dialog');d.className='m62-modal';d.innerHTML='<header><div><small>NEXUS / TRANSFER</small><h2>'+text(title)+'</h2></div>'+button('Zamknij','close')+'</header><div class="m62-modal-body">'+html+'</div>';
- document.body.append(d);modal=d;refresh=onClose;d.addEventListener('click',dispatch);d.addEventListener('cancel',e=>{e.preventDefault();d.close()});
- d.addEventListener('close',()=>{if(timer){clearTimeout(timer);timer=null}d.remove();if(modal===d)modal=null;const f=refresh;refresh=null;if(f)f()},{once:true});d.showModal();return d
+ document.body.append(d);modal=d;d._refresh62=onClose;d._timer62=null;d.addEventListener('click',dispatch);d.addEventListener('cancel',e=>{e.preventDefault();d.close()});
+ d.addEventListener('close',()=>{if(d._timer62)clearTimeout(d._timer62);d.remove();if(modal===d)modal=null;if(d._refresh62)d._refresh62()},{once:true});d.showModal();return d
 }
 function error(msg){let e=(modal?.open?modal:host)?.querySelector('[data-market-error]');if(e){e.textContent=msg;e.hidden=false}else toast(msg)}
 function errorBox(){return '<p class="m62-error" data-market-error role="alert" hidden></p>'}
@@ -36,8 +36,8 @@ function card(d){
  return '<article class="m62-card" data-chest-type="'+d.id+'" style="--m62-accent:'+s.accent+'"><div class="m62-cardtop"><small>'+s.sub+'</small><span>'+d.id.toUpperCase()+'</span></div><div class="m62-display">'+art(d.id)+'</div><h3>'+text(d.name)+'</h3><p>'+text(s.desc)+'</p><div class="m62-card-odds">'+(q.available?oddsText(q):'<small>Brak dostępnej zawartości</small>')+'</div><div class="m62-cardfoot"><strong>'+money(d)+'</strong>'+button('Zawartość','odds:'+d.id,q.available?'':'disabled')+button('Kup skrzynię','buy:'+d.id,q.available&&q.affordable?'':'disabled')+'</div></article>'
 }
 function history(){
- const rows=api.snapshot().history.filter(x=>x.kind!=='prepared');
- return '<section class="m62-history"><h3>Historia zakupów i nagród</h3>'+(rows.length?rows.slice(0,100).map(x=>{const c=api.snapshot().chests.find(c=>c.id===x.chest),d=def(x.type);return '<article data-history="'+x.kind+'"><div><b>'+text(d?.name||x.type)+'</b><small>'+text(c?.id||x.chest)+' · '+text(c?.source||'')+' · '+new Date(x.at).toLocaleString('pl-PL')+'</small></div><strong>'+ (x.kind==='acquired'?(x.cost?'-'+num(x.cost)+' '+names[x.wallet]:'Nagroda'):(x.outcome==='exchange'?'+'+num(x.coins)+' monet':x.reward?.kind==='ball'?text(by(x.reward.id)?.name||'Kulka'):text(cosmetics(state).find(k=>k.id===x.reward?.id)?.name||'Kosmetyk')))+'</strong></article>'}).join(''):'<p>Brak zapisanych zakupów i nagród.</p>')+'</section>'
+ const snapshot=api.snapshot(),byChest=new Map(snapshot.chests.map(c=>[c.id,c])),rows=snapshot.history.filter(x=>x.kind!=='prepared');
+ return '<section class="m62-history"><h3>Historia zakupów i nagród</h3>'+(rows.length?rows.map(x=>{const c=byChest.get(x.chest),d=def(x.type);return '<article data-history="'+x.kind+'"><div><b>'+text(d?.name||x.type)+'</b><small>'+text(c?.id||x.chest)+' · '+text(c?.source||'')+' · '+new Date(x.at).toLocaleString('pl-PL')+'</small></div><strong>'+ (x.kind==='acquired'?(x.cost?'-'+num(x.cost)+' '+names[x.wallet]:'Nagroda'):(x.outcome==='exchange'?'+'+num(x.coins)+' monet':x.reward?.kind==='ball'?text(by(x.reward.id)?.name||'Kulka'):text(cosmetics(state).find(k=>k.id===x.reward?.id)?.name||'Kosmetyk')))+'</strong></article>'}).join(''):'<p>Brak zapisanych zakupów i nagród.</p>')+'</section>'
 }
 function catalog(){
  const r=roster.filter(p=>p.rarity!=='Sekretna'||state.extras.solved.includes(p.id));let rows=r.filter(p=>(!filter||p.rarity===filter)&&(!search||[p.name,p.rarity,p.skill].join(' ').toLocaleLowerCase('pl').includes(search.toLocaleLowerCase('pl'))));if(sort==='name')rows.sort((a,b)=>a.name.localeCompare(b.name,'pl'));
@@ -60,7 +60,7 @@ function reveal(c,callback,animate){
  const dlg=dialog(d.name,'<div class="m62-opening '+(animate?'m62-animate':'m62-opened')+'" data-opening="'+c.type+'">'+art(c.type,true)+'</div><div id="m62RewardPanel" '+(animate?'hidden':'')+'></div><div class="m62-modal-actions" id="m62OpeningActions">'+(animate?button('Pomiń animację','skip:'+c.id):'')+'</div>'+errorBox(),callback);
  const finish=()=>{if(!dlg.open)return;const stage=dlg.querySelector('.m62-opening');stage.classList.remove('m62-animate');stage.classList.add('m62-opened');showReward(c,dlg)};
  dlg._finish62=finish;
- if(animate){timer=setTimeout(()=>{timer=null;finish()},s.duration*1000)}else finish();
+ if(animate){dlg._timer62=setTimeout(()=>{dlg._timer62=null;finish()},s.duration*1000)}else finish();
 }
 function showReward(c,d){
  const r=c.reward,p=r.kind==='ball'?by(r.id):cosmetics(state).find(x=>x.id===r.id);if(!p){error('Brak danych nagrody');return}
@@ -71,9 +71,9 @@ function showReward(c,d){
  d.querySelector('#m62OpeningActions').innerHTML=duplicate?button('Zachowaj duplikat','claim:'+c.id+':keep')+button('Wymień za '+num(api.duplicateValue(r.id))+' monet','claim:'+c.id+':coins'):button('Odbierz nagrodę','claim:'+c.id+':take');
 }
 function openChest(id,onClose=null){const a=api.begin(id);if(!a.ok){error(a.error);return false}if(modal?.open)close();reveal(a.chest,onClose,!a.resumed&&!reduced());return true}
-function claim(id,choice){const r=api.claim(id,choice);if(!r.ok){error(r.error);return}const body=modal?.querySelector('#m62OpeningActions');if(body)body.innerHTML='<span class="m62-success" role="status">Nagroda zapisana.</span>'+button('Gotowe','close');update()}
+function claim(id,choice){const r=api.claim(id,choice);if(!r.ok){error(r.error);return}const body=modal?.querySelector('#m62OpeningActions');if(body)body.innerHTML='<span class="m62-success" role="status">Nagroda zapisana.</span>'+button('Gotowe','close');if(modal?._refresh62){const redraw=modal._refresh62;modal._refresh62=null;redraw()}update()}
 function dispatch(e){const btn=e.target.closest('[data-market]');if(!btn)return;const [action,...args]=btn.dataset.market.split(':'),a=args[0],b=args[1];
- if(action==='close')close();else if(action==='tab'){tab=a;render()}else if(action==='buy')confirmBuy(a);else if(action==='confirm')purchase(a);else if(action==='odds'){const q=api.quote(a);const d=dialog('Zawartość: '+q.name,oddsDetails(q));images(d)}else if(action==='open')openChest(a,()=>update());else if(action==='skip'){if(timer){clearTimeout(timer);timer=null}modal?._finish62?.()}else if(action==='claim')claim(a,b);else if(action==='inventory')openInventory();else if(action==='history')dialog('Historia',history());else if(action==='tree'){V53.showTree()}
+ if(action==='close')close();else if(action==='tab'){tab=a;render()}else if(action==='buy')confirmBuy(a);else if(action==='confirm')purchase(a);else if(action==='odds'){const q=api.quote(a);const d=dialog('Zawartość: '+q.name,oddsDetails(q));images(d)}else if(action==='open')openChest(a,()=>update());else if(action==='skip'){if(modal?._timer62){clearTimeout(modal._timer62);modal._timer62=null}modal?._finish62?.()}else if(action==='claim')claim(a,b);else if(action==='inventory')openInventory();else if(action==='history')dialog('Historia',history());else if(action==='tree'){V53.showTree()}
 }
 renderShop=render;
 const old=ng64RoomExtras;ng64RoomExtras=function(id){old(id);if(id==='shop'){const e=document.querySelector('#roomContent');for(const ch of [...e.children])if(ch.id!=='market062'&&!ch.matches('.c59entry,.c59badge'))ch.remove()}};

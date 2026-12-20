@@ -105,7 +105,8 @@ with sync_playwright() as p:
         act('claim:'+c['id']+':keep')
         assert balance()['dupes'][reward['id']]>=1
         act('close')
-        assert pg.locator('[data-item="chest:'+c['id']+'"]').count()==0
+        pg.locator('[data-item="chest:'+c['id']+'"]').wait_for(state='detached',timeout=3000)
+        assert snap()['chests'][0]['status']=='claimed'
     check(4,'inventory-open-interrupt-resume-keep',t4)
     def t5():
         home();enter(pg,'shop');c=buy('c0',False);act('open:'+c['id'])

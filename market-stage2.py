@@ -11,7 +11,7 @@ def replace(a,b,n=1):
 # Keep old balances, but do not grant the former test funds to new players.
 replace("if(!state.extras.testV8Initialized){state.coins+=5000;state.gems+=1000;state.extras.testV8Initialized=true;save()}","if(!state.extras.testV8Initialized){state.extras.testV8Initialized=true;save()}")
 # Extend the existing archive; do not make a parallel inventory.
-replace("for(const s of state.extras.skins||[])all['legacy:'+s]=1;","for(const s of state.extras.skins||[])all['legacy:'+s]=1;\n for(const c of window.NexusMarket062?.inventory?.()||[])all[c.id]=1;")
+replace("for(const s of state.extras.skins||[])all['legacy:'+s]=1;","for(const s of state.extras.skins||[])all['legacy:'+s]=1;\n for(const c of state.extras.market062?.chests||[])if(c.status!=='claimed')all['chest:'+c.id]=1;")
 replace("['cosmetics','Emblematy i tytuły']","['cosmetics','Emblematy i tytuły'],['chests','Skrzynie']")
 replace("['skins','cosmetics'].includes(f.category)","['skins','cosmetics','chests'].includes(f.category)",3)
 replace("function inventoryItems(category){\n const items=[];","function inventoryItems(category){\n if(category==='chests')return window.NexusMarket062?.inventory()||[];\n const items=[];")
