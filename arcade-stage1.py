@@ -38,9 +38,9 @@ host=";(function(){\n'use strict';\nconst key='bvbArcade:nexus:cookie:v1';\nlet 
 needle="refs.fightPause.onclick="
 assert s.count(needle)==1,('round pause hook',s.count(needle))
 s=s.replace(needle,"window.NexusCookieRoundPaused=()=>!disposed&&phase==='fight'&&paused;"+needle,1)
-head,sep,tail=s.rpartition('</body>')
-assert sep, 'host injection: closing body missing'
-s=head+'<script>'+core+'\n'+host+'</script>'+sep+tail
+head,sep,tail=s.rpartition('</script>')
+assert sep and '</body>' in tail, 'host injection: outer main script missing'
+s=head+'\n'+core+'\n'+host+'\n'+sep+tail
 # The underlying BVB combat roster is unrelated and remains untouched.
 p.write_bytes(s.encode('utf-8'))
 print('Arcade stage I: Stack Tower and Cookie Clicker. Historical saves untouched.',p.stat().st_size,hashlib.sha256(p.read_bytes()).hexdigest())
