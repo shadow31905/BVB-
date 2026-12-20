@@ -111,6 +111,24 @@ function sliceMesh(mesh,normal,offset){
  return {normal,offset,halves:out,area:caps.reduce((n,t)=>n+norm(cross(sub(t[1],t[0]),sub(t[2],t[0])))/2,0)}
 }
 function segmentHit(a,b,rx,ry){const x=a[0]/rx,y=a[1]/ry,dx=(b[0]-a[0])/rx,dy=(b[1]-a[1])/ry,A=dx*dx+dy*dy,B=2*(x*dx+y*dy),C=x*x+y*y-1;if(A<1e-12)return C<=0?0:null;const disc=B*B-4*A*C;if(disc<0)return null;let t0=(-B-Math.sqrt(disc))/(2*A),t1=(-B+Math.sqrt(disc))/(2*A);return t1<0||t0>1?null:clamp(t0,0,1)}
+// Narrow phase: intersect the real projected mesh, not merely its broad
+// ellipse. Degenerate projected triangles are handled as line segments.
+function segmentMeshHit(a,b,mesh){
+ const dx=b[0]-a[0],dy=b[1]-a[1],cross2=(x,y,u,v)=>x*v-y*u;
+ let best=Infinity;
+ for(const tri of mesh.faces){
+  const [A,B,C]=tri;let orient=cross2(B[0]-A[0],B[1]-A[1],C[0]-A[0],C[1]-A[1]);
+  if(Math.abs(orient)>1e-8){
+   let sides=tri.map((p,i)=>{let q=tri[(i+1)%3];return cross2(q[0]-p[0],q[1]-p[1],a[0]-p[0],a[1]-p[1])*Math.sign(orient)});
+   if(sides.every(x=>x>=-1e-7))return 0;
+  }
+  for(let i=0;i<3;i++){let p=tri[i],q=tri[(i+1)%3],ex=q[0]-p[0],ey=q[1]-p[1],den=cross2(dx,dy,ex,ey);if(Math.abs(den)<1e-9)continue;
+   let t=cross2(p[0]-a[0],p[1]-a[1],ex,ey)/den,u=cross2(p[0]-a[0],p[1]-a[1],dx,dy)/den;
+   if(t>=-1e-8&&t<=1+1e-8&&u>=-1e-8&&u<=1+1e-8)best=Math.min(best,Math.max(0,t))
+  }
+ }
+ return Number.isFinite(best)?best:null
+}
 function rotate2(x,y,a){let c=Math.cos(a),s=Math.sin(a);return [x*c-y*s,x*s+y*c]}
 function config(mode,id,seed=1,tier=1){if(!MODES.includes(mode))throw Error('mode');if(mode==='challenge'){let c=CHALLENGES[id-1];if(!c)throw Error('challenge');return {mode,...c}}
  return {mode,id:null,tier:clamp(Math.round(tier),1,5),seed:seed>>>0,duration:mode==='zen'?90:mode==='arcade'?60:null}}
@@ -151,8 +169,8 @@ class FruitGame{
   if(this.tick-p.lastHit>Math.round(.28/DT)&&p.hits){this.endStroke(p);p.hits=0;p.groups=[]}
   let found=[];
   for(const a of this.fruits){let f=FRUITS[a.type],r=f?.r||29;
-   const A=rotate2(p.x-a.px,p.y-a.py,-a.angle),B=rotate2(x-a.x,y-a.y,-a.angle),t=segmentHit(A,B,r*1.14,r*(f?.height||1));
-   if(t!==null)found.push({a,A,B,t})
+   const A=rotate2(p.x-a.px,p.y-a.py,-a.pa),B=rotate2(x-a.x,y-a.y,-a.angle),broad=segmentHit(A,B,r*1.18,r*(f?.height||1));
+   if(broad===null)continue;const t=f?segmentMeshHit(A,B,makeMesh(f.id)):broad;if(t!==null)found.push({a,A,B,t})
   }
   found.sort((a,b)=>a.t-b.t||a.a.id-b.a.id);
   let hits=[];
@@ -206,6 +224,6 @@ class FruitGame{
  for(const k of Object.keys(this.snapshot()))if(k!=='c')this[k]=s[k];this.pointers={};this.events=[];return true
  }
 }
-const api={DT,WIDTH,HEIGHT,GRAVITY,FRUITS,MODES,TRAILS,SCENES,CHALLENGES,makeMesh,signedVolume,sliceMesh,segmentHit,rotate2,config,FruitGame,rng};
+const api={DT,WIDTH,HEIGHT,GRAVITY,FRUITS,MODES,TRAILS,SCENES,CHALLENGES,makeMesh,signedVolume,sliceMesh,segmentHit,segmentMeshHit,rotate2,config,FruitGame,rng};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.NexusFruit=api;
 })(typeof window!=='undefined'?window:globalThis);
