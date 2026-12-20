@@ -49,7 +49,7 @@ function mount(){
  activate(host,selected);
  return host
 }
-renderProfile=function(){baseRender();let host=mount();if(host){V53.install('profile');installExtras(host)}};
+renderProfile=function(){const previous=document.querySelector('#profile061');const preserved=previous?[...previous.querySelectorAll('.c59entry,.c59badge')]:[];baseRender();let host=mount();if(host){V53.install('profile');for(const node of preserved)section(host,'advanced').append(node);installExtras(host)}};
 const extra=ng64RoomExtras;ng64RoomExtras=function(id){extra(id);if(id==='profile')installExtras(document.querySelector('#profile061'))};
 window.NexusProfile061={get snapshot(){return {tab:selected,level:state.level,xp:state.xp,coins:state.coins,gems:state.gems,owned:owner(),matches:state.progress.matches,wins:state.progress.wins,missions:missionsDef.map(m=>({...missionValue(m)})),earned:[...state.progress.earned]}}};
 })();
