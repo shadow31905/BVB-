@@ -1,5 +1,11 @@
 name: Solar Sandbox — native gameplay film
 on:
+  push:
+    branches: [solar-p0644]
+    paths:
+      - '.github/workflows/solar-film.yml'
+      - 'tests/solar-film.py'
+      - 'tests/solar-capture-quality.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -10,6 +16,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
+          node tests/solar-game.js
+          node tests/solar-reactions.js
           python3 build_current.py
           sudo apt-get update -qq
           sudo apt-get install -y xvfb ffmpeg openbox xdotool wmctrl pulseaudio pulseaudio-utils fonts-dejavu-core
