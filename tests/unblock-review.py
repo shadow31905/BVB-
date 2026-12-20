@@ -89,7 +89,7 @@ with sync_playwright() as pw:
     f.locator('#ub-hint-next').click();assert snap(f)['game']['hints']==1 and f.locator('#ub-hint-list div').count()==1
     f.locator('#ub-hint-three').click();assert 1<=f.locator('#ub-hint-list div').count()<=3
     f.locator('#ub-hint-full').click();assert f.locator('#ub-hint-list div').count()==ALL[1]['optimal']
-    f.locator('#ub-volume').fill('40');assert abs(snap(f)['volume']-.4)<.001
+    f.locator('#ub-volume').evaluate("e=>{e.value=40;e.dispatchEvent(new Event('input',{bubbles:true}))}");assert abs(snap(f)['volume']-.4)<.001
     f.locator('#ub-back').click();f.locator('#ub-enable-hints').uncheck()
     pick(f,'classic',1);assert f.locator('#ub-hint-next').is_disabled()
     # Keyboard: select the first known legal move, then one cell in its direction.
