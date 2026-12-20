@@ -24,7 +24,9 @@ const GUIDE=Object.freeze([
  {title:'Dodaj drugi składnik',text:'Wybierz Pył kosmiczny i umieść go obok skały, bez dotykania jej.',element:'dust'},
  {title:'Połącz obiekty',text:'Wybierz Przesuń, a następnie przeciągnij pył na skałę. Powstanie regolit.',control:'rf-hand'},
  {title:'Wypróbuj narzędzie',text:'Wybierz Grawitację z paska narzędzi i kliknij regolit. Powstanie asteroida.',control:'rf-tool-gravity'},
- {title:'Obejrzyj rezultat',text:'Wybierz asteroidę i naciśnij Zbliżenie w inspektorze.',control:'rf-focus'}
+ {title:'Obejrzyj rezultat',text:'Wybierz asteroidę i naciśnij Zbliżenie w inspektorze.',control:'rf-focus'},
+ {title:'Przejdź do powierzchni',text:'Wybierz Powierzchnia na pasku nad mapą. To nadal ten sam obiekt.',control:'rf-surface'},
+ {title:'Eksperyment na globie',text:'Wybierz Światło i dotknij globu. Przeciągnięcie obraca powierzchnię, a przycisk Mapa wraca do sandboxa.',control:'rf-tool-light'}
 ].map(Object.freeze));
 class Play{
  constructor(raw){this.stage=0;this.guideDone=false;this.mission=null;this.completed=[];this.seen=[];this.stone=null;this.dust=null;this.result=null;if(raw)this.restore(raw)}
@@ -39,6 +41,8 @@ class Play{
  if(!this.guideDone&&this.stage===3&&e.id==='regolith+gravity'&&e.base===this.result&&e.tool==='gravity'){this.advance();changed=true}return changed}
  focus(id){if(!this.guideDone&&this.stage===4&&id===this.result){this.advance();return true}return false}
  start(id){if(!MISSIONS.some(m=>m.id===id))return false;this.mission=id;this.seen=[];return true}
+ openSurface(id){if(!this.guideDone&&this.stage===5&&id===this.result){this.advance();return true}return false}
+ surfaceAction(id,tool){if(!this.guideDone&&this.stage===6&&id===this.result&&tool==='light'){this.advance();return true}return false}
  get active(){return MISSIONS.find(m=>m.id===this.mission)||null}
  get finished(){return !!this.active&&this.active.goals.every(g=>this.seen.includes(g))}
 }
