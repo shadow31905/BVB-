@@ -84,8 +84,8 @@ with sync_playwright() as pw:
     f.locator('#f-pause').click();f.locator('#f-back').click()
     pick(f,'classic');assert snap(f)['game']['paths']==before
     # Fresh replay for 3-star efficiency.
-    f.locator('#f-reset').click();f.locator('#f-back').click()
-    page.evaluate("localStorage.removeItem("+json.dumps(KEY)+")")
+    context.close()
+    context,page=context_for(browser,1280,720)
     home(page);f=enter(page);level=pick(f,'classic')
     f.locator('#f-board').evaluate("""()=>{window.__flowAudio=[];const AC=window.AudioContext||window.webkitAudioContext;if(AC){const old=AC.prototype.createOscillator;AC.prototype.createOscillator=function(){const o=old.call(this),start=o.start;o.start=function(...args){window.__flowAudio.push(o.frequency.value);return start.apply(o,args)};return o}}}""")
     solve_ui(page,f,level)
