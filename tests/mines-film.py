@@ -1,6 +1,6 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-import json,subprocess,time
+import json,subprocess,time,re
 root=Path('.')
 url='http://127.0.0.1:8765/'+json.loads((root/'current.json').read_text())['entry']
 key='bvbArcade:nexus:mines:v1'
@@ -25,10 +25,19 @@ with sync_playwright() as pw:
     page.mouse.move(8,8)
     # Independent video and audio capture avoids cross-input timestamp synchronization.
     # Preserve the measured X11 timestamps; do not ask FFmpeg to duplicate or drop frames.
-    audio=subprocess.Popen(['ffmpeg','-y','-hide_banner','-loglevel','warning','-f','pulse','-i','mi_capture.monitor','-t','115','-c:a','pcm_s16le','capture-audio.wav'],stdin=subprocess.PIPE,stderr=open('capture-audio.log','w'))
-    audio_start=time.monotonic()
-    rec=subprocess.Popen(['ffmpeg','-y','-hide_banner','-loglevel','warning','-stats','-thread_queue_size','64','-f','x11grab','-draw_mouse','1','-framerate','30','-video_size','1280x720','-i',':99','-an','-t','115','-c:v','libx264','-preset','ultrafast','-threads','2','-crf','18','-enc_time_base','1:90000','-fps_mode','passthrough','-pix_fmt','yuv420p','capture.mp4'],stdin=subprocess.PIPE,stderr=open('capture.log','w'))
-    Path('capture-offset.json').write_text(json.dumps({'audio_lead_seconds':time.monotonic()-audio_start}))
+    # Keep the Pulse monitor active before video capture. Wait for actual PCM
+    # packets, not merely for the audio process to have been spawned.
+    silence=subprocess.Popen(['ffmpeg','-nostdin','-hide_banner','-loglevel','error','-re','-f','lavfi','-i','anullsrc=r=48000:cl=stereo','-f','pulse','mi_capture'],stdout=subprocess.DEVNULL,stderr=open('capture-silence.log','w'))
+    audio=subprocess.Popen(['ffmpeg','-y','-hide_banner','-loglevel','info','-debug_ts','-stats_period','0.1','-progress','capture-audio-progress.txt','-f','pulse','-wallclock','1','-i','mi_capture.monitor','-t','130','-c:a','pcm_s16le','capture-audio.wav'],stdin=subprocess.PIPE,stderr=open('capture-audio.log','w'))
+    deadline=time.monotonic()+15
+    while time.monotonic()<deadline:
+        p=Path('capture-audio-progress.txt')
+        values=re.findall(r'out_time_us=(\\d+)',p.read_text() if p.exists() else '')
+        if values and int(values[-1])>=1200000: break
+        if audio.poll() is not None: raise RuntimeError('Audio capture exited')
+        time.sleep(.05)
+    else: raise RuntimeError('No audio pre-roll received')
+    rec=subprocess.Popen(['ffmpeg','-y','-hide_banner','-loglevel','info','-debug_ts','-stats','-thread_queue_size','64','-f','x11grab','-draw_mouse','1','-framerate','30','-video_size','1280x720','-i',':99','-an','-t','115','-c:v','libx264','-preset','ultrafast','-threads','2','-crf','18','-enc_time_base','1:90000','-fps_mode','passthrough','-pix_fmt','yuv420p','capture.mp4'],stdin=subprocess.PIPE,stderr=open('capture.log','w'))
     started=time.monotonic()
     def caption(s): captions.append((time.monotonic()-started,s))
     def wait(ms): page.wait_for_timeout(ms)
@@ -100,9 +109,13 @@ with sync_playwright() as pw:
         print('Actual gameplay captured:',time.monotonic()-started,'seconds')
     finally:
         if rec.poll() is None: rec.stdin.write(b'q\n');rec.stdin.flush()
-        if audio.poll() is None: audio.stdin.write(b'q\n');audio.stdin.flush()
         assert rec.wait(timeout=45)==0
+        # Preserve a trailing audio margin for the final recorded frame.
+        time.sleep(1.0)
+        if audio.poll() is None: audio.stdin.write(b'q\n');audio.stdin.flush()
         assert audio.wait(timeout=45)==0
+        silence.terminate()
+        silence.wait(timeout=10)
     assert not errors,errors
     ctx.close()
 duration=float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','default=noprint_wrappers=1:nokey=1','capture.mp4']))
