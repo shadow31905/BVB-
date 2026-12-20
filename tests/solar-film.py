@@ -70,7 +70,7 @@ with sync_playwright() as pw:
         f.locator('[data-ssside=edit]').click();f.locator('#ss-axis').locator('xpath=ancestor::details').evaluate('e=>e.open=true');f.locator('#ss-axis').fill('2');f.locator('#ss-orbit').click();wait(1900);assert 'education:period' in snap(f)['completed'];wait(1200)
         f.locator('#ss-back').click()
         f.locator('[data-sstab=modes]').first.click();f.locator('[data-ssnew=reactions]').click();f.locator('[data-rxtab=lab]').click()
-        caption('Laboratorium reakcji • 16 składników startowych, 87 elementów i 152 reakcje')
+        caption('Laboratorium reakcji • 16 składników startowych, 87 elementów i 168 reakcji')
         wait(1200)
         def select_rx(k):
             name=f.locator('#rx-panel').evaluate('(el,k)=>NexusReactions.BY_ID[k].name',k)
@@ -87,6 +87,28 @@ with sync_playwright() as pw:
         f.locator('[data-rxtab=catalog]').click();caption('Katalog elementów • odkryte i ukryte');wait(1600)
         f.locator('[data-rxtab=tree]').click();caption('Interaktywne drzewo odkryć');f.locator('[data-rxnode=proto]').click();wait(1600)
         f.locator('[data-rxtab=history]').click();caption('Historia odkrytych kombinacji');wait(1400)
+        f.locator('[data-rxtab=field]').click()
+        caption('Otwarta przestrzeń eksperymentalna • niezależne obiekty i kontakt fizyczny')
+        f.locator('#rf-pause').click();wait(1000)
+        def field_point(x,y):
+            b=f.locator('#rf-canvas').bounding_box();s=min(b['width']/1600,b['height']/900)
+            return b['x']+(b['width']-1600*s)/2+x*s,b['y']+(b['height']-900*s)/2+y*s
+        def put(k,x,y):
+            n=f.locator('#rx-panel').evaluate('(el,k)=>NexusReactions.BY_ID[k].name',k)
+            f.locator('#rf-search').fill(n);f.locator('#rf-list [data-rxelement="'+k+'"]').click()
+            page.mouse.click(*field_point(x,y));wait(500)
+        caption('Pył → woda → skała → grawitacja')
+        for k in ['dust','water','stone','gravity']:put(k,360,360)
+        assert snap(f)['reactions']['field']['objects'][0]['type']=='rockplanet';wait(1200)
+        caption('Grawitacja → woda → pył → skała: inny rezultat')
+        for k in ['gravity','water','dust','stone']:put(k,1120,440)
+        assert snap(f)['reactions']['field']['objects'][1]['type']=='oceanworld';wait(1400)
+        caption('Przesuwanie obiektów bezpośrednio na mapie')
+        put('stone',600,720);put('dust',300,720);f.locator('#rf-hand').click()
+        page.mouse.move(*field_point(300,720));page.mouse.down();page.mouse.move(*field_point(600,720),steps=14);page.mouse.up()
+        assert any(o['type']=='regolith' for o in snap(f)['reactions']['field']['objects']);wait(1700)
+        f.locator('#rf-pause').click();caption('Symulacja ruchu • przerwanie i wznowienie');wait(1500)
+        f.locator('[data-rxtab=history]').click();caption('Zapis kolejności wszystkich odkrytych reakcji');wait(2000)
         print('Actual gameplay captured:',time.monotonic()-started,'seconds')
     finally:
         if rec.poll() is None:rec.stdin.write(b'q\n');rec.stdin.flush()
