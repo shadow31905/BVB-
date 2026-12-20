@@ -1,10 +1,14 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-import json,subprocess,time
+import json,subprocess,time,os
 root=Path('.')
 url='http://127.0.0.1:8765/'+json.loads((root/'current.json').read_text())['entry']
 key='bvbArcade:nexus:color:v1'
 errors=[];captions=[]
+# Reserve a logical CPU for the native recorder when the runner permits it.
+cpus=sorted(os.sched_getaffinity(0));capture_prefix=[]
+if len(cpus)>=4:
+    os.sched_setaffinity(0,set(cpus[:-1]));capture_prefix=['taskset','-c',str(cpus[-1])]
 with sync_playwright() as pw:
     ctx=pw.chromium.launch_persistent_context('color-film-profile',headless=False,no_viewport=True,locale='pl-PL',args=['--no-sandbox','--disable-dev-shm-usage','--disable-translate','--disable-features=Translate,TranslateUI,TranslateSubFrames','--no-default-browser-check','--no-first-run','--start-fullscreen','--window-position=0,0','--window-size=1280,720','--autoplay-policy=no-user-gesture-required'])
     page=ctx.pages[0] if ctx.pages else ctx.new_page()
@@ -33,7 +37,8 @@ with sync_playwright() as pw:
         if audio.poll() is not None: raise RuntimeError('Audio capture exited')
         time.sleep(.05)
     else: raise RuntimeError('No audio pre-roll received')
-    rec=subprocess.Popen(['ffmpeg','-y','-hide_banner','-loglevel','info','-debug_ts','-stats','-thread_queue_size','64','-f','x11grab','-draw_mouse','1','-framerate','30','-video_size','1280x720','-i',':99','-an','-t','140','-c:v','libx264','-preset','ultrafast','-threads','2','-crf','18','-enc_time_base','1:90000','-fps_mode','passthrough','-pix_fmt','yuv420p','capture.mp4'],stdin=subprocess.PIPE,stderr=open('capture.log','w'))
+    rec=subprocess.Popen(capture_prefix+['ffmpeg','-y','-hide_banner','-loglevel','info','-debug_ts','-stats','-thread_queue_size','64','-f','x11grab','-draw_mouse','1','-framerate','30','-video_size','1280x720','-i',':99','-an','-t','140','-c:v','libx264','-preset','ultrafast','-threads','1','-crf','18','-enc_time_base','1:90000','-fps_mode','passthrough','-pix_fmt','yuv420p','capture.mp4'],stdin=subprocess.PIPE,stderr=open('capture.log','w'))
+    subprocess.run(['sudo','renice','-n','-8','-p',str(rec.pid)],check=False,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     started=time.monotonic()
     def caption(s):captions.append((time.monotonic()-started,s))
     def wait(ms):page.wait_for_timeout(ms)
