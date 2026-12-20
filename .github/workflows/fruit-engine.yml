@@ -19,9 +19,12 @@ jobs:
           set -o pipefail
           node --check fruit-core.js
           node tests/fruit-game.js | tee fruit-engine-results.txt
+          node tests/fruit-challenge-replay.js | tee fruit-challenge-results.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: NEXUS-fruit-engine-report
-          path: fruit-engine-results.txt
+          path: |
+            fruit-engine-results.txt
+            fruit-challenge-results.txt
           retention-days: 7
