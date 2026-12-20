@@ -170,9 +170,33 @@ const table=new Map();
 for(const line of lines){let [a,b,out,sym]=line.split(' ');if(![a,b,out].every(k=>Object.hasOwn(BY_ID,k)))throw Error('unknown element '+line);for(const [x,y] of sym==='='&&a!==b?[[a,b],[b,a]]:[[a,b]]){const key=x+'+'+y;if(table.has(key)&&table.get(key).out!==out)throw Error('conflicting recipe '+key);table.set(key,Object.freeze({id:key,a:x,b:y,out,style:BY_ID[out].shape}))}}
 const RECIPES=Object.freeze([...table.values()]);
 function resolve(a,b){return table.get(a+'+'+b)||null}
+// Explicit multi-contact patterns: only authored sequences succeed, not every permutation.
+// All first pairs are intentionally absent from the binary table.
+const MULTI=Object.freeze([
+ ['dust water stone gravity','rockplanet'],
+ ['dust water gravity stone','regolith'],
+ ['gravity water dust stone','oceanworld'],
+ ['gas light plasma gravity','protostar'],
+ ['gravity light gas plasma','nebula'],
+ ['gas light gravity plasma','aurora'],
+ ['water stone cold','glacier'],
+ ['cold stone water','frost'],
+ ['metal light gas motion magnetism','magnetosphere'],
+ ['gas metal magnetism motion light','aurora'],
+ ['light gas motion metal magnetism','stellarwind'],
+ ['crystal gas light cold','halo'],
+ ['gas crystal cold light','prism'],
+ ['time gravity light shadow crystal','archive'],
+ ['shadow gravity time crystal light','chronoring'],
+ ['metal water gravity','ironworld']
+].map(([seq,out])=>Object.freeze({id:seq.replaceAll(' ','+'),inputs:Object.freeze(seq.split(' ')),out,style:BY_ID[out].shape})));
+const multiTable=new Map(MULTI.map(r=>[r.id,r]));
+for(const r of MULTI){if(![...r.inputs,r.out].every(k=>Object.hasOwn(BY_ID,k))||resolve(r.inputs[0],r.inputs[1]))throw Error('invalid multi '+r.id)}
+function sequenceStatus(inputs){const key=inputs.join('+'),r=multiTable.get(key);if(r)return {status:'success',recipe:r};return MULTI.some(r=>r.inputs.length>inputs.length&&inputs.every((v,i)=>r.inputs[i]===v))?{status:'pending'}:{status:'none'}}
+
 function reachability(){let known=new Set(STARTERS),depth=Object.fromEntries(STARTERS.map(x=>[x,0])),parents={};let change=true;while(change){change=false;for(const r of RECIPES)if(known.has(r.a)&&known.has(r.b)){let d=1+Math.max(depth[r.a],depth[r.b]);if(!known.has(r.out)||d<depth[r.out]){known.add(r.out);depth[r.out]=d;parents[r.out]=r.id;change=true}}}return {known:[...known],depth,parents}}
 class Lab{
- constructor(raw){this.known=new Set(STARTERS);this.discovered=new Set();this.history=[];this.attempts=0;this.slots=[null,null];if(raw)this.restore(raw)}
+ constructor(raw){this.known=new Set(STARTERS);this.discovered=new Set();this.history=[];this.multiHistory=[];this.timeline=[];this.attempts=0;this.slots=[null,null];if(raw)this.restore(raw)}
  has(id){return this.known.has(id)}
  select(slot,id){if(![0,1].includes(slot)||id!==null&&!this.has(id))return false;this.slots[slot]=id;return true}
  swap(){this.slots.reverse()}
@@ -181,21 +205,23 @@ class Lab{
   this.attempts++;const r=resolve(a,b);
   if(!r)return {status:'none',a,b};
   const fresh=!this.has(r.out),newRecipe=!this.discovered.has(r.id);this.known.add(r.out);this.discovered.add(r.id);
-  if(newRecipe)this.history.push(r.id);
+  if(newRecipe){this.history.push(r.id);this.timeline.push(r.id)}
   return {status:'success',...r,fresh,newRecipe}
  }
+ combineSequence(inputs){if(!Array.isArray(inputs)||inputs.length<3||!inputs.every(id=>this.has(id)))return {status:'invalid'};const v=sequenceStatus(inputs);if(v.status==='pending')return v;this.attempts++;if(v.status!=='success')return v;const r=v.recipe,fresh=!this.has(r.out),newRecipe=!this.multiHistory.includes(r.id);this.known.add(r.out);if(newRecipe){this.multiHistory.push(r.id);this.timeline.push(r.id)}return {status:'success',...r,fresh,newRecipe}}
  get recipes(){return this.history.map(id=>table.get(id))}
+ get multiRecipes(){return this.multiHistory.map(id=>multiTable.get(id))}
  get count(){return this.known.size}
- snapshot(){return {version:1,history:this.history.slice(),attempts:this.attempts,slots:this.slots.slice()}}
+ snapshot(){return {version:1,history:this.history.slice(),multiHistory:this.multiHistory.slice(),timeline:this.timeline.slice(),attempts:this.attempts,slots:this.slots.slice()}}
  restore(raw){if(raw?.version!==1||!Array.isArray(raw.history))return false;
-  this.known=new Set(STARTERS);this.discovered=new Set();this.history=[];
+  this.known=new Set(STARTERS);this.discovered=new Set();this.history=[];this.multiHistory=[];this.timeline=[];
   // Replay only reachable discoveries. A corrupted save cannot unlock a
   // result just by listing an arbitrary identifier or impossible recipe.
-  for(const key of raw.history.slice(0,RECIPES.length)){const r=table.get(key);if(!r||this.discovered.has(key)||!this.has(r.a)||!this.has(r.b))continue;this.known.add(r.out);this.discovered.add(key);this.history.push(key)}
-  this.attempts=Number.isSafeInteger(raw.attempts)&&raw.attempts>=this.history.length?raw.attempts:this.history.length;
+  for(const key of (Array.isArray(raw.timeline)?raw.timeline:raw.history).slice(0,RECIPES.length+MULTI.length)){const r=table.get(key),m=multiTable.get(key);if(r&&!this.discovered.has(key)&&this.has(r.a)&&this.has(r.b)){this.known.add(r.out);this.discovered.add(key);this.history.push(key);this.timeline.push(key)}else if(m&&!this.multiHistory.includes(key)&&m.inputs.every(id=>this.has(id))){this.known.add(m.out);this.multiHistory.push(key);this.timeline.push(key)}}
+  this.attempts=Number.isSafeInteger(raw.attempts)&&raw.attempts>=this.timeline.length?raw.attempts:this.timeline.length;
   this.slots=[0,1].map(i=>this.has(raw.slots?.[i])?raw.slots[i]:null);return true
  }
 }
-const api={ELEMENTS,STARTERS,BY_ID,RECIPES,resolve,reachability,Lab};
+const api={ELEMENTS,STARTERS,BY_ID,RECIPES,MULTI,sequenceStatus,resolve,reachability,Lab};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.NexusReactions=api;
 })(typeof window==='object'?window:globalThis);
