@@ -19,10 +19,22 @@ assert info['duplicated_by_encoder']==0 and info['dropped_by_encoder']==0,info
 assert 29.85<=rate<=30.15 and min(dt)>=.016 and p99<=.045 and max(dt)<=.055,info
 # Normalize only the already verified capture cadence. One output frame per
 # actually recorded input frame, without interpolation or generated frames.
-offset=json.loads(Path('capture-offset.json').read_text())['audio_lead_seconds']
-assert 0<=offset<.25,offset
+def first_packet_time(path,kind):
+    # Both X11 and PulseAudio deliver microsecond wallclock timestamps.
+    m=re.search(r'demuxer ->[^\n]*type:'+kind+r'\b[^\n]*?\bpkt_pts:(-?\d+)',Path(path).read_text())
+    assert m,('missing raw timestamp',path)
+    stamp=int(m.group(1))/1000000
+    assert 1700000000<stamp<2000000000,('not a wallclock timestamp',stamp)
+    return stamp
+audio_start=first_packet_time('capture-audio.log','audio')
+video_start=first_packet_time('capture.log','video')
+offset=video_start-audio_start
 audio=probe('capture-audio.wav','-show_entries','format=duration')
-assert abs(float(audio['format']['duration'])-len(pts)/30)<1.0,audio
+audio_duration=float(audio['format']['duration'])
+sync={'audio_start':audio_start,'video_start':video_start,'audio_lead_seconds':offset,'audio_duration':audio_duration,'video_duration':len(pts)/30,'audio_tail_seconds':audio_duration-offset-len(pts)/30}
+Path('capture-offset.json').write_text(json.dumps(sync,indent=2))
+print(sync,flush=True)
+assert 0.3<=offset<=15 and sync['audio_tail_seconds']>=0.05,sync
 subprocess.run(['ffmpeg','-y','-v','error','-i','capture.mp4','-ss',str(offset),'-i','capture-audio.wav','-map','0:v:0','-map','1:a:0','-vf',"setpts=N/(30*TB),subtitles=captions.srt:force_style='FontName=DejaVu Sans,FontSize=15,PrimaryColour=&H00F3F4F7,OutlineColour=&H00081220,BackColour=&H00121B29,BorderStyle=3,Outline=1,Shadow=0,Alignment=2,MarginV=8'",'-c:v','libx264','-preset','fast','-crf','18','-maxrate','1600k','-bufsize','3200k','-enc_time_base','1:30','-fps_mode','passthrough','-pix_fmt','yuv420p','-c:a','aac','-b:a','112k','-t',str(len(pts)/30),'-movflags','+faststart','NEXUS_Minesweeper_native30.mp4'],check=True)
 final=probe('NEXUS_Minesweeper_native30.mp4','-show_entries','stream=codec_type,codec_name,width,height,avg_frame_rate,nb_frames,duration:format=duration,size')
 Path('mines-film-info.json').write_text(json.dumps(final,indent=2))
