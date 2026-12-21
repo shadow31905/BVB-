@@ -20,6 +20,7 @@ jobs:
       - run: python3 tests/sector-loading-native.py
       - run: python3 tests/sector-loading-route.py
       - run: python3 tests/sector-loading-audit.py
+      - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
       - run: python3 tests/sector-loading-av.py
       - uses: actions/upload-artifact@v4
         if: always()
