@@ -1,7 +1,7 @@
-name: MATTER — native gameplay film
+name: MATTER R6.1 — BVB transition film
 on:
   push:
-    branches: [matter-p0644]
+    branches: [matter-r61-transition-film]
     paths:
       - '.github/workflows/matter-film.yml'
       - 'tests/matter-film.py'
@@ -44,7 +44,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: NEXUS-matter-film
+          name: NEXUS-transition-film
           path: |
             NEXUS_Matter_native30.mp4
             native-capture-quality.json

@@ -3,7 +3,7 @@ from playwright.sync_api import sync_playwright
 import json,subprocess,time,os
 root=Path('.')
 url='http://127.0.0.1:8765/'+json.loads((root/'current.json').read_text())['entry']
-key='nexus:matter:v1'
+key='nexus:matter:r6'
 errors=[];captions=[]
 # Reserve a logical CPU for the native recorder when the runner permits it.
 cpus=sorted(os.sched_getaffinity(0));capture_prefix=[]
@@ -42,51 +42,69 @@ with sync_playwright() as pw:
     started=time.monotonic()
     def caption(s):captions.append((time.monotonic()-started,s))
     def wait(ms):page.wait_for_timeout(ms)
+    def click(loc):
+        loc.scroll_into_view_if_needed()
+        box=loc.bounding_box()
+        if box:
+            page.mouse.move(box['x']+box['width']/2,box['y']+box['height']/2,steps=14)
+            wait(350)
+        loc.click(timeout=15000)
+        wait(500)
     def enter():
-        page.locator('#orbit61 [data-planet=arcade]').click(timeout=15000)
-        f=page.frame_locator('.ngarcframe')
-        f.locator('[data-game=matter]').click(timeout=15000)
+        f=page.frame_locator('.arc-frame')
+        click(f.locator('[data-game=matter]'))
         m=f.frame_locator('#mt-frame')
         m.locator('#screen').wait_for(timeout=15000)
         return f,m
+    def allowed(m,v):
+        deadline=time.monotonic()+8
+        while time.monotonic()<deadline:
+            if m.locator('#screen').evaluate('()=>NexusMatter.snapshot().hostAllowed')==v:return
+            wait(80)
+        raise AssertionError('MATTER host gate: '+str(v))
+    def tick(m):return m.locator('#screen').evaluate('()=>NexusMatter.engine.tick')
+    def point(m,x,y):
+        el=m.locator('#screen');el.scroll_into_view_if_needed();box=el.bounding_box();sc=min(box['width']/320,box['height']/180)
+        return box['x']+(box['width']-320*sc)/2+x*sc,box['y']+(box['height']-180*sc)/2+y*sc
     try:
-        caption('NEXUS • MATTER | Symulacja pikselowa');wait(600);f,m=enter();wait(1600)
-        if m.locator('#sound').get_attribute('aria-pressed')!='true':m.locator('#sound').click()
-        def point(x,y):
-            el=m.locator('#screen');el.scroll_into_view_if_needed();b=el.bounding_box();s=min(b['width']/320,b['height']/180)
-            return b['x']+(b['width']-320*s)/2+x*s,b['y']+(b['height']-180*s)/2+y*s
-        def put(k,x,y):
-            m.locator('#all').click();m.locator('[data-mat="'+k+'"]').click();page.mouse.click(*point(x,y));wait(500)
-        def scene(k):
-            m.locator('#scenes').click();m.locator('[data-scene="'+k+'"]').click()
-        caption('MATTER R4 • 150 materiałów');m.locator('#encyclopedia').click();wait(2000)
-        m.locator('#encySearch').fill('Bramka');m.locator('[data-ency=gateXor]').click();wait(2100);m.locator('#encyClose').click()
-        caption('Układy logiczne • przełączniki i czujniki');scene('logicR4');m.locator('#viewMode').select_option('signal');wait(1800)
-        m.locator('[data-tool=toggle]').click();page.mouse.click(*point(60,19));wait(1400)
-        assert m.locator('#screen').evaluate('()=>NexusMatter.engine.charge[NexusMatter.engine.idx(72,30)]')==1
-        caption('Zmiana stanu bramki AND • lampa gaśnie');page.mouse.click(*point(60,19));wait(1400)
-        assert m.locator('#screen').evaluate('()=>NexusMatter.engine.charge[NexusMatter.engine.idx(72,30)]')==0
-        caption('Automatyka • urządzenia pracują jednocześnie');scene('factoryR4');m.locator('#viewMode').select_option('normal');wait(3800)
-        assert m.locator('#screen').evaluate('()=>NexusMatter.engine.events.automation>0')
-        caption('Paprocie i jagody • regulowany wiatr');scene('gardenR4');m.locator('#windDir').select_option('-1,0');m.locator('#windPower').fill('80');wait(4400)
-        assert m.locator('#screen').evaluate('()=>NexusMatter.engine.events.germination>0')
-        m.locator('#windDir').select_option('1,-1');wait(2000)
-        caption('Budowanie własnych konstrukcji');scene('empty');m.locator('#pause').click()
-        m.locator('#all').click();m.locator('[data-mat=wall]').click();m.locator('[data-tool=rect]').click()
-        page.mouse.move(*point(38,60));page.mouse.down();page.mouse.move(*point(92,70),steps=12);page.mouse.up()
-        m.locator('[data-tool=rect]').click();page.mouse.move(*point(38,70));page.mouse.down();page.mouse.move(*point(48,103),steps=12);page.mouse.up()
-        m.locator('[data-tool=select]').click();page.mouse.move(*point(36,58));page.mouse.down();page.mouse.move(*point(94,105),steps=12);page.mouse.up();wait(600)
-        m.locator('#copyArea').click();m.locator('#rotateArea').click();page.mouse.move(*point(165,65));wait(1300);page.mouse.click(*point(165,65));wait(1000)
-        caption('Cofnięcie i ponowienie konstrukcji');m.locator('#undo').click();wait(700);m.locator('#redo').click();wait(800)
-        caption('Biblioteka światów • osobne zapisy');m.locator('#worlds').click();m.locator('#worldName').fill('Konstrukcja R4');m.locator('#worldSave').click()
-        m.locator('.world-row').filter(has_text='Konstrukcja R4').wait_for();wait(1400);m.locator('#worldClose').click()
-        caption('Wiele procesów na jednej planszy');scene('parallel');m.locator('#viewMode').select_option('thermal');wait(2200);m.locator('#viewMode').select_option('normal');wait(2300)
-        m.locator('#worlds').click();m.locator('#worldName').fill('Symulacja R4');m.locator('#worldSave').click()
-        m.locator('.world-row').filter(has_text='Symulacja R4').wait_for();wait(1500)
-        m.locator('.world-row').filter(has_text='Konstrukcja R4').locator('[data-world-action=load]').click();wait(1400)
-        caption('Ponownie wczytany świat • pełny stan pikseli');m.locator('#save').click();wait(2000)
-        f.locator('#mt-back').click();caption('NEXUS Arcade • MATTER R4');wait(1200)
-        print('Actual gameplay captured:',time.monotonic()-started,'seconds')
+        caption('BVB / NEXUS • wybór pojedynku');wait(1800)
+        click(page.locator('#orbit61 [data-planet=arena]'))
+        click(page.locator('[data-context06=progress]'))
+        click(page.locator('[data-rule06=classic]'))
+        click(page.locator('#matchStart'))
+        click(page.locator('[data-draft]').first)
+        page.wait_for_function("document.body.dataset.phase==='aim'",timeout=25000)
+        caption('BVB • arena i przycisk Arcade w rogu');wait(2500)
+        click(page.locator('#ngArc'))
+        caption('BVB → Arcade • wybieramy MATTER R6.1');wait(1800)
+        f,m=enter();allowed(m,True)
+        caption('MATTER • piaskownica działa wewnątrz BVB');wait(2200)
+        click(m.locator('#r6Open'));click(m.locator('#r6Demo2'));click(m.locator('#r6ResetView'))
+        wait(1000)
+        def ram():
+            return m.locator('#screen').evaluate("()=>{let e=NexusMatter.engine,i=e.idx(140,120);return e.mem(i).byteMem?.[12]}")
+        assert ram()==0,ram()
+        caption('Przełącznik zapisuje wartość 65 w pamięci RAM')
+        click(m.locator('[data-tool=toggle]'))
+        xy=point(m,140.5,133.5);page.mouse.move(*xy,steps=16);wait(500);page.mouse.click(*xy);wait(1900)
+        assert ram()==65,ram()
+        caption('MATTER → BVB • zamykamy panel, nie resetujemy świata')
+        click(page.locator('#ngArc'));allowed(m,False);t=tick(m);wait(2000);assert tick(m)==t
+        caption('BVB → MATTER • ponownie otwieramy tę samą minigrę')
+        click(page.locator('#ngArc'));allowed(m,True);wait(2000);assert ram()==65 and tick(m)>t
+        caption('Wartość 65 zachowana • symulacja wznowiona');wait(2200)
+        click(page.locator('#ngArc'));allowed(m,False)
+        caption('Powrót do BVB • uruchamiamy walkę')
+        click(page.locator('#fightStart'))
+        page.wait_for_function("window.Nexus60?.session?.world?.status==='fight'",timeout=25000)
+        wait(1200)
+        caption('Podczas pojedynku • otwieramy Arcade')
+        click(page.locator('#ngArc'));allowed(m,True);wait(1200)
+        assert ram()==65
+        caption('BVB i MATTER • dwa niezależne stany');wait(1300)
+        click(page.locator('#ngArc'));allowed(m,False)
+        caption('MATTER → BVB • powrót do pojedynku');wait(3000)
+        print('PASS: bidirectional transitions, saved RAM and host gating; seconds:',time.monotonic()-started,flush=True)
     finally:
         if rec.poll() is None:rec.stdin.write(b'q\n');rec.stdin.flush()
         assert rec.wait(timeout=45)==0
