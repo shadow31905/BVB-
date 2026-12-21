@@ -65,44 +65,43 @@ with sync_playwright() as pw:
         raise AssertionError('MATTER host gate: '+str(v))
     measurements={}
     try:
-        caption('NEXUS P06.7 • Menu główne');wait(2200)
-        click(page.locator('#orbit61 [data-planet=event]'))
-        page.locator('#cxOrbit[open]').wait_for(timeout=20000)
-        assert page.evaluate("NexusChristmasTransit.last.status==='ready'")
+        caption('NEXUS P06.7.1 · Menu główne');wait(1800)
+        # Actual coordinate click; moving orbital elements must not trigger Playwright stability waits.
+        loc=page.locator('#orbit61 [data-planet=event]')
+        box=loc.bounding_box();assert box
+        page.mouse.move(box['x']+box['width']/2,box['y']+box['height']/2,steps=12);wait(350)
+        box=loc.bounding_box();page.mouse.click(box['x']+box['width']/2,box['y']+box['height']/2)
+        caption('Fabryka · rzeczywiste ładowanie i kolejność produkcji')
+        page.locator('#cxTransit[open]').wait_for(timeout=5000)
+        wait(900);page.screenshot(path='christmas-factory.png')
+        page.locator('#cxOrbit[open]').wait_for(timeout=30000)
         measurements['normal']=page.evaluate('NexusChristmasTransit.last')
-        caption('Christmas Event • sześć planet i centralna Gwiazda');wait(3500)
+        assert measurements['normal']['status']=='ready' and measurements['normal']['visual']==4,measurements
+        assert [x['units'] for x in measurements['normal']['history']]==list(range(1,10))
+        caption('Christmas Event · gotowa świąteczna Orbita');wait(4200)
         page.screenshot(path='christmas-orbit.png')
-        caption('Gwiazda • szybki dostęp do sześciu sektorów')
+        caption('Gwiazda · szybka nawigacja')
         click(page.locator('#cxOrbit [data-xo-star]'))
         assert page.locator('#cxOrbit .xo-quick').is_visible()
-        assert page.locator('#cxOrbit [data-xo-jump]').count()==6
-        page.screenshot(path='christmas-quick.png');wait(2300)
+        page.screenshot(path='christmas-quick.png');wait(1800)
         click(page.locator('#cxOrbit .xo-quick [data-xo-close]'))
-        caption('Christmas Event → Menu • odlot z planety')
+        caption('Powrót na główną Orbitę')
         page.locator('#cxOrbit [data-xo-back]').click()
         page.locator('#cxTransit[open]').wait_for(timeout=5000)
         wait(450);page.screenshot(path='christmas-return.png')
         page.locator('#cxTransit').wait_for(state='hidden')
         page.locator('#orbit61 .o61-stage').wait_for(state='visible')
         measurements['return']=page.evaluate('NexusChristmasTransit.last')
-        assert measurements['return']['status']=='ready'
-        caption('Menu główne • ponowne wejście');wait(1800)
-        caption('Menu → Event • kontrolowane wydłużenie odczytu grafik')
-        page.evaluate("""()=>{const decode=HTMLImageElement.prototype.decode;HTMLImageElement.prototype.decode=function(){return decode.call(this).then(()=>new Promise(r=>setTimeout(r,3000)))}}""")
-        click(page.locator('#orbit61 [data-planet=event]'))
-        page.locator('#cxTransit[open]').wait_for()
-        page.wait_for_function('NexusChristmasTransit.inspect()?.frames>20')
-        page.screenshot(path='christmas-factory.png')
-        page.locator('#cxOrbit[open]').wait_for(timeout=20000)
-        measurements['factory']=page.evaluate('NexusChristmasTransit.last')
-        assert measurements['factory']['status']=='ready'
-        caption('Nowa świąteczna Orbita • menu docelowe')
-        wait(5000)
-        measurements['orbit']=page.evaluate('NexusChristmasOrbit.inspect()')
-        assert measurements['orbit']['planets']==['campaign','modes','arcade','rewards','market','puzzles']
+        caption('Ponowne wejście · zasoby w pamięci');wait(1200)
+        box=loc.bounding_box();page.mouse.move(box['x']+box['width']/2,box['y']+box['height']/2,steps=12);wait(250)
+        box=loc.bounding_box();page.mouse.click(box['x']+box['width']/2,box['y']+box['height']/2)
+        page.locator('#cxOrbit[open]').wait_for(timeout=15000)
+        measurements['cached']=page.evaluate('NexusChristmasTransit.last')
+        assert measurements['cached']['status']=='ready'
+        caption('Christmas Event · bez sztucznego opóźniania odczytu');wait(2800)
         assert page.evaluate('JSON.stringify(NexusChristmas59.snapshot())')==before
         Path('christmas-recording.json').write_text(json.dumps(measurements,indent=2))
-        print('PASS: native menu to Christmas orbit, factory, six planets, quick navigation, return and unchanged save',json.dumps(measurements),flush=True)
+        print('PASS: actual cold and cached entry, ordered production, original save',json.dumps(measurements),flush=True)
     finally:
         if rec.poll() is None:rec.stdin.write(b'q\n');rec.stdin.flush()
         assert rec.wait(timeout=45)==0

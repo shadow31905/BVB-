@@ -22,19 +22,19 @@ const mix=(a,b,t)=>a+(b-a)*t;
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 function rnd(seed){return()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)}
 function circle(c,x,y,r,color){c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=color;c.fill()}
-function planetArt(s){
+async function planetArt(s,alive){
  const N=256,c=document.createElement('canvas');c.width=c.height=N;const ctx=c.getContext('2d'),im=ctx.createImageData(N,N),d=im.data,R=N*.43,low=rgb(s.dark),hi=rgb(s.light),rim=rgb(s.color);
  function hash(x,y,z){let a=Math.imul(x,374761393)^Math.imul(y,668265263)^Math.imul(z,1442695041)^s.seed;a=Math.imul(a^(a>>>13),1274126177);return ((a^(a>>>16))>>>0)/4294967295}
  function noise(x,y,z){let X=Math.floor(x),Y=Math.floor(y),Z=Math.floor(z),u=x-X,v=y-Y,w=z-Z;u=u*u*(3-2*u);v=v*v*(3-2*v);w=w*w*(3-2*w);return mix(mix(mix(hash(X,Y,Z),hash(X+1,Y,Z),u),mix(hash(X,Y+1,Z),hash(X+1,Y+1,Z),u),v),mix(mix(hash(X,Y,Z+1),hash(X+1,Y,Z+1),u),mix(hash(X,Y+1,Z+1),hash(X+1,Y+1,Z+1),u),v),w)}
  function fb(x,y,z){let a=0,k=.55;for(let i=0;i<4;i++){a+=noise(x,y,z)*k;x*=2.1;y*=2.1;z*=2.1;k*=.48}return a}
- for(let y=0;y<N;y++)for(let x=0;x<N;x++){let nx=(x-N/2)/R,ny=(y-N/2)/R,r=nx*nx+ny*ny;if(r>1)continue;let nz=Math.sqrt(1-r),i=(y*N+x)*4,f=fb(nx*4+10,ny*4+17,nz*4+3),b=fb(nx*13,ny*13,nz*13+2),lat=Math.asin(ny),lon=Math.atan2(nx,nz),v=clamp((f-.25)*2),line=0;
+ for(let y=0;y<N;y++){if(y%16===0){await new Promise(r=>requestAnimationFrame(r));if(!alive())throw Error('Anulowano')}for(let x=0;x<N;x++){let nx=(x-N/2)/R,ny=(y-N/2)/R,r=nx*nx+ny*ny;if(r>1)continue;let nz=Math.sqrt(1-r),i=(y*N+x)*4,f=fb(nx*4+10,ny*4+17,nz*4+3),b=fb(nx*13,ny*13,nz*13+2),lat=Math.asin(ny),lon=Math.atan2(nx,nz),v=clamp((f-.25)*2),line=0;
  if(s.theme==='ice')v=clamp(v+Math.pow(Math.abs(ny),3)*.65+Math.pow(1-Math.abs(b-.48)*2,10)*.24);
  if(s.theme==='bands'){line=Math.pow(.5+.5*Math.sin(lat*16+f*7+lon*2),5);v=clamp(v*.63+line*.62)}
  if(s.theme==='gold'){line=Math.pow(1-Math.abs(Math.sin(lat*24+f*3)),10);v=clamp(v*.8+line*.45)}
  if(s.theme==='grid'){line=Math.max(Math.pow(1-Math.abs(Math.sin(lon*14+f*.7)),25),Math.pow(1-Math.abs(Math.sin(lat*13+f*.6)),25));v=clamp(v*.58+line*.5)}
  let lit=.13+.87*Math.pow(clamp(-nx*.52-ny*.44+nz*.73),.92),edge=Math.pow(1-nz,2)*.55,spark=Math.pow(clamp((b-.62)*5),4)*35,grain=(hash(x,y,7)-.5)*7;
  for(let k=0;k<3;k++)d[i+k]=clamp((mix(low[k],hi[k],v)+grain+spark)*lit+rim[k]*edge+line*rim[k]*.11,0,255);d[i+3]=255*clamp((1-Math.sqrt(r))*R);
- }ctx.putImageData(im,0,0);
+ }}ctx.putImageData(im,0,0);
  // Snow cap sparkles and glassy atmospheric rim.
  ctx.save();ctx.translate(N/2,N/2);ctx.strokeStyle=s.color+'8a';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(0,0,R,-2.8,-.4);ctx.stroke();ctx.restore();
  return c.toDataURL('image/png');
@@ -93,7 +93,23 @@ function stop(){if(raf)cancelAnimationFrame(raf);raf=0;last=0}
 html.addEventListener('close',stop);
 $('[data-xo-motion]').onclick=()=>{motion=!motion;$('[data-xo-motion]').setAttribute('aria-pressed',String(motion));$('[data-xo-motion]').textContent='Animacje: '+(motion?'WŁ.':'WYŁ.');wake()};
 new ResizeObserver(()=>{if(html.open)wake()}).observe(stage);
-function prepare(callbacks){api=callbacks;buttons.forEach((b,i)=>{const im=b.querySelector('img');if(!im.getAttribute('src'))im.src=planetArt(sectors[i])});return html}
+async function prepare(callbacks,{alive,report}){
+ api=callbacks;
+ const check=()=>{if(!alive())throw Error('Anulowano')};
+ function limit(p,label){let id;return Promise.race([p,new Promise((_,reject)=>{id=setTimeout(()=>reject(Error(label)),12000)})]).finally(()=>clearTimeout(id))}
+ check();if(buttons.length!==6||!star.querySelector('svg')||!quick.querySelector('[data-xo-jump]'))throw Error('Niekompletna nawigacja');
+ report(1,1,'Interfejs i nawigacja gotowe');
+ for(let i=0;i<buttons.length;i++){
+  check();const im=buttons[i].querySelector('img');
+  if(!im.getAttribute('src')||(im.complete&&im.naturalWidth!==256)){const art=await planetArt(sectors[i],alive);check();im.src=art}
+  await limit(im.decode(),'Grafika: '+sectors[i].name);check();
+  if(im.naturalWidth!==256)throw Error('Nieprawidłowa grafika: '+sectors[i].name);
+  report(i+2,i===5?2:1,'Grafiki planet '+(i+1)+'/6 · '+sectors[i].name);
+  await new Promise(r=>requestAnimationFrame(r));
+ }
+ check();if(document.fonts)await limit(document.fonts.ready,'Czcionki');check();report(8,3,'Grafiki i czcionki gotowe');
+ return html
+}
 function show(){if(html.open)return;selected=null;quick.hidden=true;inspector.hidden=true;star.setAttribute('aria-expanded','false');buttons.forEach(b=>b.setAttribute('aria-pressed','false'));html.showModal();frames=0;wake()}
 return Object.freeze({prepare,show,inspect:()=>({open:html.open,selected,quick:!quick.hidden,frames,motion,layout:layout?{...layout}:null,planets:sectors.map(x=>x.id)})});
 })();

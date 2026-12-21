@@ -1,11 +1,7 @@
-name: NEXUS — P06.7 Menu to Christmas orbit
+name: NEXUS — P06.7.1 logical Christmas loading
 on:
   push:
-    branches: [christmas-orbit-film-p067]
-    paths:
-      - '.github/workflows/christmas-orbit-film.yml'
-      - 'tests/christmas-orbit-film.py'
-      - 'tests/christmas-orbit-capture-quality.py'
+    branches: [christmas-loading-p0671]
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,6 +17,11 @@ jobs:
           sudo apt-get install -y xvfb ffmpeg openbox xdotool wmctrl pulseaudio pulseaudio-utils fonts-dejavu-core
           python3 -m pip install playwright
           python3 -m playwright install --with-deps chromium
+          node --check christmas-transit.js
+          node --check christmas-orbit.js
+          node tests/christmas-expedition-core.cjs
+      - name: Browser regression on three viewports
+        run: python3 tests/christmas-orbit-browser.py
       - name: Capture actual game at measured 30 FPS
         run: |
           set -e
@@ -35,7 +36,7 @@ jobs:
           python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/matter-http.log 2>&1 &
           python3 tests/christmas-orbit-film.py
           python3 tests/christmas-orbit-capture-quality.py
-          ffmpeg -hide_banner -i NEXUS_P067_Menu_Christmas.mp4 -af volumedetect -vn -f null - 2>matter-audio-info.txt
+          ffmpeg -hide_banner -i NEXUS_P0671_Logical_Loading.mp4 -af volumedetect -vn -f null - 2>matter-audio-info.txt
           python3 - <<'PY'
           import pathlib,re
           m=re.search(r'max_volume:\s*(-?[\d.]+)\s*dB',pathlib.Path('matter-audio-info.txt').read_text())
@@ -46,7 +47,7 @@ jobs:
         with:
           name: NEXUS-christmas-orbit-film
           path: |
-            NEXUS_P067_Menu_Christmas.mp4
+            NEXUS_P0671_Logical_Loading.mp4
             native-capture-quality.json
             christmas-film-info.json
             matter-audio-info.txt
@@ -55,11 +56,17 @@ jobs:
             capture-offset.json
             captions.srt
             christmas-recording.json
+            christmas-orbit-evidence/
             christmas-factory.png
             christmas-orbit.png
             christmas-quick.png
             christmas-return.png
           retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: NEXUS-christmas-loading-build
+          path: BVB_NEXUS_V61_WEB_P06_1_PROFILE.html
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

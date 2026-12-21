@@ -1,6 +1,6 @@
 {
-  "version": "P06.7-dev-christmas-orbit",
-  "label": "NEXUS V61 — Christmas 2.0 orbital menu",
+  "version": "P06.7.1-dev-christmas-loading",
+  "label": "NEXUS V61 — Christmas ordered loading",
   "entry": "BVB_NEXUS_V61_WEB_P06_1_PROFILE.html",
   "steps": [
     "build.py",

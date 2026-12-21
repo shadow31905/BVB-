@@ -17,13 +17,17 @@ try:
    p.locator('.nxintro').wait_for(state='hidden',timeout=60000)
    p.locator('#orbit61 .o61-stage').wait_for(state='visible',timeout=60000)
    before=p.evaluate("JSON.stringify(NexusChristmas59.snapshot())")
-   p.evaluate("""()=>{const d=HTMLImageElement.prototype.decode;HTMLImageElement.prototype.decode=function(){return d.call(this).then(()=>new Promise(r=>setTimeout(r,750)))}}""")
    p.locator('#orbit61 [data-planet=event]').click()
    p.locator('#cxTransit[open]').wait_for()
    p.wait_for_function('NexusChristmasTransit.inspect()?.frames>2')
    if name=='desktop':p.screenshot(path=str(out/'factory.png'))
    p.locator('#cxOrbit[open]').wait_for(timeout=20000)
    assert p.evaluate("NexusChristmasTransit.last.status==='ready' && NexusChristmasTransit.last.completed===4")
+   load=p.evaluate('NexusChristmasTransit.last')
+   assert [e['units'] for e in load['history']]==list(range(1,10)),load
+   assert load['visual']==4 and load['percent']==100 and load['frames']>=30,load
+   assert all(a['ms']<=b['ms'] for a,b in zip(load['history'],load['history'][1:])),load
+   print('PASS ordered cold loading '+name+' '+json.dumps(load),flush=True)
    p.wait_for_function('NexusChristmasOrbit.inspect().frames>5')
    s=p.evaluate('NexusChristmasOrbit.inspect()')
    assert s['planets']==['campaign','modes','arcade','rewards','market','puzzles'],s
@@ -86,6 +90,22 @@ try:
    assert not p.locator('#cxOrbit').is_visible()
    p.wait_for_timeout(900)
    assert not p.locator('#cxOrbit').is_visible()
+   # Retry after an injected decode failure; actual normal runs above are unmodified.
+   if name=='desktop':
+    p.evaluate("""()=>{const d=HTMLImageElement.prototype.decode;let fail=true;HTMLImageElement.prototype.decode=function(){if(fail&&this.closest('#cxOrbit')){fail=false;return Promise.reject(Error('test-decode'))}return d.call(this)}}""")
+    p.locator('#orbit61 [data-planet=event]').click()
+    p.locator('#cxTransit [data-retry]').wait_for(timeout=15000)
+    assert not p.locator('#cxOrbit').is_visible()
+    p.locator('#cxTransit [data-retry]').click()
+    p.locator('#cxOrbit[open]').wait_for(timeout=15000)
+    assert p.evaluate("NexusChristmasTransit.last.status==='ready'")
+    p.locator('#cxOrbit [data-xo-back]').click()
+    p.locator('#cxTransit').wait_for(state='hidden')
+    p.emulate_media(reduced_motion='reduce')
+    p.locator('#orbit61 [data-planet=event]').click()
+    p.locator('#cxOrbit[open]').wait_for(timeout=15000)
+    assert p.evaluate("!NexusChristmasTransit.last.animated && NexusChristmasTransit.last.units===9")
+    print('PASS decode failure, retry, cached assets and reduced motion',flush=True)
    assert not errors,errors
    results.append({'viewport':name,'planets':6,'quickRoutes':6,'legacyRoutes':3,'saveUnchanged':True,'errorCount':len(errors),'return':'ready','labelCollisions':0})
    print('PASS '+name+' six planets, quick navigation, legacy tabs, motion, departure, cancellation and save preservation',flush=True)
