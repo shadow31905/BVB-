@@ -2,7 +2,7 @@ window.NexusChristmasExpeditionCore=(function ExpeditionCore(){
 'use strict';
 const freeze=x=>Object.freeze(x);
 const puzzles=freeze([
-{id:'bells',name:'Melodia świąt',missions:1,reward:40,clue:'Na dzwonnicy odczytaj osiem symboli od lewej do prawej.',hint:'Zacznij od gwiazdy, a nie od pierwszego dzwonka.'},
+{id:'bells',name:'Melodia świąt',missions:1,reward:40,clue:'Na dzwonnicy odczytaj osiem symboli od lewej do prawej.',hint:'Pierwszy symbol to płatek śniegu, a kolejność odczytaj z tablicy.'},
 {id:'ornaments',name:'Zaginione ozdoby',missions:2,reward:55,clue:'Wzór dziesięciu ozdób ukryto w oknie pracowni.',hint:'Ustaw ozdoby zgodnie z kolejnością znaków na szybie.'},
 {id:'star',name:'Tajemnica Gwiazdy',missions:3,reward:70,clue:'Na mapie obserwatorium znajdziesz kierunki i połączenia gwiazd.',hint:'Obróć każdy fragment do kierunku wskazanego przez jego promień.'},
 {id:'letter',name:'List Mikołaja',missions:4,reward:85,clue:'Trzy fragmenty listu znajdują się przy poczcie, latarni i w lesie.',hint:'Cofnij każdą literę o trzy miejsca w alfabecie A–Z.'},

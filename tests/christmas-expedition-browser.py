@@ -36,7 +36,7 @@ try:
   p.locator('#christmas59 [data-c59=close]').click()
   p.locator('#cxTransit[open]').wait_for()
   p.screenshot(path=str(out/'return.png'))
-  p.locator('#cxTransit[open]').wait_for(state='detached',timeout=15000) if False else p.locator('#cxTransit').wait_for(state='hidden',timeout=15000)
+  p.locator('#cxTransit').wait_for(state='hidden',timeout=15000)
   assert p.evaluate("NexusChristmasTransit.last.kind==='return'&&NexusChristmasTransit.last.status==='ready'")
   p.locator('#orbit61 .o61-stage').wait_for(state='visible')
   # Fixture: previously earned mission claims; only the test changes this save.
