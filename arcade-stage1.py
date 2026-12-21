@@ -46,7 +46,7 @@ a=s.index('const Orbit61=(()=>{')
 b=s.index('window.NexusOrbit61=Orbit61;',a)
 orbit=s[a:b]
 assert 'P06.1' in orbit
-orbit=orbit.replace('P06.1','P06.4.4-MATTER').replace('Profil: centrum dowodzenia, misje, poziomy, historia i osiągnięcia.','Arcade: Minesweeper — 100 poziomów, pięć trudności i dwa tryby.')
+orbit=orbit.replace('P06.1','P06.4.4-MATTER-R6.1').replace('Profil: centrum dowodzenia, misje, poziomy, historia i osiągnięcia.','Arcade: MATTER R6.1 — elektronika, pamięć, konstrukcje i symulacja pikselowa.')
 s=s[:a]+orbit+s[b:]
 # One parent-owned clock and save, shared by every Arcade iframe. No off-site accrual.
 core=(root/'cookie-works.js').read_text(encoding='utf-8')
@@ -59,4 +59,4 @@ assert sep and '</body>' in tail, 'host injection: outer main script missing'
 s=head+'\n'+core+'\n'+host+'\n'+sep+tail
 # The underlying BVB combat roster is unrelated and remains untouched.
 p.write_bytes(s.encode('utf-8'))
-print('Arcade stage I: Stack Tower, Cookie Clicker, Flow Free and Minesweeper. Historical saves untouched.',p.stat().st_size,hashlib.sha256(p.read_bytes()).hexdigest())
+print('Arcade stage I: Stack Tower, Cookie Clicker, Flow Free, Minesweeper and MATTER R6.1. Historical saves untouched.',p.stat().st_size,hashlib.sha256(p.read_bytes()).hexdigest())

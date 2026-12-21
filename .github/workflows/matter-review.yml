@@ -1,7 +1,7 @@
 name: MATTER — NEXUS browser acceptance
 on:
   push:
-    branches: [matter-p0644]
+    branches: [matter-p0644, matter-r61-integration]
     paths:
       - '.github/workflows/matter-review.yml'
       - 'matter-*.html'

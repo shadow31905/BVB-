@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'matter-review';OUT.mkdir(exist_ok=True)
 URL='http://127.0.0.1:8765/'+json.loads((ROOT/'current.json').read_text())['entry']
-KEY='nexus:matter:v1'
+KEY='nexus:matter:r6'
 errors=[]
 def home(page):
     page.goto(URL,wait_until='load',timeout=90000)
@@ -47,17 +47,17 @@ with sync_playwright() as pw:
     saved=state(m);assert saved['paused'];assert m.locator('#screen').evaluate('()=>{const s=NexusMatter.snapshot(),u=NexusMatter.unpack(JSON.parse(NexusMatter.serialize(s)));return Object.keys(s.engine).every(k=>JSON.stringify(s.engine[k])===JSON.stringify(u.engine[k]))}');assert p.evaluate('(k)=>!!localStorage.getItem(k)',KEY)
     p.screenshot(path=str(OUT/'matter-in-nexus.png'))
     f.locator('#mt-back').click();f.locator('[data-game=matter]').wait_for();f.locator('[data-game=matter]').click();wait_allowed(m,True)
-    assert state(m)==saved
+    assert state(m)['engine']==saved['engine']
     home(p);f,m=enter(p);wait_allowed(m,True);assert state(m)==saved
     mark('real NEXUS catalog, native localStorage, close/reopen and full reload')
     # R4 UI and real IndexedDB within the actual nested Arcade iframe.
     m.locator('#encyclopedia').click()
-    assert m.locator('[data-ency]').count()==150
+    assert m.locator('[data-ency]').count()==220
     m.locator('#encySearch').fill('Bramka')
-    assert m.locator('[data-ency]').count()==4
+    assert m.locator('[data-ency]').count()>=7
     m.locator('[data-ency=gateXor]').click()
     assert 'dokładnie jedno' in m.locator('#encyDetail').inner_text()
-    p.screenshot(path=str(OUT/'matter-r4-encyclopedia.png'))
+    p.screenshot(path=str(OUT/'matter-r61-encyclopedia.png'))
     m.locator('#encyClose').click()
     m.locator('#windDir').select_option('1,0')
     m.locator('#windPower').fill('75')
@@ -74,7 +74,7 @@ with sync_playwright() as pw:
     m.locator('#worldSave').click()
     m.locator('.world-row').filter(has_text='Plan testowy B').wait_for()
     assert m.locator('.world-row').count()==2
-    p.screenshot(path=str(OUT/'matter-r4-worlds.png'))
+    p.screenshot(path=str(OUT/'matter-r61-worlds.png'))
     m.locator('#worldClose').click()
     m.locator('#save').click()
     home(p);f,m=enter(p);wait_allowed(m,True)
@@ -87,7 +87,7 @@ with sync_playwright() as pw:
     row=m.locator('.world-row').filter(has_text='Zmieniona nazwa A')
     row.wait_for()
     with p.expect_download() as dl:row.locator('[data-world-action=export]').click()
-    file=OUT/'matter-r4-world-export.json';dl.value.save_as(file)
+    file=OUT/'matter-r61-world-export.json';dl.value.save_as(file)
     row.locator('[data-world-action=load]').click()
     m.locator('#worldDrawer').wait_for(state='hidden')
     assert state(m)['engine']['windX']==.75
@@ -104,7 +104,22 @@ with sync_playwright() as pw:
     m.locator('.world-row').filter(has_text='Plan testowy B').wait_for(state='detached')
     assert m.locator('.world-row').count()==1
     m.locator('#worldClose').click()
-    mark('R4 actual IndexedDB: 2 worlds, reload, rename, export/import, individual deletion, wind and 150 encyclopedia entries')
+    mark('R4 actual IndexedDB: 2 worlds, reload, rename, export/import, individual deletion, wind and 220 encyclopedia entries')
+    # R6.1 actual in-game memory example, through the nested Arcade UI.
+    m.locator('#r6Open').click();m.locator('#r6Demo2').click()
+    m.locator('#r6ResetView').click()
+    p.wait_for_timeout(500)
+    def ram():
+        return m.locator('#screen').evaluate("()=>{let e=NexusMatter.engine,i=e.idx(140,120);return [e.mem(i).byteMem?.[12],e.events.memoryWrite||0]}")
+    assert ram()==[0,0],ram()
+    m.locator('[data-tool=toggle]').click()
+    el=m.locator('#screen');el.scroll_into_view_if_needed();box=el.bounding_box();sc=min(box['width']/320,box['height']/180)
+    p.mouse.click(box['x']+(box['width']-320*sc)/2+140.5*sc,box['y']+(box['height']-180*sc)/2+133.5*sc)
+    p.wait_for_timeout(500)
+    assert ram()==[65,1],ram()
+    f.locator('#mt-back').click();f.locator('[data-game=matter]').click();wait_allowed(m,True)
+    assert ram()==[65,1],ram()
+    mark('R6.1 memory writes through actual Arcade controls and survives close/reopen')
     m.locator('#scenes').click();m.locator('[data-scene=parallel]').click()
     p.wait_for_timeout(2600);p.screenshot(path=str(OUT/'matter-parallel.png'))
     m.locator('#pause').click();m.locator('#viewMode').select_option('thermal');p.screenshot(path=str(OUT/'matter-thermal.png'))

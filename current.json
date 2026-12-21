@@ -1,6 +1,6 @@
 {
-  "version": "P06.4.4-MATTER",
-  "label": "NEXUS V61 — MATTER R4 independent acceptance",
+  "version": "P06.4.4-MATTER-R6.1",
+  "label": "NEXUS V61 — MATTER R6.1 integration",
   "entry": "BVB_NEXUS_V61_WEB_P06_1_PROFILE.html",
   "steps": [
     "build.py",
