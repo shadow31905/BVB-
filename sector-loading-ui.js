@@ -9,7 +9,7 @@ window.NexusSectorLoading=(()=>{
     const host=document.querySelector('#page #roomContent')||document.querySelector('#page');
     if(!host||host.querySelector('#nxSectorLoadingSettings'))return;
     const section=document.createElement('section');section.id='nxSectorLoadingSettings';section.className='sheet60 settings60';
-    section.innerHTML='<h3>Ekrany ładowania NEXUS</h3><p>Ustawienia demonstracji sektora Graj. Nie zmieniają właściwej walki.</p>';
+    section.innerHTML='<h3>Ekrany ładowania NEXUS</h3><p>Ustawienia ekranów ładowania sektorów. Nie zmieniają rozgrywki ani zapisów.</p>';
     for(const [k,label] of [['enabled','Ekrany ładowania'],['demo','Runda pokazowa'],['fx','Dźwięki walki'],['music','Muzyka ładowania'],['tips','Wskazówki'],['adaptive','Adaptacyjna jakość']]){
       const row=document.createElement('label');row.className='formrow';const input=document.createElement('input');input.type='checkbox';input.name=k;input.checked=prefs[k];row.append(label,input);section.append(row);
     }
