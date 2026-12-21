@@ -1,0 +1,68 @@
+name: NEXUS — Five sector loading film
+on:
+  push:
+    branches: [sector-pack-film-p065]
+    paths:
+      - '.github/workflows/sector-pack-film.yml'
+      - 'tests/sector-pack-film.py'
+      - 'tests/sector-pack-quality.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  film:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 build_current.py
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb ffmpeg openbox xdotool wmctrl pulseaudio pulseaudio-utils fonts-dejavu-core
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - name: Capture actual game at measured 30 FPS
+        run: |
+          set -e
+          Xvfb :99 -screen 0 1280x720x24 &
+          export DISPLAY=:99
+          sleep 1
+          openbox >/tmp/openbox.log 2>&1 &
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=matter_capture
+          pactl set-default-sink matter_capture
+          export PULSE_SINK=matter_capture
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/matter-http.log 2>&1 &
+          python3 tests/sector-pack-film.py
+          python3 tests/sector-pack-quality.py
+          ffmpeg -hide_banner -i NEXUS_5_Sectors.mp4 -af volumedetect -vn -f null - 2>matter-audio-info.txt
+          python3 - <<'PY'
+          import pathlib,re
+          m=re.search(r'max_volume:\s*(-?[\d.]+)\s*dB',pathlib.Path('matter-audio-info.txt').read_text())
+          assert m and float(m.group(1))>-60
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: NEXUS-sector-pack-film
+          path: |
+            NEXUS_5_Sectors.mp4
+            native-capture-quality.json
+            sector-film-info.json
+            matter-audio-info.txt
+            capture.log
+            capture-audio.log
+            capture-offset.json
+            captions.srt
+            sector-recording.json
+            '*-loading.png'
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: NEXUS-sector-raw-debug
+          path: |
+            capture.mp4
+            capture-audio.wav
+            captions.srt
+          retention-days: 7
