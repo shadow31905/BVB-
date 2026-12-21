@@ -13,6 +13,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           python3 build_current.py
+          node --check sector-loading-texture.js
           node --check sector-loading-battle.js
           node --check sector-loading-ui.js
           python3 -m pip install playwright
@@ -20,11 +21,33 @@ jobs:
       - run: python3 tests/sector-loading-native.py
       - run: python3 tests/sector-loading-route.py
       - run: python3 tests/sector-loading-audit.py
-      - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
-      - run: python3 tests/sector-loading-av.py
+      - run: python3 tests/sector-loading-texture.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: sector-loading-av-results
+          name: sector-loading-build
+          path: |
+            BVB_NEXUS_V61_WEB_P06_1_PROFILE.html
+            build-info.json
+          if-no-files-found: warn
+  measurement:
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [av, performance]
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 build_current.py
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+          sudo apt-get update -qq && sudo apt-get install -y ffmpeg
+      - run: python3 tests/sector-loading-av.py --suite ${{ matrix.suite }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sector-loading-${{ matrix.suite }}-results
           path: sector-loading-av-results/
           if-no-files-found: warn

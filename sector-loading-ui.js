@@ -124,10 +124,11 @@ window.NexusSectorLoading=(()=>{
     active=null;
     cancelAnimationFrame(a.raf);
     a.demo?.dispose();
+    const textureStats=a.textures?.stats();a.textures?.dispose();
     for(const [el,prior,visibility] of a.inert||[])if(el.isConnected){el.inert=prior;el.style.visibility=visibility;}
     if(a.ac)a.ac.close().catch(()=>{});
     document.removeEventListener('keydown',a.keys,true);
-    last={status,completed:a.completed,frames:a.frames,session:a.id,rounds:a.rounds||0,error:a.error||null,renderError:a.renderError||null,switches:a.switches,attempts:a.attempts,targetFPS:a.targetFPS,meanRenderMs:a.frames?a.renderMs/a.frames:0,frameCallbacks:a.frameCallbacks,skippedFrames:a.skippedFrames};
+    last={status,completed:a.completed,frames:a.frames,session:a.id,rounds:a.rounds||0,error:a.error||null,renderError:a.renderError||null,switches:a.switches,attempts:a.attempts,targetFPS:a.targetFPS,meanRenderMs:a.frames?a.renderMs/a.frames:0,frameCallbacks:a.frameCallbacks,skippedFrames:a.skippedFrames,textureStats};
     a.root.remove();
     if(back&&a.entered)a.back();
     else if(back&&a.focus?.isConnected)a.focus.focus({preventScroll:true});
@@ -239,6 +240,7 @@ window.NexusSectorLoading=(()=>{
     document.body.append(root);
     const a=active={id:++seq,root,canvas:root.querySelector('canvas'),focus,open,back,completed:0,frames:0,attempts:0,entered:false,busy:false,prev:0,details:false,switches:0,renderMs:0,cost:0,targetFPS:prefs.fps==='auto'?(Number(Visual60.prefs.fps)||60):Number(prefs.fps),inert:[],refreshSamples:0,frameCallbacks:0,skippedFrames:0};
     a.canvas.getContext('2d',{alpha:false,desynchronized:true});
+    a.textures=window.NexusSectorLoadingTextures.install(a.canvas);
     for(const el of document.body.children){if(el===root||el.tagName==='SCRIPT'||el.tagName==='STYLE')continue;a.inert.push([el,el.inert,el.style.visibility]);el.inert=true;el.style.visibility='hidden';}
     if(!prefs.tips)root.querySelector('[data-tip]').hidden=true;
     if(!prefs.demo){const board=root.querySelector('.sl-battle');board.classList.add('sl-static');const img=document.createElement('img');img.alt='Planeta Graj';const original=document.querySelector('#orbit61 [data-planet=arena] img');if(original)img.src=original.src;board.append(img);root.querySelector('[data-shuffle]').hidden=true;root.querySelector('[data-info]').hidden=true;}
@@ -252,5 +254,5 @@ window.NexusSectorLoading=(()=>{
     try{if(state.settings.volume>0&&(prefs.music||prefs.fx)){const C=window.AudioContext||window.webkitAudioContext;if(C){a.ac=new C();a.ac.resume().catch(()=>{})}}}catch{}
     prepare(a);
   }
-  return Object.freeze({enterArena,get active(){return !!active},inspect:()=>active?{id:active.id,completed:active.completed,frames:active.frames,round:active.demo?.snapshot(),error:active.error||null,switches:active.switches,attempts:active.attempts,targetFPS:active.targetFPS,renderError:active.renderError||null,frameCallbacks:active.frameCallbacks,skippedFrames:active.skippedFrames,refreshMs:active.refreshMs,targetChanges:active.targetChanges||0,lowQuality:!!active.lowQuality}:null,get settings(){return {...prefs}},get last(){return last?{...last}:null}});
+  return Object.freeze({enterArena,get active(){return !!active},inspect:()=>active?{id:active.id,completed:active.completed,frames:active.frames,round:active.demo?.snapshot(),error:active.error||null,switches:active.switches,attempts:active.attempts,targetFPS:active.targetFPS,renderError:active.renderError||null,frameCallbacks:active.frameCallbacks,skippedFrames:active.skippedFrames,refreshMs:active.refreshMs,targetChanges:active.targetChanges||0,lowQuality:!!active.lowQuality,textures:active.textures?.stats()}:null,get settings(){return {...prefs}},get last(){return last?{...last}:null}});
 })();
