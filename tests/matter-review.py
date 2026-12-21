@@ -54,7 +54,10 @@ with sync_playwright() as pw:
     m.locator('#encyclopedia').click()
     assert m.locator('[data-ency]').count()==220
     m.locator('#encySearch').fill('Bramka')
-    assert m.locator('[data-ency]').count()>=7
+    assert set(m.locator('[data-ency]').evaluate_all('(nodes)=>nodes.map(n=>n.dataset.ency)'))=={'gateAnd','gateOr','gateNot','gateXor'}
+    m.locator('#encySearch').fill('NAND')
+    assert m.locator('[data-ency=gateNand]').count()==1
+    m.locator('#encySearch').fill('Bramka')
     m.locator('[data-ency=gateXor]').click()
     assert 'dokładnie jedno' in m.locator('#encyDetail').inner_text()
     p.screenshot(path=str(OUT/'matter-r61-encyclopedia.png'))
