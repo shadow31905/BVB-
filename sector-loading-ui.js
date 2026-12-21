@@ -144,20 +144,29 @@ window.NexusSectorLoading=(()=>{
         const snap=a.demo.advance(dt);a.rounds=snap.round;
         if(a.entered&&typeof window.NexusPaintBattle==='function'){
           const requested=prefs.fps==='auto'?(Number(Visual60.prefs.fps)||60):Number(prefs.fps);
-          const target=a.targetFPS||requested,period=1000/target,clock=performance.now();
+          const target=a.targetFPS||requested,period=1000/target,clock=now;
           if(a.cadenceTarget!==target||!Number.isFinite(a.due)){a.cadenceTarget=target;a.due=clock;}
           a.frameCallbacks=(a.frameCallbacks||0)+1;
           // At native 60 Hz render on each callback. At a faster refresh rate,
           // keep a phase-locked deadline, retaining fractional timing error.
-          const nativeRefresh=a.intervals?.length>=6&&a.refreshMs>=period*.95;
+          const nativeRefresh=a.intervals?.length>=6&&a.refreshMs>=period*.92;
           if(nativeRefresh||clock+Math.min(1.6,period*.10)>=a.due){
             if(nativeRefresh)a.due=clock+period;
             else a.due+=period*Math.max(1,Math.floor((clock-a.due)/period)+1);
             const begin=performance.now(),ok=a.demo.render(a.canvas,{quality:a.lowQuality?'low':null}),cost=performance.now()-begin;
             if(ok){a.frames++;a.lastRender=now;a.renderMs+=cost;a.cost=a.cost===0?cost:a.cost*.85+cost*.15;}
-            if(prefs.adaptive&&a.frames>8){
-              if(a.cost>period*.85){a.lowQuality=true;a.targetFPS=target>60?60:30;}
-              else if(a.cost<1000/requested*.30&&a.frames%90===0){a.lowQuality=false;a.targetFPS=requested;}
+            if(prefs.adaptive&&ok){
+              // Ignore isolated spikes (e.g. first asset upload). Adapt only to sustained pressure.
+              a.overBudget=cost>period*.85?(a.overBudget||0)+1:0;
+              a.underBudget=cost<1000/requested*.45?(a.underBudget||0)+1:0;
+              if(a.overBudget>=8){
+                a.overBudget=0;a.underBudget=0;
+                if(!a.lowQuality){a.lowQuality=true;}
+                else {const next=target>60?60:30;if(next!==target){a.targetFPS=next;a.targetChanges=(a.targetChanges||0)+1;}}
+              }else if(a.underBudget>=45&&(a.lowQuality||target!==requested)){
+                a.underBudget=0;a.lowQuality=false;
+                if(target!==requested){a.targetFPS=requested;a.targetChanges=(a.targetChanges||0)+1;}
+              }
             }
           }else a.skippedFrames=(a.skippedFrames||0)+1;
           if(a.ac&&prefs.fx&&(!a.lastAudio||now-a.lastAudio>=25)){a.demo.audio(a.ac);a.lastAudio=now;}
@@ -236,5 +245,5 @@ window.NexusSectorLoading=(()=>{
     try{if(state.settings.volume>0&&(prefs.music||prefs.fx)){const C=window.AudioContext||window.webkitAudioContext;if(C){a.ac=new C();a.ac.resume().catch(()=>{})}}}catch{}
     prepare(a);
   }
-  return Object.freeze({enterArena,get active(){return !!active},inspect:()=>active?{id:active.id,completed:active.completed,frames:active.frames,round:active.demo?.snapshot(),error:active.error||null,switches:active.switches,attempts:active.attempts,targetFPS:active.targetFPS,renderError:active.renderError||null,frameCallbacks:active.frameCallbacks,skippedFrames:active.skippedFrames,refreshMs:active.refreshMs}:null,get settings(){return {...prefs}},get last(){return last?{...last}:null}});
+  return Object.freeze({enterArena,get active(){return !!active},inspect:()=>active?{id:active.id,completed:active.completed,frames:active.frames,round:active.demo?.snapshot(),error:active.error||null,switches:active.switches,attempts:active.attempts,targetFPS:active.targetFPS,renderError:active.renderError||null,frameCallbacks:active.frameCallbacks,skippedFrames:active.skippedFrames,refreshMs:active.refreshMs,targetChanges:active.targetChanges||0,lowQuality:!!active.lowQuality}:null,get settings(){return {...prefs}},get last(){return last?{...last}:null}});
 })();
