@@ -1,0 +1,31 @@
+name: Christmas expedition — core and actual game
+on:
+  push:
+    branches: [christmas-expedition-p066]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          node --check christmas-expedition-core.js
+          node --check christmas-expedition-ui.js
+          node --check christmas-transit.js
+          node tests/christmas-expedition-core.cjs
+      - run: |
+          python3 build_current.py
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - run: python3 tests/christmas-expedition-browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: christmas-expedition-evidence
+          path: christmas-evidence/
+          if-no-files-found: warn
+      - run: python3 tests/sector-loading-expansion.py
+      - run: python3 tests/sector-loading-route.py

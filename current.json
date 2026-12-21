@@ -1,6 +1,6 @@
 {
-  "version": "P06.5-dev-sector-loading",
-  "label": "NEXUS V61 — Sector Loading development",
+  "version": "P06.6-dev-christmas-expedition",
+  "label": "NEXUS V61 — Christmas expedition development",
   "entry": "BVB_NEXUS_V61_WEB_P06_1_PROFILE.html",
   "steps": [
     "build.py",
@@ -10,7 +10,8 @@
     "collection-integrated.py",
     "profile-integrated.py",
     "arcade-stage1.py",
-    "sector-loading.py"
+    "sector-loading.py",
+    "christmas-expedition.py"
   ],
   "releaseReady": false
 }
