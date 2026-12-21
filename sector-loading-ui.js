@@ -117,7 +117,7 @@ window.NexusSectorLoading=(()=>{
     active=null;
     cancelAnimationFrame(a.raf);
     a.demo?.dispose();
-    for(const [el,prior] of a.inert||[])if(el.isConnected)el.inert=prior;
+    for(const [el,prior,visibility] of a.inert||[])if(el.isConnected){el.inert=prior;el.style.visibility=visibility;}
     if(a.ac)a.ac.close().catch(()=>{});
     document.removeEventListener('keydown',a.keys,true);
     last={status,completed:a.completed,frames:a.frames,session:a.id,rounds:a.rounds||0,error:a.error||null,renderError:a.renderError||null,switches:a.switches,attempts:a.attempts,targetFPS:a.targetFPS,meanRenderMs:a.frames?a.renderMs/a.frames:0};
@@ -135,8 +135,14 @@ window.NexusSectorLoading=(()=>{
         const s=a.demo.advance(dt);a.rounds=s.round;
         if(a.entered&&typeof window.NexusPaintBattle==='function'){
           const requested=prefs.fps==='auto'?(Number(Visual60.prefs.fps)||60):Number(prefs.fps);
-          const target=a.targetFPS||requested;
-          if(!a.lastRender||now-a.lastRender>=1000/target-1.6){
+          const target=a.targetFPS||requested,period=1000/target;
+          // Absolute deadlines avoid dropping an entire refresh on small timestamp jitter.
+          if(a.cadenceTarget!==target||!Number.isFinite(a.nextRender)){a.cadenceTarget=target;a.nextRender=now;}
+          const tolerance=Math.min(1.2,period*.12);
+          if(now+tolerance>=a.nextRender){
+            a.nextRender+=period;
+            if(a.nextRender<=now-period)a.nextRender=now+period;
+            else if(a.nextRender<=now)a.nextRender+=period;
             const begin=performance.now(),ok=a.demo.render(a.canvas,{quality:a.lowQuality?'low':null}),cost=performance.now()-begin;
             if(ok){a.frames++;a.lastRender=now;a.renderMs+=cost;a.cost=a.cost===0?cost:a.cost*.85+cost*.15;}
             if(prefs.adaptive&&a.frames>8){
@@ -178,7 +184,7 @@ window.NexusSectorLoading=(()=>{
           phase(a,4,'Sektor Graj gotowy');a.error=null;
           await nextFrame();if(active!==a)return;
           if(prefs.transition!=='off'&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!Visual60.prefs.reduce&&state.settings.animations){
-            const duration=prefs.transition==='short'?70:160;a.root.style.transitionDuration=duration+'ms';a.root.classList.add('sl-out');
+            const duration=prefs.transition==='short'?70:160;a.root.style.transitionDuration=duration+'ms';for(const [el,,visibility] of a.inert)if(el.isConnected)el.style.visibility=visibility;a.root.classList.add('sl-out');
             await new Promise(r=>setTimeout(r,duration));
           }
           cleanup(a,'ready');return;
@@ -207,7 +213,7 @@ window.NexusSectorLoading=(()=>{
     <div data-error class="sl-error" role="alert" hidden></div><div class="sl-controls"><span class="sl-tip" data-tip>Runda pokazowa · bez wpływu na postęp gracza</span><button data-info>Informacje</button><button data-shuffle>Losuj rundę</button><button data-retry hidden>Ponów</button></div></footer>`;
     document.body.append(root);
     const a=active={id:++seq,root,canvas:root.querySelector('canvas'),focus,open,back,completed:0,frames:0,attempts:0,entered:false,busy:false,prev:0,details:false,switches:0,renderMs:0,cost:0,targetFPS:prefs.fps==='auto'?(Number(Visual60.prefs.fps)||60):Number(prefs.fps),inert:[]};
-    for(const el of document.body.children){if(el===root||el.tagName==='SCRIPT'||el.tagName==='STYLE')continue;a.inert.push([el,el.inert]);el.inert=true;}
+    for(const el of document.body.children){if(el===root||el.tagName==='SCRIPT'||el.tagName==='STYLE')continue;a.inert.push([el,el.inert,el.style.visibility]);el.inert=true;el.style.visibility='hidden';}
     if(!prefs.tips)root.querySelector('[data-tip]').hidden=true;
     if(!prefs.demo){const board=root.querySelector('.sl-battle');board.classList.add('sl-static');const img=document.createElement('img');img.alt='Planeta Graj';const original=document.querySelector('#orbit61 [data-planet=arena] img');if(original)img.src=original.src;board.append(img);root.querySelector('[data-shuffle]').hidden=true;root.querySelector('[data-info]').hidden=true;}
     root.querySelector('[data-shuffle]').onclick=()=>reroll(a);
