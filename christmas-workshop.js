@@ -79,7 +79,18 @@ function paint(c,t,frame){
    const panel=P(x-.39,ey+.22,.95);poly([[panel[0]-9,panel[1]-5],[panel[0]+9,panel[1]-5],[panel[0]+9,panel[1]+5],[panel[0]-9,panel[1]+5]],'#0c2836','#a5d9d4',.8);txt(icons[i],panel[0],panel[1]+3,9,p?'#d9f9d1':'#a6c1ca');
    const pivot=P(x+.48,ey,1.10),end=P(x+.25*(1-a),mix(ey,y,a),mix(1.05,.99,a));line([pivot,[pivot[0]-6,pivot[1]-12],end],'#293942',7);line([pivot,[pivot[0]-6,pivot[1]-12],end],'#a6b0ad',3);dot(...pivot,4,'#d3b579');
    if(p&&i===7){const b=P(x,y,1.45),d=P(x,y,.70);poly([[b[0]-6,b[1]],[b[0]+6,b[1]],[d[0]+15,d[1]],[d[0]-15,d[1]]],'#75e4c244')}
-   if(i===9)box(x-.50,y+.66,0,.96,.48,.30,metal)
+   // Each station has its own materials and tooling, not just a label.
+   const ax=x-.43,ay=ey-.06,top=.81;
+   if(i===0){for(let k=0;k<3;k++)box(ax-.15,ay-.13,top+k*.14,.38,.35,.12,wood);line([P(x-.64,ey,.80),P(x-.64,y,.70)],'#b9aa89',2)}
+   else if(i===1){toy(ax-.1,ay,top+.08,1);toy(ax+.22,ay,top+.08,0)}
+   else if(i===2){box(ax-.18,ay-.19,top,.44,.40,.25,wood);for(let k=0;k<6;k++){const q=P(ax-.13+(k%3)*.14,ay-.10+Math.floor(k/3)*.18,top+.26);dot(...q,2.1,'#e9dfc7')}}
+   else if(i===3){for(let k=0;k<3;k++)box(ax-.18,ay-.18,top+k*.055,.43,.43,.045,wood)}
+   else if(i===4){for(let k=0;k<2;k++){const q=P(ax+.29*k,ay,top+.12);ell(q[0],q[1],6,9,k?'#7fb9b0':'#c96b7e');ell(q[0],q[1]-3,2,3,'#e8cdb2')}}
+   else if(i===5){const q=P(ax,ay,top+.12);ell(q[0],q[1],9,6,'#e9bd73');ell(q[0],q[1],4,2.6,'#625442');line([q,P(x,ey,top+.08)],'#f1d78d',2)}
+   else if(i===6){const q=P(ax,ay,top+.11);ell(q[0]-5,q[1],6,3,'#f0d496');ell(q[0]+5,q[1],6,3,'#e5af66');dot(...q,2,'#fff0c1')}
+   else if(i===7){const q=P(ax,ay,top+.16);poly([[q[0]-8,q[1]-6],[q[0]+8,q[1]-6],[q[0]+8,q[1]+6],[q[0]-8,q[1]+6]],'#173b46','#9ee1d2');txt('OK',q[0],q[1]+3,8,p?'#b8e4ae':'#6e9a8b')}
+   else if(i===8){for(let k=0;k<3;k++){const q=P(ax-.1+k*.19,ay,top+.08);dot(...q,3.8,['#d57886','#86c6d4','#eac98b'][k])}}
+   else if(i===9){box(x-.50,y+.66,0,.96,.48,.30,metal);box(x-.44,y+.71,.30,.83,.37,.09,wood);const q=P(x,y+.9,.28);dot(q[0]-11,q[1]+5,3,'#192b32');dot(q[0]+11,q[1]+5,3,'#192b32')}
   }});
   actors.push({depth:ex+ey+.05,draw:()=>{
    const [u,v]=P(ex,ey+side*.38,0),bob=p?a*1.4:0;ell(u,v,10,5,'#141b2570');
@@ -87,7 +98,16 @@ function paint(c,t,frame){
    poly([[u-8,v-27+bob],[u+8,v-27+bob],[u+10,v-11],[u-10,v-11]],'#28764b','#164d3f',1);c.fillStyle='#d2b167';c.fillRect(u-7,v-16,14,2);c.fillStyle='#f8d08b';c.fillRect(u-2,v-17,4,4);
    const target=p?P(p.x,p.y,.97):[u+side*9,v-21],h=[mix(u+9,target[0]+3,a*.68),mix(v-18,target[1],a*.68)];
    line([[u-7,v-24+bob],[u-11,v-16],[mix(u-9,target[0],a*.68),mix(v-18,target[1],a*.68)]],'#358d58',5);line([[u+7,v-24+bob],[u+11,v-17],h],'#358d58',5);dot(...h,2.8,'#e4b48b');
-   if(p&&p.local<.72&&i===1)toy(p.x+.32*(1-a),p.y+side*.18*(1-a),1.08,p.id);
+   // Visible task material travels from the worker/tool toward that exact package.
+   if(p&&p.local<.72){const tx=p.x+.32*(1-a),ty=p.y+side*.35*(1-a),z=1.03+.12*(1-a),q=P(tx,ty,z);
+    if(i===1)toy(tx,ty,z,p.id);
+    else if(i===2){for(let k=0;k<4;k++)dot(q[0]-5+k*3,q[1]-5+(k%2)*3,1.8,'#ede5d0')}
+    else if(i===3)box(tx-.30,ty-.30,z,.60,.60,.045,wood);
+    else if(i===4)quad(tx-.36,ty-.36,.72,.72,z,'#d78996','#efd2a9');
+    else if(i===5)line([h,[q[0]-6,q[1]-3],[q[0]+4,q[1]+3]],'#f6d68d',3);
+    else if(i===6){ell(q[0]-4,q[1],5,2.8,'#ffe7a7');ell(q[0]+4,q[1],5,2.8,'#ffcd76');dot(...q,2,'#fff0c1')}
+    else if(i===8){c.fillStyle='#efe5c5';c.fillRect(q[0]-3,q[1]-2,6,4)}
+   }
    dot(u,v-33+bob,7.2,'#e7be98');poly([[u-6,v-34+bob],[u-14,v-38+bob],[u-8,v-29+bob]],'#d5a77e');poly([[u+6,v-34+bob],[u+14,v-38+bob],[u+8,v-29+bob]],'#d5a77e');dot(u-2.6,v-33+bob,1.05,'#293943');dot(u+2.6,v-33+bob,1.05,'#293943');
    poly([[u-9,v-38+bob],[u+9,v-38+bob],[u+3,v-52+bob],[u-3,v-49+bob]],'#b94651','#80333e',.7);line([[u-9,v-38+bob],[u+9,v-38+bob]],'#f6e8d2',3);dot(u+3,v-52+bob,2.7,'#f9df9e')
   }});

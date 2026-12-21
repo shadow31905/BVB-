@@ -111,5 +111,21 @@ async function prepare(callbacks,{alive,report}){
  return html
 }
 function show(){if(html.open)return;selected=null;quick.hidden=true;inspector.hidden=true;star.setAttribute('aria-expanded','false');buttons.forEach(b=>b.setAttribute('aria-pressed','false'));html.showModal();window.NexusChristmasSecrets.mount(stage,'orbit');if(!html.querySelector('[data-cw-count]')){const count=document.createElement('span');count.className='cw-secret-count';count.dataset.cwCount='';html.querySelector('.xo-bottom').prepend(count)}window.NexusChristmasSecrets.sync();frames=0;wake()}
-return Object.freeze({prepare,show,inspect:()=>({open:html.open,selected,quick:!quick.hidden,frames,motion,layout:layout?{...layout}:null,planets:sectors.map(x=>x.id)})});
+// Produce a crop of the actual menu artwork and layout for the secret clue.
+function clueScene(plan,mark){
+ const old=html.getAttribute('style');
+ if(!html.open){html.style.visibility='hidden';html.style.display='block'}
+ const w=Math.max(320,stage.clientWidth||innerWidth),h=Math.max(220,stage.clientHeight||innerHeight-100),l=geometry(w,h);
+ if(!html.open){if(old==null)html.removeAttribute('style');else html.setAttribute('style',old)}
+ const x=plan.x*w/100,y=plan.y*h/100,cw=Math.min(w,Math.max(240,w*.43)),ch=Math.min(h,cw*330/660),left=clamp(x-cw/2,0,w-cw),top=clamp(y-ch/2,0,h-ch);
+ const bg=buildBackdrop(w,h).toDataURL('image/png'),{cx,cy,rx,ry,p,ss}=l;
+ let art='<svg viewBox="'+[left,top,cw,ch].join(' ')+'" aria-hidden="true"><image href="'+bg+'" width="'+w+'" height="'+h+'"/>';
+ art+='<ellipse cx="'+cx+'" cy="'+cy+'" rx="'+rx+'" ry="'+ry+'" fill="none" stroke="#b8e4ed75" stroke-width="1.2"/>';
+ const starArt=star.querySelector('svg').outerHTML.replace('<svg ','<svg x="'+(cx-ss/2)+'" y="'+(cy-ss/2)+'" width="'+ss+'" height="'+ss+'" ');
+ art+=starArt;
+ sectors.forEach((s,i)=>{const a=-Math.PI/2+i*Math.PI/3,px=cx+rx*Math.cos(a),py=cy+ry*Math.sin(a),src=buttons[i].querySelector('img').getAttribute('src');if(src)art+='<image href="'+src+'" x="'+(px-p/2)+'" y="'+(py-p/2)+'" width="'+p+'" height="'+p+'"/>';art+='<text x="'+px+'" y="'+(py+p*.58)+'" font-size="12" font-weight="650" fill="#eaf3f9" text-anchor="middle">'+s.name+'</text>'});
+ art+='<g transform="translate('+(x-17)+' '+(y-17)+')">'+mark.replace('viewBox="0 0 40 40"','width="34" height="34" viewBox="0 0 40 40"')+'</g><circle cx="'+x+'" cy="'+y+'" r="24" fill="none" stroke="#f6db9d" stroke-width="2" stroke-dasharray="4 3"/></svg>';
+ return art
+}
+return Object.freeze({prepare,show,clueScene,inspect:()=>({open:html.open,selected,quick:!quick.hidden,frames,motion,layout:layout?{...layout}:null,planets:sectors.map(x=>x.id)})});
 })();
