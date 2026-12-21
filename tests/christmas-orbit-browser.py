@@ -20,12 +20,15 @@ try:
    p.locator('#orbit61 [data-planet=event]').click()
    p.locator('#cxTransit[open]').wait_for()
    p.wait_for_function('NexusChristmasTransit.inspect()?.frames>2')
+   assert p.evaluate("""()=>{const d=document.querySelector('#cxTransit'),f=d.querySelector('footer').getBoundingClientRect();return getComputedStyle(document.documentElement).overflowY==='hidden'&&d.scrollHeight<=d.clientHeight+1&&f.bottom<=innerHeight+1}"""),name
    if name=='desktop':p.screenshot(path=str(out/'factory.png'))
    p.locator('#cxOrbit[open]').wait_for(timeout=20000)
    assert p.evaluate("NexusChristmasTransit.last.status==='ready' && NexusChristmasTransit.last.completed===4")
    load=p.evaluate('NexusChristmasTransit.last')
    assert [e['units'] for e in load['history']]==list(range(1,10)),load
+   assert [e['goal'] for e in load['history']]==[.85,1.25,1.6,2,2.35,2.7,3,3.5,4],load
    assert load['visual']==4 and load['percent']==100 and load['frames']>=30,load
+   assert p.evaluate("!document.documentElement.classList.contains('cxTransitActive')")
    assert all(a['ms']<=b['ms'] for a,b in zip(load['history'],load['history'][1:])),load
    print('PASS ordered cold loading '+name+' '+json.dumps(load),flush=True)
    p.wait_for_function('NexusChristmasOrbit.inspect().frames>5')
@@ -90,6 +93,7 @@ try:
    assert not p.locator('#cxOrbit').is_visible()
    p.wait_for_timeout(900)
    assert not p.locator('#cxOrbit').is_visible()
+   assert p.evaluate("!document.documentElement.classList.contains('cxTransitActive')")
    # Retry after an injected decode failure; actual normal runs above are unmodified.
    if name=='desktop':
     p.evaluate("""()=>{const d=HTMLImageElement.prototype.decode;let fail=true;HTMLImageElement.prototype.decode=function(){if(fail&&this.closest('#cxOrbit')){fail=false;return Promise.reject(Error('test-decode'))}return d.call(this)}}""")

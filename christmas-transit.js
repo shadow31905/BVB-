@@ -2,7 +2,7 @@
 window.NexusChristmasTransit=(()=>{
 'use strict';
 let active=null,last=null;
-const style=document.createElement('style');style.textContent='#cxTransit{border:0;padding:0;margin:0;max-width:none;max-height:none;width:100vw;height:100dvh;background:#071e2b;color:#e9f4f3;overflow:hidden}#cxTransit::backdrop{background:#071e2b}#cxTransit .cxT{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:10px;height:100%;box-sizing:border-box;padding:clamp(8px,2.4vw,25px)}#cxTransit header{display:flex;justify-content:space-between;align-items:center}#cxTransit h2{margin:0;font:800 clamp(20px,4vw,39px) system-ui;letter-spacing:.05em}#cxTransit small{color:#c8e4de;letter-spacing:.12em}#cxTransit canvas{width:100%;height:100%;object-fit:contain;min-height:0}#cxTransit progress{width:100%;accent-color:#e0c591;height:8px}#cxTransit button{padding:7px 12px;color:#e6f4f3;background:#153647;border:1px solid #92b9b9;border-radius:6px}#cxTransit footer{font:13px system-ui;display:grid;gap:6px}#cxTransit [data-p]{font-weight:650}#cxTransit [data-visual]{color:#a7c7cf;font-size:12px}#cxTransit canvas{opacity:1}#cxTransit [data-skip][hidden]{display:none}';document.head.append(style);
+const style=document.createElement('style');style.textContent='html.cxTransitActive,html.cxTransitActive body{overflow:hidden!important}#cxTransit{box-sizing:border-box;position:fixed;inset:0;border:0;padding:0;margin:0;max-width:none;max-height:none;width:100%;height:100dvh;background:#071e2b;color:#e9f4f3;overflow:hidden!important}#cxTransit::backdrop{background:#071e2b} #cxTransit .cxT{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:10px;height:100%;min-height:0;max-height:100%;overflow:hidden;box-sizing:border-box;padding:clamp(8px,2.4vw,25px)}#cxTransit header{display:flex;justify-content:space-between;align-items:center}#cxTransit h2{margin:0;font:800 clamp(20px,4vw,39px) system-ui;letter-spacing:.05em}#cxTransit small{color:#c8e4de;letter-spacing:.12em}#cxTransit canvas{width:100%;height:100%;object-fit:contain;min-height:0}#cxTransit progress{width:100%;accent-color:#e0c591;height:8px}#cxTransit button{padding:7px 12px;color:#e6f4f3;background:#153647;border:1px solid #92b9b9;border-radius:6px}#cxTransit footer{font:13px system-ui;display:grid;gap:6px}#cxTransit [data-p]{font-weight:650}#cxTransit [data-visual]{color:#a7c7cf;font-size:12px}#cxTransit canvas{opacity:1}#cxTransit [data-skip][hidden]{display:none}';document.head.append(style);
 const dialog=document.createElement('dialog');dialog.id='cxTransit';dialog.setAttribute('aria-label','Christmas Event — przejście');document.body.append(dialog);
 const W=960,H=500;
 function rect(c,x,y,w,h,col){c.fillStyle=col;c.fillRect(x,y,w,h)}
@@ -24,7 +24,7 @@ function factory(c,t,a){
  // Rollers stop when the tracked parcel stops, not when unrelated time advances.
  const offset=x%32;for(let i=0;i<28;i++){const p=39+(i*32+offset)%880;dot(c,p,328,11,'#627e89');dot(c,p,328,4,'#1c3745')}
  const names=['PAKOWANIE','WSTĄŻKA','KONTROLA','WYSYŁKA'],centers=[170,380,590,800];
- for(let i=0;i<4;i++){const p=centers[i],done=V>=i+1,doing=stage===i&&V<4,lit=done?'#a1e4ba':doing?'#ffda88':'#65828d';
+ for(let i=0;i<4;i++){const p=centers[i],done=V>=i+1,doing=stage===i&&V<a.goal-.005,lit=done?'#a1e4ba':doing?'#ffda88':'#65828d';
   rect(c,p-76,158,152,125,'#132f40');rect(c,p-72,162,144,36,'#0b2031');text(c,'0'+(i+1)+' · '+names[i],p,185,13,lit);
   rect(c,p-70,198,7,86,'#72929c');rect(c,p+63,198,7,86,'#72929c');rect(c,p-62,199,124,5,'#42606d');
   // Tool head descends only when the parcel is at its station.
@@ -61,34 +61,36 @@ function landscape(c,t){
 const next=()=>new Promise(r=>requestAnimationFrame(r));
 function enabled(){return window.NexusSectorLoading?.settings.enabled!==false&&state.settings.animations&&!Visual60.prefs.reduce&&!matchMedia('(prefers-reduced-motion: reduce)').matches}
 function melody(a){if(!a.ac||a.ac.state!=='running'||a.ac.currentTime<a.nextTone)return;const ac=a.ac,t=ac.currentTime+.01;a.nextTone=t+.48;const seq=[392,329.63,440,392,523.25,440,329.63,293.66];for(const [freq,level,kind] of [[seq[a.notes++%seq.length],.055,'sine'],[130.81,.018,'triangle']]){const o=ac.createOscillator(),g=ac.createGain();o.type=kind;o.frequency.value=freq;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0001,level*(state.settings.volume||0)/100),t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.44);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.46)}}
-function snapshot(a){return {kind:a.kind,completed:a.completed,units:a.units,percent:a.percent,visual:a.visual,frames:a.frames,animated:a.animate,history:a.history.map(x=>({...x})),elapsedMs:Math.round(performance.now()-a.start),error:a.error||null}}
+const productionGoals=Object.freeze([0,.85,1.25,1.6,2,2.35,2.7,3,3.5,4]);
+function snapshot(a){return {kind:a.kind,completed:a.completed,units:a.units,percent:a.percent,goal:a.goal,visual:a.visual,frames:a.frames,animated:a.animate,history:a.history.map(x=>({...x})),elapsedMs:Math.round(performance.now()-a.start),error:a.error||null}}
 function update(a,units,completed,label){
  if(active!==a)return;
  if(units<a.units||completed<a.completed||units>9||completed>4)throw Error('Nieprawidłowa kolejność ładowania');
  a.units=units;a.completed=completed;a.percent=Math.floor(units*100/9);
- a.history.push({units,completed,percent:a.percent,label,ms:Math.round(performance.now()-a.start)});
+ a.goal=a.kind==='entry'?productionGoals[units]:completed;
+ a.history.push({units,completed,percent:a.percent,goal:a.goal,label,ms:Math.round(performance.now()-a.start)});
  dialog.querySelector('progress').value=units;
  dialog.querySelector('[data-p]').textContent=a.percent+'% · '+label;
- if(!a.animate){a.visual=completed;draw(a,performance.now(),false)}
+ if(!a.animate){a.visual=a.goal;draw(a,performance.now(),false)}
 }
-function cleanup(a,status){if(active!==a)return;active=null;cancelAnimationFrame(a.raf);if(a.ac)a.ac.close().catch(()=>{});if(dialog.open)dialog.close();last={...snapshot(a),status}}
+function cleanup(a,status){if(active!==a)return;active=null;cancelAnimationFrame(a.raf);if(a.ac)a.ac.close().catch(()=>{});if(dialog.open)dialog.close();document.documentElement.classList.remove('cxTransitActive');last={...snapshot(a),status}}
 function draw(a,now,schedule){
  if(active!==a)return;let dt=Math.max(0,Math.min(.10,(now-a.prev)/1000));a.prev=now;
  if(a.kind==='entry'){
-  if(a.animate)a.visual=Math.min(a.completed,a.visual+dt*1.55);
-  else a.visual=a.completed;
+  if(a.animate)a.visual=Math.min(a.goal,a.visual+dt*(a.completed===4?1.55:.78));
+  else a.visual=a.goal;
   factory(a.c,(now-a.start)/1000,a);
   const names=['Pakowanie','Zakładanie wstążki','Kontrola','Wysyłka'];
-  dialog.querySelector('[data-visual]').textContent=a.visual>=4?'Animacja zakończona':'Linia produkcyjna · '+names[Math.min(3,Math.floor(a.visual))];
+  dialog.querySelector('[data-visual]').textContent=a.visual>=4?'Animacja zakończona':a.visual>=a.goal-.005?'Linia produkcyjna · oczekiwanie na zasoby':'Linia produkcyjna · '+names[Math.min(3,Math.floor(a.visual))];
  }else landscape(a.c,(now-a.start)/1000);
  a.frames++;melody(a);if(schedule)a.raf=requestAnimationFrame(t=>draw(a,t,true))
 }
 function begin(kind){
  if(active)return null;
  dialog.innerHTML='<div class="cxT"><header><div><small>NEXUS / CHRISTMAS 2026</small><h2>'+(kind==='entry'?'FABRYKA PREZENTÓW':'ODLOT NA ORBITĘ')+'</h2></div><div><button data-skip hidden>Przejdź do menu</button> <button data-cancel>'+(kind==='entry'?'Anuluj':'Pomiń')+'</button></div></header><canvas width="960" height="500"></canvas><footer><div data-p>0% · Rozpoczynanie</div><progress max="9" value="0" aria-label="Gotowość zasobów"></progress><div data-visual></div></footer></div>';
- dialog.showModal();
- const now=performance.now(),a=active={kind,completed:0,units:0,percent:0,visual:0,frames:0,history:[],notes:0,nextTone:0,start:now,prev:now,animate:enabled(),c:dialog.querySelector('canvas').getContext('2d',{alpha:false}),raf:0,skip:false};
- try{if(a.animate&&window.NexusSectorLoading?.settings.music!==false&&state.settings.volume>0){const AC=window.AudioContext||window.webkitAudioContext;if(AC){a.ac=new AC();a.ac.resume().catch(()=>{})}}}catch{}
+ document.documentElement.classList.add('cxTransitActive');dialog.showModal();
+ const now=performance.now(),a=active={kind,completed:0,units:0,percent:0,goal:0,visual:0,frames:0,history:[],notes:0,nextTone:0,start:now,prev:now,animate:enabled(),c:dialog.querySelector('canvas').getContext('2d',{alpha:false}),raf:0,skip:false};
+ try{if(a.animate&&window.NexusSectorLoading?.settings.music!==false&&state.settings.volume>0){const AC=window.AudioContext||window.webkitAudioContext;if(AC){a.ac=new AC();a.ac.resume().catch(()=>{});if(window.NexusSectorLoading?.settings.fx!==false){const ac=a.ac,buf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),data=buf.getChannelData(0);let seed=93217;for(let i=0;i<data.length;i++){seed=Math.imul(seed,1664525)+1013904223>>>0;data[i]=seed/2147483648-1}const src=ac.createBufferSource(),filter=ac.createBiquadFilter(),gain=ac.createGain();src.buffer=buf;src.loop=true;filter.type='lowpass';filter.frequency.value=kind==='entry'?170:280;gain.gain.value=(kind==='entry'?.018:.034)*(state.settings.volume||0)/100;src.connect(filter).connect(gain).connect(ac.destination);src.start()}}}}catch{}
  draw(a,now,a.animate);
  dialog.querySelector('[data-cancel]').onclick=()=>cleanup(a,'cancelled');
  dialog.querySelector('[data-skip]').onclick=()=>{if(active===a&&a.completed===4){a.skip=true;a.visual=4}};
@@ -105,7 +107,7 @@ async function enter(prepare,show){
   const report=(units,phase,label)=>update(a,units,phase,label);
   const target=await prepare({alive,report});if(!alive())return;
   if(!target||target.querySelectorAll('.xo-planet img[src]').length!==6||a.units!==8)throw Error('Niekompletny zestaw zasobów');
-  update(a,9,4,'Zasoby gotowe · zakończenie animacji');
+  update(a,9,4,a.animate?'Zasoby gotowe · zakończenie animacji':'Zasoby gotowe');
   // Only presentation remains; 100% is shown immediately on real readiness.
   const skip=dialog.querySelector('[data-skip]');if(a.animate)skip.hidden=false;
   while(alive()&&a.animate&&a.visual<4&&!a.skip)await next();

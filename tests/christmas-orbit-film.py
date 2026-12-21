@@ -71,7 +71,7 @@ with sync_playwright() as pw:
         box=loc.bounding_box();assert box
         page.mouse.move(box['x']+box['width']/2,box['y']+box['height']/2,steps=12);wait(350)
         box=loc.bounding_box();page.mouse.click(box['x']+box['width']/2,box['y']+box['height']/2)
-        caption('Fabryka · rzeczywiste ładowanie i kolejność produkcji')
+        caption('')
         page.locator('#cxTransit[open]').wait_for(timeout=5000)
         wait(900);page.screenshot(path='christmas-factory.png')
         page.locator('#cxOrbit[open]').wait_for(timeout=30000)
@@ -95,6 +95,7 @@ with sync_playwright() as pw:
         caption('Ponowne wejście · zasoby w pamięci');wait(1200)
         box=loc.bounding_box();page.mouse.move(box['x']+box['width']/2,box['y']+box['height']/2,steps=12);wait(250)
         box=loc.bounding_box();page.mouse.click(box['x']+box['width']/2,box['y']+box['height']/2)
+        caption('')
         page.locator('#cxOrbit[open]').wait_for(timeout=15000)
         measurements['cached']=page.evaluate('NexusChristmasTransit.last')
         assert measurements['cached']['status']=='ready'
@@ -117,4 +118,4 @@ def stamp(t):
 with open('captions.srt','w',encoding='utf-8') as f:
     for i,(start,label) in enumerate(captions):
         end=min(duration,captions[i+1][0] if i+1<len(captions) else duration)
-        if end>start:f.write(f'{i+1}\n{stamp(start)} --> {stamp(end)}\n{label}\n\n')
+        if end>start and label:f.write(f'{i+1}\n{stamp(start)} --> {stamp(end)}\n{label}\n\n')
