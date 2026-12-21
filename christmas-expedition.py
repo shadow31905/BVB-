@@ -8,7 +8,7 @@ def swap(a,b):
  global s
  assert s.count(a)==1, 'Christmas anchor: '+a[:120]
  s=s.replace(a,b,1)
-modules='\n'.join((root/p).read_text(encoding='utf-8') for p in ('christmas-expedition-core.js','christmas-expedition-ui.js','christmas-transit.js'))
+modules='\n'.join((root/p).read_text(encoding='utf-8') for p in ('christmas-workshop.js','christmas-secrets.js','christmas-expedition-core.js','christmas-expedition-ui.js','christmas-transit.js'))
 assert '</script>' not in modules
 swap('const ChristmasCore59=(()=>{',modules+'\nconst ChristmasCore59=(()=>{')
 swap("if(!d.levels.includes(d.title*10))d.title=0;return d;}","if(!d.levels.includes(d.title*10))d.title=0;d.expedition=window.NexusChristmasExpeditionCore.clean(raw.expedition);return d;}")

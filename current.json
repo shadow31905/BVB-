@@ -1,6 +1,6 @@
 {
-  "version": "P06.7.1-dev-christmas-loading",
-  "label": "NEXUS V61 — Christmas ordered loading",
+  "version": "P06.8-dev-christmas-workshop",
+  "label": "NEXUS V61 — Christmas Workshop 12s",
   "entry": "BVB_NEXUS_V61_WEB_P06_1_PROFILE.html",
   "steps": [
     "build.py",

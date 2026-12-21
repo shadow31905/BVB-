@@ -11,41 +11,6 @@ function poly(c,p,col){c.fillStyle=col;c.beginPath();p.forEach(([x,y],i)=>i?c.li
 function text(c,s,x,y,n,col='#e9f5ef'){c.fillStyle=col;c.font='700 '+n+'px system-ui';c.textAlign='center';c.fillText(s,x,y)}
 // One tracked parcel moves through four stations. Its appearance changes only
 // after the corresponding operation; the animation is paced separately from loading.
-function factory(c,t,a){
- const V=a.visual,stage=Math.min(3,Math.floor(V)),q=V-stage,at=[64,170,380,590,856],ease=x=>x*x*(3-2*x);
- const x=at[stage]+(at[stage+1]-at[stage])*ease(Math.min(1,q/.72));
- const packed=V>=.86,ribbon=V>=1.86,checked=V>=2.86,shipped=V>=3.86;
- const bg=c.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#102439');bg.addColorStop(.7,'#294c58');bg.addColorStop(1,'#0b1828');rect(c,0,0,W,H,bg);
- for(let i=0;i<6;i++){let p=i*190;rect(c,p,0,10,395,'#102c3c');rect(c,p+2,0,2,395,'#668b96')}
- // Retain the winter factory windows and conveyor identity.
- for(let i=0;i<3;i++){let p=102+i*320;rect(c,p,18,116,124,'#122739');let k=c.createLinearGradient(p,20,p,140);k.addColorStop(0,'#477b98');k.addColorStop(1,'#b1d5d9');rect(c,p+5,23,106,114,k);dot(c,p+83,47,12,'#f3edc8');poly(c,[[p+5,118],[p+34,66],[p+58,111],[p+82,76],[p+111,120],[p+111,137],[p+5,137]],'#c5e0e5');rect(c,p+56,23,4,114,'#294756');rect(c,p+5,81,106,4,'#294756')}
- rect(c,0,376,W,124,'#142d39');for(let i=0;i<20;i++)rect(c,i*50,392,45,2,'#41606a');
- rect(c,30,297,900,59,'#0a1a25');rect(c,30,297,900,8,'#b3c8c9');rect(c,30,349,900,7,'#69838b');
- // Rollers stop when the tracked parcel stops, not when unrelated time advances.
- const offset=x%32;for(let i=0;i<28;i++){const p=39+(i*32+offset)%880;dot(c,p,328,11,'#627e89');dot(c,p,328,4,'#1c3745')}
- const names=['PAKOWANIE','WSTĄŻKA','KONTROLA','WYSYŁKA'],centers=[170,380,590,800];
- for(let i=0;i<4;i++){const p=centers[i],done=V>=i+1,doing=stage===i&&V<a.goal-.005,lit=done?'#a1e4ba':doing?'#ffda88':'#65828d';
-  rect(c,p-76,158,152,125,'#132f40');rect(c,p-72,162,144,36,'#0b2031');text(c,'0'+(i+1)+' · '+names[i],p,185,13,lit);
-  rect(c,p-70,198,7,86,'#72929c');rect(c,p+63,198,7,86,'#72929c');rect(c,p-62,199,124,5,'#42606d');
-  // Tool head descends only when the parcel is at its station.
-  let action=doing&&q>.72?Math.sin(Math.PI*Math.min(1,(q-.72)/.28)):0;
-  if(i<2){rect(c,p-8,204,16,30+action*24,'#a5bac4');rect(c,p-24,231+action*24,48,9,'#7494a0');if(i===1){rect(c,p-18,234+action*24,36,3,'#e7c179')}}
-  if(i===2){rect(c,p-22,206,44,12,'#526e7f');if(doing&&q>.72){let beam=c.createLinearGradient(p,220,p,286);beam.addColorStop(0,'#8de7cfaa');beam.addColorStop(1,'#8de7cf00');poly(c,[[p-16,218],[p+16,218],[p+34,287],[p-34,287]],beam)}}
-  if(i===3){rect(c,p-36,202,72,80,'#122536');rect(c,p-32,205,64,76,'#304b59');for(let j=0;j<7;j++)rect(c,p-30,208+j*10,60,2,'#4e6975');if(doing||done)rect(c,p-30,205,60,Math.max(0,76*(1-(doing?q:1))),'#173342')}
-  dot(c,p+58,169,4,lit);rect(c,p-68,288,136,3,lit);
- }
- // The same gift, never pre-wrapped before station 1 and never ribboned before station 2.
- const bx=x-28,by=252,bw=56,bh=45;
- if(!shipped){let g=c.createLinearGradient(bx,by,bx+bw,by+bh);g.addColorStop(0,packed?'#bc5266':'#b88d62');g.addColorStop(1,packed?'#762b49':'#765639');rect(c,bx,by,bw,bh,g);poly(c,[[bx,by],[bx+8,by-8],[bx+bw+7,by-8],[bx+bw,by]],packed?'#dd8291':'#d0aa81');poly(c,[[bx+bw,by],[bx+bw+7,by-8],[bx+bw+7,by+bh-8],[bx+bw,by+bh]],packed?'#65233f':'#755334');
-  if(!packed){poly(c,[[bx,by-1],[bx-7,by-19],[bx+22,by-17],[bx+28,by]],'#c5a27f');poly(c,[[bx+28,by],[bx+34,by-17],[bx+bw+10,by-19],[bx+bw,by]],'#d2af8d')}
-  if(ribbon){rect(c,bx+24,by-8,9,bh+8,'#f0cf82');rect(c,bx,by+17,bw,7,'#e9b86c');c.strokeStyle='#ffdd98';c.lineWidth=3;for(const dx of [-8,8]){c.beginPath();c.ellipse(x+dx,by-12,9,5,dx<0?.3:-.3,0,Math.PI*2);c.stroke()}}
-  if(checked){dot(c,bx+47,by+34,8,'#9bdec2');c.strokeStyle='#173c40';c.lineWidth=2;c.beginPath();c.moveTo(bx+43,by+34);c.lineTo(bx+46,by+37);c.lineTo(bx+51,by+30);c.stroke()}
- }
- if(shipped){dot(c,862,270,18,'#8bd6b8');c.strokeStyle='#133c43';c.lineWidth=4;c.beginPath();c.moveTo(853,270);c.lineTo(859,276);c.lineTo(872,263);c.stroke()}
- for(let i=0;i<4;i++){const p=centers[i],done=V>=i+1;dot(c,p,400,12,done?'#8fdbb2':'#344e5b');text(c,done?'✓':String(i+1),p,405,13,done?'#153c37':'#c3dbe0');text(c,names[i],p,429,11,done?'#aee6c7':'#9dbbc4');if(i<3){rect(c,p+17,399,176,2,'#45636f');if(done)rect(c,p+17,399,176*clamp01(V-i-1),2,'#95dabb')}}
- text(c,shipped?'PRZESYŁKA GOTOWA DO ODBIORU':'NEXUS / CENTRALNA FABRYKA PREZENTÓW',480,477,18,'#e6d3aa');
-}
-function clamp01(x){return Math.max(0,Math.min(1,x))}
 function landscape(c,t){
  const u=Math.min(1,t/1.24),ease=u*u*(3-2*u),R=1-ease;
  let sky=c.createRadialGradient(480,240,20,480,240,540);sky.addColorStop(0,'#234360');sky.addColorStop(1,'#040b19');rect(c,0,0,W,H,sky);
@@ -59,67 +24,74 @@ function landscape(c,t){
  text(c,'ODLOT Z PLANETY ŚWIĄTECZNEJ',480,455,22,'#f7e5b6');
 }
 const next=()=>new Promise(r=>requestAnimationFrame(r));
+const Workshop=window.NexusChristmasWorkshop,Secrets=window.NexusChristmasSecrets;
 function enabled(){return window.NexusSectorLoading?.settings.enabled!==false&&state.settings.animations&&!Visual60.prefs.reduce&&!matchMedia('(prefers-reduced-motion: reduce)').matches}
-function melody(a){if(!a.ac||a.ac.state!=='running'||a.ac.currentTime<a.nextTone)return;const ac=a.ac,t=ac.currentTime+.01;a.nextTone=t+.48;const seq=[392,329.63,440,392,523.25,440,329.63,293.66];for(const [freq,level,kind] of [[seq[a.notes++%seq.length],.055,'sine'],[130.81,.018,'triangle']]){const o=ac.createOscillator(),g=ac.createGain();o.type=kind;o.frequency.value=freq;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0001,level*(state.settings.volume||0)/100),t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.44);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.46)}}
-const productionGoals=Object.freeze([0,.85,1.25,1.6,2,2.35,2.7,3,3.5,4]);
-function snapshot(a){return {kind:a.kind,completed:a.completed,units:a.units,percent:a.percent,goal:a.goal,visual:a.visual,frames:a.frames,animated:a.animate,history:a.history.map(x=>({...x})),elapsedMs:Math.round(performance.now()-a.start),error:a.error||null}}
-function update(a,units,completed,label){
- if(active!==a)return;
- if(units<a.units||completed<a.completed||units>9||completed>4)throw Error('Nieprawidłowa kolejność ładowania');
- a.units=units;a.completed=completed;a.percent=Math.floor(units*100/9);
- a.goal=a.kind==='entry'?productionGoals[units]:completed;
- a.history.push({units,completed,percent:a.percent,goal:a.goal,label,ms:Math.round(performance.now()-a.start)});
- dialog.querySelector('progress').value=units;
- dialog.querySelector('[data-p]').textContent=a.percent+'% · '+label;
- if(!a.animate){a.visual=a.goal;draw(a,performance.now(),false)}
+const styl=document.createElement('style');styl.textContent='#cxTransit .cw-body{min-height:0;position:relative;display:grid;place-items:center;overflow:hidden}#cxTransit .cw-body canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}#cxTransit .cw-clue{position:absolute;inset:0}#cxTransit [hidden]{display:none!important}#cxTransit .cw-stages{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px}#cxTransit .cw-stages span{display:grid;place-items:center;height:18px;border:1px solid #768b8b55;border-radius:3px;background:#17323f;color:#a6c1c6;font-size:10px}#cxTransit .cw-stages span.done{background:#527d68;color:#eaf1d1}#cxTransit .cw-stages span.current{background:#d6b77c;color:#152733}#cxTransit footer{gap:4px}#cxTransit [data-p]{font-size:clamp(10px,1.2vw,13px)}#cxTransit [data-visual]{font-size:clamp(10px,1.2vw,12px)}#cxTransit [data-actions]{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}@media(max-width:500px){#cxTransit h2{font-size:18px}#cxTransit button{font-size:11px;padding:5px 7px}#cxTransit small{font-size:9px}}@media(max-height:400px){#cxTransit .cxT{padding:7px;gap:4px}#cxTransit h2{font-size:18px}#cxTransit small{font-size:8px}#cxTransit .cw-stages span{height:13px;font-size:8px}#cxTransit progress{height:5px}}';document.head.append(styl);
+function sound(a,f,t,d,amp,type='sine'){const ac=a.ac;if(!ac||ac.state==='closed'||t<ac.currentTime-.05)return;const o=ac.createOscillator(),g=ac.createGain(),v=Math.max(.0001,amp*(state.settings.volume||0)/100);o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.03)}
+function startMusic(a){
+ const music=window.NexusSectorLoading?.settings.music!==false,fx=window.NexusSectorLoading?.settings.fx!==false;
+ if(!a.animate||!state.settings.volume||(!music&&!fx))return;
+ try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;a.ac=new AC();a.ac.resume().catch(()=>{});a.fx=fx;const ac=a.ac,t=ac.currentTime+.06;
+  // Jingle Bells (1857, James Lord Pierpont), public-domain melody.
+  // Original synthetic arrangement; no external music or sound recording.
+  if(music&&a.kind==='entry'){const notes=[[76,1],[76,1],[76,2],[76,1],[76,1],[76,2],[76,1],[79,1],[72,1.5],[74,.5],[76,4],[77,1],[77,1],[77,1.5],[77,.5],[77,1],[76,1],[76,1],[76,.5],[76,.5],[74,1],[74,1],[76,1],[74,2],[79,2]];let n=0;
+   for(const [m,d] of notes){const start=t+n*.36,f=440*Math.pow(2,(m-69)/12);sound(a,f,start,.34*Math.min(2,d),.092);sound(a,f*2,start,.18,.027);sound(a,f*.5,start,.24,.018,'triangle');n+=d}
+   for(let j=0;j<8;j++){const chord=[[48,55,64],[48,55,64],[53,57,65],[48,55,64],[53,57,65],[48,55,64],[55,59,65],[48,55,64]][j];for(const m of chord)sound(a,440*Math.pow(2,(m-69)/12),t+j*1.44,.95,.012,'triangle')}
+  }else if(music){[392,329.63,440].forEach((f,i)=>sound(a,f,t+i*.4,.38,.055))}
+ }catch{}
 }
-function cleanup(a,status){if(active!==a)return;active=null;cancelAnimationFrame(a.raf);if(a.ac)a.ac.close().catch(()=>{});if(dialog.open)dialog.close();document.documentElement.classList.remove('cxTransitActive');last={...snapshot(a),status}}
+function fx(a,i){if(!a.fx||!a.ac)return;const t=a.ac.currentTime+.01,f=[155,330,218,140,365,520,660,880,240,185][i];sound(a,f,t,.13,.035,i===7?'sine':'triangle');sound(a,f*1.45,t+.045,.10,.018)}
+function snapshot(a){return {kind:a.kind,completed:a.completed,units:a.units,percent:a.percent,visual:a.visual,frames:a.frames,animated:a.animate,history:a.history.map(x=>({...x})),elapsedMs:Math.round(performance.now()-a.start),error:a.error||null,clueId:a.plan?.id||null,clueMs:a.clueStart==null?0:Math.round(performance.now()-a.clueStart),skipped:!!a.skipped,ready:!!a.ready,stages:[...a.visited],frame:a.frame?JSON.parse(JSON.stringify(a.frame)):null}}
+function update(a,units,completed,label){
+ if(active!==a||a.failed)return;if(units<a.units||completed<a.completed||units>9||completed>4)throw Error('Nieprawidłowa kolejność ładowania');
+ a.units=units;a.completed=completed;a.percent=Math.floor(units*100/9);a.history.push({units,completed,percent:a.percent,label,ms:Math.round(performance.now()-a.start)});
+ dialog.querySelector('progress').value=units;dialog.querySelector('[data-p]').textContent='Zasoby '+a.percent+'% · '+label
+}
+function cleanup(a,status){if(active!==a)return;active=null;clearTimeout(a.timer);clearTimeout(a.cueTimer);cancelAnimationFrame(a.raf);if(a.ac)a.ac.close().catch(()=>{});if(dialog.open)dialog.close();document.documentElement.classList.remove('cxTransitActive');last={...snapshot(a),status}}
+function showClue(a,now){if(active!==a||a.failed||a.clueStart!=null)return;a.clueStart=now;dialog.querySelector('canvas').hidden=true;const c=dialog.querySelector('.cw-clue');c.hidden=false;Secrets.clue(a.plan,c);dialog.querySelector('[data-visual]').textContent=a.plan?'Sekretna lokalizacja · prezent pojawi się po wejściu':'Komplet sekretów warsztatu';dialog.querySelector('[data-skip]').hidden=true}
 function draw(a,now,schedule){
- if(active!==a)return;let dt=Math.max(0,Math.min(.10,(now-a.prev)/1000));a.prev=now;
+ if(active!==a||a.failed)return;
  if(a.kind==='entry'){
-  if(a.animate)a.visual=Math.min(a.goal,a.visual+dt*(a.completed===4?1.55:.78));
-  else a.visual=a.goal;
-  factory(a.c,(now-a.start)/1000,a);
-  const names=['Pakowanie','Zakładanie wstążki','Kontrola','Wysyłka'];
-  dialog.querySelector('[data-visual]').textContent=a.visual>=4?'Animacja zakończona':a.visual>=a.goal-.005?'Linia produkcyjna · oczekiwanie na zasoby':'Linia produkcyjna · '+names[Math.min(3,Math.floor(a.visual))];
+  const t=a.skipped?Math.min(12,11+(now-a.skipAt)/1000):Math.min(12,(now-a.start)/1000);a.visual=t;
+  if(t>=11||a.clueStart!=null){showClue(a,now)}
+  else if(a.animate){Workshop.paint(a.c,t,a.frame);const stage=Math.min(9,Math.floor(t));if(t<10&&!a.visited.includes(stage))a.visited.push(stage);if(t<10&&t%1>=.70&&!a.sounded.has(stage)){a.sounded.add(stage);fx(a,stage)}dialog.querySelector('[data-visual]').textContent=t<10?('Stanowisko '+(stage+1)+'/10 · '+Workshop.stages[stage]):'Wysyłka · przejście na Orbitę'}
+  else{dialog.querySelector('[data-visual]').textContent='Przygotowanie zasobów · ograniczone animacje'}
+  dialog.querySelectorAll('.cw-stages span').forEach((el,i)=>{el.className=t>=i+1?'done':t>=i?'current':''});
  }else landscape(a.c,(now-a.start)/1000);
- a.frames++;melody(a);if(schedule)a.raf=requestAnimationFrame(t=>draw(a,t,true))
+ a.frames++;if(schedule)a.raf=requestAnimationFrame(t=>draw(a,t,true))
 }
 function begin(kind){
  if(active)return null;
- dialog.innerHTML='<div class="cxT"><header><div><small>NEXUS / CHRISTMAS 2026</small><h2>'+(kind==='entry'?'FABRYKA PREZENTÓW':'ODLOT NA ORBITĘ')+'</h2></div><div><button data-skip hidden>Przejdź do menu</button> <button data-cancel>'+(kind==='entry'?'Anuluj':'Pomiń')+'</button></div></header><canvas width="960" height="500"></canvas><footer><div data-p>0% · Rozpoczynanie</div><progress max="9" value="0" aria-label="Gotowość zasobów"></progress><div data-visual></div></footer></div>';
+ dialog.innerHTML='<div class="cxT"><header><div><small>NEXUS / CHRISTMAS 2026</small><h2>'+(kind==='entry'?'MAGICZNY WARSZTAT':'ODLOT NA ORBITĘ')+'</h2></div><div data-actions><button data-skip hidden>Pomiń</button><button data-cancel>'+(kind==='entry'?'Anuluj':'Pomiń')+'</button></div></header><div class="cw-body"><canvas width="960" height="500"></canvas><div class="cw-clue" hidden></div></div><footer><div data-visual></div>'+(kind==='entry'?'<div class="cw-stages">'+Workshop.stages.map((s,i)=>'<span title="'+s+'">'+(i+1)+'</span>').join('')+'</div>':'')+'<div data-p>0% · Rozpoczynanie</div><progress max="9" value="0" aria-label="Gotowość zasobów"></progress></footer></div>';
  document.documentElement.classList.add('cxTransitActive');dialog.showModal();
- const now=performance.now(),a=active={kind,completed:0,units:0,percent:0,goal:0,visual:0,frames:0,history:[],notes:0,nextTone:0,start:now,prev:now,animate:enabled(),c:dialog.querySelector('canvas').getContext('2d',{alpha:false}),raf:0,skip:false};
- try{if(a.animate&&window.NexusSectorLoading?.settings.music!==false&&state.settings.volume>0){const AC=window.AudioContext||window.webkitAudioContext;if(AC){a.ac=new AC();a.ac.resume().catch(()=>{});if(window.NexusSectorLoading?.settings.fx!==false){const ac=a.ac,buf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),data=buf.getChannelData(0);let seed=93217;for(let i=0;i<data.length;i++){seed=Math.imul(seed,1664525)+1013904223>>>0;data[i]=seed/2147483648-1}const src=ac.createBufferSource(),filter=ac.createBiquadFilter(),gain=ac.createGain();src.buffer=buf;src.loop=true;filter.type='lowpass';filter.frequency.value=kind==='entry'?170:280;gain.gain.value=(kind==='entry'?.018:.034)*(state.settings.volume||0)/100;src.connect(filter).connect(gain).connect(ac.destination);src.start()}}}}catch{}
- draw(a,now,a.animate);
- dialog.querySelector('[data-cancel]').onclick=()=>cleanup(a,'cancelled');
- dialog.querySelector('[data-skip]').onclick=()=>{if(active===a&&a.completed===4){a.skip=true;a.visual=4}};
- return a
+ const now=performance.now(),a=active={kind,completed:0,units:0,percent:0,visual:0,frames:0,history:[],start:now,animate:enabled(),c:dialog.querySelector('canvas').getContext('2d',{alpha:false}),raf:0,frame:{},visited:[],sounded:new Set(),clueStart:null,plan:kind==='entry'?Secrets.plan():null,ready:false,failed:false};
+ startMusic(a);draw(a,now,true);
+ dialog.querySelector('[data-cancel]').onclick=()=>cleanup(a,'cancelled');return a
 }
 dialog.addEventListener('cancel',e=>{e.preventDefault();if(active)cleanup(active,'cancelled')});
 async function enter(prepare,show){
- if(active)return;
- const a=begin('entry');if(!a)return;
- try{
-  // Yield before CPU-bound work, so even the first cold entry has a painted loader.
-  await next();await next();if(active!==a)return;
-  const alive=()=>active===a;
-  const report=(units,phase,label)=>update(a,units,phase,label);
-  const target=await prepare({alive,report});if(!alive())return;
-  if(!target||target.querySelectorAll('.xo-planet img[src]').length!==6||a.units!==8)throw Error('Niekompletny zestaw zasobów');
-  update(a,9,4,a.animate?'Zasoby gotowe · zakończenie animacji':'Zasoby gotowe');
-  // Only presentation remains; 100% is shown immediately on real readiness.
-  const skip=dialog.querySelector('[data-skip]');if(a.animate)skip.hidden=false;
-  while(alive()&&a.animate&&a.visual<4&&!a.skip)await next();
-  if(!alive())return;
-  a.visual=4;draw(a,performance.now(),false);
-  if(a.animate&&!a.skip)await next();
-  if(!alive())return;cleanup(a,'ready');show();
- }catch(e){if(active!==a)return;a.error=String(e);cancelAnimationFrame(a.raf);if(a.ac){a.ac.close().catch(()=>{});a.ac=null}
-  dialog.querySelector('[data-p]').textContent='Błąd ładowania: '+a.error;
-  dialog.querySelector('[data-visual]').textContent='Nie otwarto niekompletnego menu';
-  const retry=document.createElement('button');retry.textContent='Ponów';retry.dataset.retry='true';retry.onclick=()=>{cleanup(a,'retry');enter(prepare,show)};dialog.querySelector('header').append(retry)
+ if(active)return;const a=begin('entry');if(!a)return;
+ const alive=()=>active===a&&!a.failed;
+ function fail(error){if(!alive())return;a.failed=true;a.error=String(error);clearTimeout(a.timer);clearTimeout(a.cueTimer);cancelAnimationFrame(a.raf);if(a.ac){a.ac.close().catch(()=>{});a.ac=null}
+  dialog.querySelector('[data-skip]').hidden=true;dialog.querySelector('[data-p]').textContent='Błąd ładowania: '+a.error;dialog.querySelector('[data-visual]').textContent='Menu nie zostało otwarte. Prezent nie został utworzony.';
+  const retry=document.createElement('button');retry.textContent='Ponów';retry.dataset.retry='true';retry.onclick=()=>{cleanup(a,'retry');enter(prepare,show)};dialog.querySelector('[data-actions]').append(retry)
  }
+ function finish(){if(!alive())return;if(!a.ready){fail('Limit 12 sekund · nie wszystkie zasoby są gotowe');return}
+  if(a.clueStart==null||performance.now()-a.clueStart<850){fail('Nie wyświetlono pełnej wskazówki');return}
+  try{a.visual=12;show();if(!document.querySelector('#cxOrbit[open]'))throw Error('Menu nie zostało otwarte');Secrets.activate(a.plan);cleanup(a,'ready')}
+  catch(e){const menu=document.querySelector('#cxOrbit[open]');if(menu)menu.close();fail(e)}
+ }
+ const deadline=a.start+12000;
+ a.cueTimer=setTimeout(()=>showClue(a,performance.now()),Math.max(0,a.start+11000-performance.now()));
+ a.timer=setTimeout(finish,Math.max(0,deadline-performance.now()));
+ function skip(){if(!alive()||!a.ready||a.clueStart!=null)return;const now=performance.now();if(deadline-now<1000)return;
+  a.skipped=true;a.skipAt=now;clearTimeout(a.cueTimer);showClue(a,now);clearTimeout(a.timer);a.timer=setTimeout(finish,1000)}
+ dialog.querySelector('[data-skip]').onclick=skip;
+ try{await next();await next();if(!alive())return;const target=await prepare({alive,report:(u,p,l)=>update(a,u,p,l)});if(!alive())return;
+  if(!target||target.querySelectorAll('.xo-planet img[src]').length!==6||a.units!==8)throw Error('Niekompletny zestaw zasobów');
+  update(a,9,4,'Gotowe');a.ready=true;
+  if(a.clueStart==null)dialog.querySelector('[data-skip]').hidden=false;if(!a.animate)skip()
+ }catch(e){fail(e)}
 }
 async function leave(){
  if(active||!enabled())return;const a=begin('return');if(!a)return;

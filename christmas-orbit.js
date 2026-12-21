@@ -110,6 +110,6 @@ async function prepare(callbacks,{alive,report}){
  check();if(document.fonts)await limit(document.fonts.ready,'Czcionki');check();report(8,3,'Grafiki i czcionki gotowe');
  return html
 }
-function show(){if(html.open)return;selected=null;quick.hidden=true;inspector.hidden=true;star.setAttribute('aria-expanded','false');buttons.forEach(b=>b.setAttribute('aria-pressed','false'));html.showModal();frames=0;wake()}
+function show(){if(html.open)return;selected=null;quick.hidden=true;inspector.hidden=true;star.setAttribute('aria-expanded','false');buttons.forEach(b=>b.setAttribute('aria-pressed','false'));html.showModal();window.NexusChristmasSecrets.mount(stage,'orbit');if(!html.querySelector('[data-cw-count]')){const count=document.createElement('span');count.className='cw-secret-count';count.dataset.cwCount='';html.querySelector('.xo-bottom').prepend(count)}window.NexusChristmasSecrets.sync();frames=0;wake()}
 return Object.freeze({prepare,show,inspect:()=>({open:html.open,selected,quick:!quick.hidden,frames,motion,layout:layout?{...layout}:null,planets:sectors.map(x=>x.id)})});
 })();
