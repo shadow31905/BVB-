@@ -119,14 +119,15 @@ function step(id,previous,action,{arcadeProof=()=>false}={}){
  default:return no('action');
  }
 }
-function createPuzzleEngine({storage,key,arcadeProof=()=>false}={}){
+function createPuzzleEngine({storage,key,arcadeProof=()=>false,access=()=>true}={}){
+ if(typeof access!=='function')throw TypeError('Nieprawidłowa bramka dostępu');
  const ledger=createEngine({storage,key,verify:(g,p)=>solved(g.id,p)});
  const byId=id=>{spec(id);return gifts[id-1]};
- function guard(g,ctx){if(!ctx||ctx.zone!==g.zone||(g.zone.startsWith('arena-')&&ctx.roundActive!==false))return 'location';if(ledger.missing(g.id).length)return 'fragments';return null}
+ function guard(g,ctx){if(!ctx||ctx.zone!==g.zone||(g.zone.startsWith('arena-')&&ctx.roundActive!==false))return 'location';if(access(g.id,ctx)!==true)return 'unavailable';if(ledger.missing(g.id).length)return 'fragments';return null}
  return Object.freeze({snapshot:ledger.snapshot,earned:ledger.earned,archive:ledger.archive,missing:ledger.missing,hint:ledger.hint,replay:ledger.replay,
   progress(id){spec(id);return ledger.snapshot().progress[id]??initial(id)},
   act(id,action,ctx){const g=byId(id),err=guard(g,ctx);if(err)return {ok:false,reason:err};const saved=ledger.snapshot();if(saved.revealed.includes(id))return {ok:false,reason:'revealed'};const r=step(id,saved.progress[id],action,{arcadeProof});if(!r.ok)return r;const result=ledger.saveProgress(id,r.progress,ctx);if(!result.ok)return result;return r},
-  reveal(id,ctx){byId(id);return ledger.reveal(id,null,ctx)},claim(id,ctx){byId(id);return ledger.claim(id,ctx)}
+  reveal(id,ctx){const err=guard(byId(id),ctx);return err?{ok:false,reason:err}:ledger.reveal(id,null,ctx)},claim(id,ctx){const err=guard(byId(id),ctx);return err?{ok:false,reason:err}:ledger.claim(id,ctx)}
  });
 }
 module.exports={specs,initial,solved,step,createPuzzleEngine};
