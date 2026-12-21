@@ -20,3 +20,10 @@ jobs:
       - run: python3 tests/sector-loading-native.py
       - run: python3 tests/sector-loading-route.py
       - run: python3 tests/sector-loading-audit.py
+      - run: python3 tests/sector-loading-av.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sector-loading-av-results
+          path: sector-loading-av-results/
+          if-no-files-found: warn
