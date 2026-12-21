@@ -49,13 +49,13 @@ window.NexusSectorLoadingBattle = (() => {
           hp:b.hp,maxHP:b.maxHP,skill:b.skill,activations:b.activations||0,
           cooldown:b.cooldown,cd:b.cd}))};
     }
-    function render(canvas) {
+    function render(canvas,{quality=null}={}) {
       if(disposed||!world||!canvas?.getContext) return false;
       // Use the full existing battle renderer, never a lookalike fallback.
       if(typeof window.NexusPaintBattle!=='function')return false;
-      const priorCamera=state.settings.camera;
-      try {state.settings.camera='top';return window.NexusPaintBattle(canvas,world)===true;}
-      finally {state.settings.camera=priorCamera;}
+      const priorCamera=state.settings.camera,priorQuality=state.settings.quality;
+      try {state.settings.camera='top';if(quality)state.settings.quality=quality;return window.NexusPaintBattle(canvas,world)===true;}
+      finally {state.settings.camera=priorCamera;state.settings.quality=priorQuality;}
     }
     function audio(ac){if(!world||disposed||!ac)return false;return !!window.NexusV59?.playAudio(world,ac,(state.settings.volume||0)/100*(E03().fx??100)/100);}
     function dispose(){disposed=true;world=null;previous=null;accumulator=0;}

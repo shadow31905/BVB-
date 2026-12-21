@@ -29,6 +29,7 @@ try:
     }
     for(let i=0;i<32;i++){const s=session.newRound();maps.add(s.mapId);s.balls.forEach(b=>{seen.add(b.id);versions.add(b.version)})}
     if(maxSkills<1||maxHits<1||seen.size<2||versions.size!==2||maps.size<2)throw Error('Native mechanics/selection missing');
+    if(!session.previousRound||session.previousRound.status!=='ended')throw Error('Next native round did not start after completion');
     const before=session.snapshot().t;session.advance(1/120);if(session.snapshot().t<=before)throw Error('No simulation advance');
     const saved=JSON.stringify(Object.entries(localStorage).sort());
     if(saved!==initial)throw Error('Demo modified persistent storage');
