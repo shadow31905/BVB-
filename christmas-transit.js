@@ -48,15 +48,15 @@ function update(a,units,completed,label){
  dialog.querySelector('progress').value=units;dialog.querySelector('[data-p]').textContent='Zasoby '+a.percent+'% · '+label
 }
 function cleanup(a,status){if(active!==a)return;active=null;clearTimeout(a.timer);clearTimeout(a.cueTimer);cancelAnimationFrame(a.raf);if(a.ac)a.ac.close().catch(()=>{});if(dialog.open)dialog.close();document.documentElement.classList.remove('cxTransitActive');last={...snapshot(a),status}}
-function showClue(a,now){if(active!==a||a.failed||a.clueStart!=null)return;a.clueStart=now;dialog.querySelector('canvas').hidden=true;const c=dialog.querySelector('.cw-clue');c.hidden=false;if(a.preview)c.replaceChildren(...a.preview.childNodes);else Secrets.clue(a.plan,c);dialog.querySelector('[data-visual]').textContent=a.plan?'Sekretna lokalizacja · prezent pojawi się po wejściu':'Komplet sekretów warsztatu';dialog.querySelector('[data-skip]').hidden=true}
+function showClue(a,now){if(active!==a||a.failed||a.clueStart!=null)return;a.clueStart=now;dialog.querySelector('canvas').hidden=true;const c=dialog.querySelector('.cw-clue');c.hidden=false;if(a.preview)c.replaceChildren(...a.preview.childNodes);else Secrets.clue(a.plan,c);dialog.querySelector('[data-visual]').textContent=a.plan?'Sekretna lokalizacja · sprawdź to miejsce po wejściu':'Komplet sekretów warsztatu';dialog.querySelector('[data-skip]').hidden=true}
 function draw(a,now,schedule){
  if(active!==a||a.failed)return;
  if(a.kind==='entry'){
-  const t=a.skipped?Math.min(12,11+(now-a.skipAt)/1000):Math.min(12,(now-a.start)/1000);a.visual=t;
+  const t=Math.min(12,Math.max(a.visual,0,a.skipped?11+(now-a.skipAt)/1000:(now-a.start)/1000));a.visual=t;
   if(t>=11||a.clueStart!=null){showClue(a,now)}
   else if(a.animate){Workshop.paint(a.c,t,a.frame);const stage=Math.min(9,Math.floor(t));if(t<10&&!a.visited.includes(stage))a.visited.push(stage);if(t<10&&t%1>=.70&&!a.sounded.has(stage)){a.sounded.add(stage);fx(a,stage)}dialog.querySelector('[data-visual]').textContent=t<10?('Stanowisko '+(stage+1)+'/10 · '+Workshop.stages[stage]):'Wysyłka · przejście na Orbitę'}
   else{dialog.querySelector('[data-visual]').textContent='Przygotowanie zasobów · ograniczone animacje'}
-  dialog.querySelectorAll('.cw-stages span').forEach((el,i)=>{el.className=t>=i+1?'done':t>=i?'current':''});
+  const step=Math.floor(t);if(step!==a.lastStep){a.lastStep=step;dialog.querySelectorAll('.cw-stages span').forEach((el,i)=>{el.className=t>=i+1?'done':t>=i?'current':''})}
  }else landscape(a.c,(now-a.start)/1000);
  a.frames++;if(schedule)a.raf=requestAnimationFrame(t=>draw(a,t,true))
 }
