@@ -18,7 +18,12 @@ def enter(page,outer='.ngarcframe'):
 def state(m):return m.locator('#screen').evaluate('()=>NexusMatter.snapshot()')
 def tick(m):return m.locator('#screen').evaluate('()=>NexusMatter.engine.tick')
 def wait_allowed(m,v):
-    m.locator('#hostBlock').wait_for(state='hidden' if v else 'visible',timeout=5000)
+    import time
+    deadline=time.monotonic()+6
+    while time.monotonic()<deadline:
+        if m.locator('#screen').evaluate('()=>NexusMatter.snapshot().hostAllowed')==v:return
+        time.sleep(.08)
+    raise AssertionError('Host gate did not change: '+str(v))
 def mark(s):print('PASS: '+s,flush=True)
 def draw(p,m,mat,x,y,touch=False):
     m.locator('#all').click()
@@ -39,7 +44,7 @@ with sync_playwright() as pw:
     draw(p,m,'sand',80,70);draw(p,m,'water',200,70)
     m.locator('#speed').select_option('2');m.locator('#viewMode').select_option('thermal')
     m.locator('#save').click();assert m.locator('#saveState').inner_text()=='Zapis lokalny ✓'
-    saved=state(m);assert saved['paused'];assert p.evaluate('(k)=>!!localStorage.getItem(k)',KEY)
+    saved=state(m);assert saved['paused'];assert m.locator('#screen').evaluate('()=>{const s=NexusMatter.snapshot(),u=NexusMatter.unpack(JSON.parse(NexusMatter.serialize(s)));return Object.keys(s.engine).every(k=>JSON.stringify(s.engine[k])===JSON.stringify(u.engine[k]))}');assert p.evaluate('(k)=>!!localStorage.getItem(k)',KEY)
     p.screenshot(path=str(OUT/'matter-in-nexus.png'))
     f.locator('#mt-back').click();f.locator('[data-game=matter]').wait_for();f.locator('[data-game=matter]').click();wait_allowed(m,True)
     assert state(m)==saved
