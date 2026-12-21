@@ -4,7 +4,7 @@
 window.NexusSectorLoadingBattle = (() => {
   'use strict';
   function create({random=Math.random}={}) {
-    let world=null, round=0, accumulator=0, previous=null, ended=false, disposed=false;
+    let world=null, round=0, simulated=0, accumulator=0, previous=null, ended=false, disposed=false;
     const choose=a=>a[Math.min(a.length-1,Math.max(0,Math.floor(random()*a.length)))];
     function available() {
       const solved=new Set(state.extras?.solved || []);
@@ -35,7 +35,7 @@ window.NexusSectorLoadingBattle = (() => {
       while(accumulator+1e-10>=1/120) {
         if(world.status==='ended') { previous=snapshot();newRound();break; }
         if(world.status!=='fight') break;
-        world.step(1/120);
+        world.step(1/120);simulated+=1/120;
         accumulator-=1/120;
       }
       ended=world.status==='ended';
@@ -43,7 +43,7 @@ window.NexusSectorLoadingBattle = (() => {
     }
     function snapshot() {
       if(!world)return null;
-      return {round,t:world.t,status:world.status,result:world.result,mapId:world.mapId,
+      return {round,t:world.t,simulationSeconds:simulated,status:world.status,result:world.result,mapId:world.mapId,
         map:world.map.name,hits:world.hits||0,skills:world.skills||0,ended,
         balls:world.balls.map(b=>({id:b.kind,name:b.name,version:b.version||1,
           hp:b.hp,maxHP:b.maxHP,skill:b.skill,activations:b.activations||0,

@@ -114,7 +114,7 @@ try:
    assert last['status']=='ready' and not last['error'] and not last['renderError'],last
    assert not raw['errors'] and not errors,(raw['errors'],errors)
    fm=metrics([x['at'] for x in raw['frames']]);rm=metrics(raw['raf'])
-   assert fm['frames']>=10 and state['round']['t']>1,(fm,state)
+   assert fm['frames']>=10 and state['round']['simulationSeconds']>1,(fm,state)
    assert fm['fps']<=int(limit)*1.12,(name,fm)
    if stress:assert state['targetFPS']==30,(name,state)
    if mode=='mute' or not capture:assert not blobs and not raw['audio'],(name,len(blobs))
@@ -125,7 +125,7 @@ try:
     assert sound and any(s['mean_dbfs'] is not None and s['mean_dbfs']>-70 and s['peak_dbfs']<0 for s in sound),(name,sound)
    if mode=='fx' and sound:
     assert all(s['peak_dbfs'] is not None and s['peak_dbfs']<0 for s in sound),sound
-   row={'case':name,'requested_fps':int(limit),'target_fps':state['targetFPS'],'render':fm,'browser_raf':rm,'render_cost_p95_ms':round(percentile([x['ms'] for x in raw['frames']],.95),2),'audio':sound,'audio_peak':round(max((x['peak'] for x in raw['audio']),default=0),5),'simulation_seconds':state['round']['t'],'hits':state['round']['hits'],'skills':state['round']['skills'],'uncapped':uncapped,'loader_callbacks':state['frameCallbacks'],'loader_skipped':state['skippedFrames'],'loader_refresh_ms':state.get('refreshMs')}
+   row={'case':name,'requested_fps':int(limit),'target_fps':state['targetFPS'],'render':fm,'browser_raf':rm,'render_cost_p95_ms':round(percentile([x['ms'] for x in raw['frames']],.95),2),'audio':sound,'audio_peak':round(max((x['peak'] for x in raw['audio']),default=0),5),'simulation_seconds':state['round']['simulationSeconds'],'hits':state['round']['hits'],'skills':state['round']['skills'],'uncapped':uncapped,'loader_callbacks':state['frameCallbacks'],'loader_skipped':state['skippedFrames'],'loader_refresh_ms':state.get('refreshMs')}
    row['viewport']=[width,height];row['capture_audio']=capture;row['seed']=seed;row['textures']=state['textures'];row['balls']=state['round']['balls'];row['map']=state['round']['map']
    if not capture:
     # Operational tolerance for a 60 Hz headless runner: no systematic frame loss,

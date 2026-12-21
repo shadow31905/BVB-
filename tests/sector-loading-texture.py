@@ -19,20 +19,24 @@ try:
     for(let i=0;i<60;i++){g.fillStyle='rgba(200,225,230,.3)';g.fillRect(i*37,i*17,9,23);}
     const img=new Image();img.src=src.toDataURL();await img.decode();
     const a=make(960,500),b=make(960,500),x=a.getContext('2d'),y=b.getContext('2d'),cache=NexusSectorLoadingTextures.install(b);
-    const render=c=>{c.fillStyle='#06101b';c.fillRect(0,0,960,500);c.save();c.beginPath();c.rect(25,25,910,450);c.clip();c.globalAlpha=.7;c.drawImage(img,0,0,960,500);c.restore();};
+    const render=(c,alpha=1)=>{c.fillStyle='#06101b';c.fillRect(0,0,960,500);c.save();c.beginPath();c.rect(25,25,910,450);c.clip();c.globalAlpha=alpha;c.drawImage(img,0,0,960,500);c.restore();};
     render(x);render(y);render(y);
     let av=x.getImageData(0,0,960,500).data,bv=y.getImageData(0,0,960,500).data,max=0,sum=0;
     for(let i=0;i<av.length;i++){const d=Math.abs(av[i]-bv[i]);max=Math.max(max,d);sum+=d;}
     const pixel={max,mean:sum/av.length},first=cache.stats();
+    render(x,.7);render(y,.7);av=x.getImageData(0,0,960,500).data;bv=y.getImageData(0,0,960,500).data;max=0;sum=0;
+    for(let i=0;i<av.length;i++){const d=Math.abs(av[i]-bv[i]);max=Math.max(max,d);sum+=d;}
+    const alphaPixel={max,mean:sum/av.length},alphaStats=cache.stats();
     const baseline=y.drawImage; y.save();y.rotate(.1);y.drawImage(img,0,0,960,500);y.restore();
     const transformed=cache.stats();
     for(let w=800;w<=820;w++)y.drawImage(img,0,0,w,450);
     const bounded=cache.stats();cache.dispose();const closed=cache.stats();
-    return {pixel,first,transformed,bounded,closed,restored:y.drawImage!==baseline};
+    return {pixel,first,alphaPixel,alphaStats,transformed,bounded,closed,restored:y.drawImage!==baseline};
   }""")
   print('TEXTURE RESULT',json.dumps(result),flush=True)
   assert result['pixel']['max']<=3 and result['pixel']['mean']<=.15,result
   assert result['first']['hits']==1 and result['first']['misses']==1,result
+  assert result['alphaPixel']=={'max':0,'mean':0} and result['alphaStats']==result['first'],result
   assert result['transformed']==result['first'],result
   assert result['bounded']['entries']<=12 and result['bounded']['bytes']<=24*1024*1024 and result['bounded']['evictions']>0,result
   assert result['closed']['entries']==0 and result['closed']['bytes']==0 and result['closed']['closed'] and result['restored'],result

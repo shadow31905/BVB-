@@ -16,7 +16,9 @@ window.NexusSectorLoadingTextures=(()=>{
           !source.naturalWidth||!source.naturalHeight||!Number.isInteger(w)||!Number.isInteger(h)||
           w<=0||h<=0||w*h<64000||w*h*4>MAX_BYTES||
           source.naturalWidth<w||source.naturalHeight<h||
-          source.naturalWidth*source.naturalHeight<w*h*1.35||!c.imageSmoothingEnabled){
+          source.naturalWidth*source.naturalHeight<w*h*1.35||!c.imageSmoothingEnabled||
+          c.globalAlpha!==1||c.globalCompositeOperation!=='source-over'||c.filter!=='none'||
+          c.shadowBlur!==0||c.shadowOffsetX!==0||c.shadowOffsetY!==0){
         return native.apply(c,arguments);
       }
       const m=c.getTransform();
