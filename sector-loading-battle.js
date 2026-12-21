@@ -53,10 +53,13 @@ window.NexusSectorLoadingBattle = (() => {
       if(disposed||!world||!canvas?.getContext) return false;
       // Use the full existing battle renderer, never a lookalike fallback.
       if(typeof window.NexusPaintBattle!=='function')return false;
-      return window.NexusPaintBattle(canvas,world)===true;
+      const priorCamera=state.settings.camera;
+      try {state.settings.camera='top';return window.NexusPaintBattle(canvas,world)===true;}
+      finally {state.settings.camera=priorCamera;}
     }
+    function audio(ac){if(!world||disposed||!ac)return false;return !!window.NexusV59?.playAudio(world,ac,(state.settings.volume||0)/100*(E03().fx??100)/100);}
     function dispose(){disposed=true;world=null;previous=null;accumulator=0;}
-    return Object.freeze({newRound,advance,snapshot,render,dispose,
+    return Object.freeze({newRound,advance,snapshot,render,audio,dispose,
       get previousRound(){return previous},get disposed(){return disposed}});
   }
   return Object.freeze({create});
