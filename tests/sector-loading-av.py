@@ -40,15 +40,16 @@ instrument="""()=>{
    }catch(e){log.errors.push(String(e))}
    return result;
  };
- const buf=new Float32Array(1024);
+ const buf=new Float32Array(1024);let lastAudioSample=-Infinity;
  function sample(t){
    if(document.querySelector('#nxSectorLoading')){
      log.raf.push(t);
+     if(t-lastAudioSample>=50){lastAudioSample=t;
      for(const tap of log.recorders){
        tap.analyser.getFloatTimeDomainData(buf);
        let peak=0,sum=0;for(const x of buf){peak=Math.max(peak,Math.abs(x));sum+=x*x;}
        log.audio.push({t,peak,rms:Math.sqrt(sum/buf.length)});
-     }
+     }}
    }
    requestAnimationFrame(sample);
  }
@@ -78,7 +79,7 @@ def audio_metrics(path):
  return {'mean_dbfs':val('mean_volume'),'peak_dbfs':val('max_volume')}
 try:
  with sync_playwright() as pw:
-  for name,limit,mode,stress,uncapped in [('60-mixed','60','mixed',0,False),('120-uncapped','120','fx',0,True),('120-stress','120','mute',26,False),('30-music','30','music',0,False)]:
+  for name,limit,mode,stress,uncapped in [('60-mixed','60','mixed',0,False),('60-capacity','60','fx',0,True),('120-uncapped','120','fx',0,True),('120-stress','120','mute',26,False),('30-music','30','music',0,False)]:
    args=['--no-sandbox','--autoplay-policy=no-user-gesture-required']
    if uncapped:args+=['--disable-frame-rate-limit','--disable-gpu-vsync']
    browser=pw.chromium.launch(args=args)
@@ -91,6 +92,7 @@ try:
    p.locator('#orbit61 .o61-stage').wait_for(state='visible',timeout=60000)
    p.evaluate(instrument)
    p.evaluate(f'avLog.stress={stress}')
+   # Measure without changing simulation rate or injecting visual shortcuts.
    p.locator('#orbit61 [data-planet=arena]').click()
    p.wait_for_function('NexusSectorLoading.inspect()?.completed===2 && NexusSectorLoading.inspect()?.frames>2',timeout=30000)
    p.wait_for_timeout(5300)

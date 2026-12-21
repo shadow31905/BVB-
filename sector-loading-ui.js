@@ -84,7 +84,7 @@ window.NexusSectorLoading=(()=>{
     // Original, locally synthesized four-chord score; no external music asset.
     const notes=[[110,164.81,220,261.63],[130.81,196,261.63,329.63],[82.41,123.47,164.81,196],[98,146.83,196,246.94]][(a.chord||0)%4];
     a.chord=(a.chord||0)+1;a.nextMusic=t+2;
-    for(const f of notes){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.014*volume,t+.22);g.gain.linearRampToValueAtTime(.007*volume,t+1.6);g.gain.linearRampToValueAtTime(0,t+2.2);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+2.25);}
+    for(const f of notes){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.028*volume,t+.22);g.gain.linearRampToValueAtTime(.014*volume,t+1.6);g.gain.linearRampToValueAtTime(0,t+2.2);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+2.25);}
   }
   async function reroll(a){
     if(active!==a||a.switching||!a.demo||a.completed>=4)return;
@@ -129,30 +129,32 @@ window.NexusSectorLoading=(()=>{
   function frame(a,now){
     if(active!==a)return;
     try{
-      const dt=a.prev?Math.min(.25,Math.max(0,(now-a.prev)/1000)):0;
+      const elapsed=a.prev?Math.max(0,now-a.prev):0;
+      const dt=Math.min(.25,elapsed/1000);
       a.prev=now;
+      if(elapsed>0&&elapsed<100)a.refreshMs=a.refreshMs===undefined?elapsed:a.refreshMs*.92+elapsed*.08;
       if(a.demo){
         const s=a.demo.advance(dt);a.rounds=s.round;
         if(a.entered&&typeof window.NexusPaintBattle==='function'){
           const requested=prefs.fps==='auto'?(Number(Visual60.prefs.fps)||60):Number(prefs.fps);
           const target=a.targetFPS||requested,period=1000/target;
-          // Absolute deadlines avoid dropping an entire refresh on small timestamp jitter.
-          if(a.cadenceTarget!==target||!Number.isFinite(a.nextRender)){a.cadenceTarget=target;a.nextRender=now;}
-          const tolerance=Math.min(1.2,period*.12);
-          if(now+tolerance>=a.nextRender){
-            a.nextRender+=period;
-            if(a.nextRender<=now-period)a.nextRender=now+period;
-            else if(a.nextRender<=now)a.nextRender+=period;
+          // Draw every refresh when the display is running at or below the requested cadence.
+          // On faster refresh sources use fractional credit, not a resetting wall-clock interval.
+          if(a.cadenceTarget!==target){a.cadenceTarget=target;a.credit=1;}
+          else a.credit=Math.min(1.999,(a.credit||0)+elapsed/period);
+          const nativeRefresh=a.refreshMs>=period*.88;
+          if(nativeRefresh||a.credit>=.985){
+            a.credit=nativeRefresh?0:Math.max(-.015,a.credit-1);
             const begin=performance.now(),ok=a.demo.render(a.canvas,{quality:a.lowQuality?'low':null}),cost=performance.now()-begin;
             if(ok){a.frames++;a.lastRender=now;a.renderMs+=cost;a.cost=a.cost===0?cost:a.cost*.85+cost*.15;}
             if(prefs.adaptive&&a.frames>8){
-              if(a.cost>1000/target*.85){a.lowQuality=true;a.targetFPS=target>60?60:target>30?30:30;}
+              if(a.cost>period*.85){a.lowQuality=true;a.targetFPS=target>60?60:30;}
               else if(a.cost<1000/requested*.30&&a.frames%90===0){a.lowQuality=false;a.targetFPS=requested;}
             }
           }
-          if(a.ac&&prefs.fx)a.demo.audio(a.ac);
+          if(a.ac&&prefs.fx&&(!a.lastAudio||now-a.lastAudio>=25)){a.demo.audio(a.ac);a.lastAudio=now;}
         }
-        if(!a.lastInfo||now-a.lastInfo>=65){info(a,s);a.lastInfo=now}
+        if(!a.lastInfo||now-a.lastInfo>=100){info(a,s);a.lastInfo=now}
       }
       music(a);
     }catch(e){a.renderError=String(e)}
@@ -213,6 +215,7 @@ window.NexusSectorLoading=(()=>{
     <div data-error class="sl-error" role="alert" hidden></div><div class="sl-controls"><span class="sl-tip" data-tip>Runda pokazowa · bez wpływu na postęp gracza</span><button data-info>Informacje</button><button data-shuffle>Losuj rundę</button><button data-retry hidden>Ponów</button></div></footer>`;
     document.body.append(root);
     const a=active={id:++seq,root,canvas:root.querySelector('canvas'),focus,open,back,completed:0,frames:0,attempts:0,entered:false,busy:false,prev:0,details:false,switches:0,renderMs:0,cost:0,targetFPS:prefs.fps==='auto'?(Number(Visual60.prefs.fps)||60):Number(prefs.fps),inert:[]};
+    a.canvas.getContext('2d',{alpha:false});
     for(const el of document.body.children){if(el===root||el.tagName==='SCRIPT'||el.tagName==='STYLE')continue;a.inert.push([el,el.inert,el.style.visibility]);el.inert=true;el.style.visibility='hidden';}
     if(!prefs.tips)root.querySelector('[data-tip]').hidden=true;
     if(!prefs.demo){const board=root.querySelector('.sl-battle');board.classList.add('sl-static');const img=document.createElement('img');img.alt='Planeta Graj';const original=document.querySelector('#orbit61 [data-planet=arena] img');if(original)img.src=original.src;board.append(img);root.querySelector('[data-shuffle]').hidden=true;root.querySelector('[data-info]').hidden=true;}

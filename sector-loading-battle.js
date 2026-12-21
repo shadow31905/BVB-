@@ -57,7 +57,7 @@ window.NexusSectorLoadingBattle = (() => {
       try {state.settings.camera='top';if(quality)state.settings.quality=quality;return window.NexusPaintBattle(canvas,world)===true;}
       finally {state.settings.camera=priorCamera;state.settings.quality=priorQuality;}
     }
-    function audio(ac){if(!world||disposed||!ac)return false;return !!window.NexusV59?.playAudio(world,ac,(state.settings.volume||0)/100*(E03().fx??100)/100);}
+    function audio(ac){if(!world||disposed||!ac)return false;return !!window.NexusV59?.playAudio(world,ac,Math.min(1,1.25*(state.settings.volume||0)/100*(E03().fx??100)/100));}
     function dispose(){disposed=true;world=null;previous=null;accumulator=0;}
     return Object.freeze({newRound,advance,snapshot,render,audio,dispose,
       get previousRound(){return previous},get disposed(){return disposed}});
