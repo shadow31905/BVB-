@@ -1,6 +1,6 @@
 {
-  "version": "P06.4.4-MATTER-R6.1",
-  "label": "NEXUS V61 — MATTER R6.1 integration",
+  "version": "P06.5-dev-sector-loading",
+  "label": "NEXUS V61 — Sector Loading development",
   "entry": "BVB_NEXUS_V61_WEB_P06_1_PROFILE.html",
   "steps": [
     "build.py",
@@ -9,7 +9,8 @@
     "orbit-worlds.py",
     "collection-integrated.py",
     "profile-integrated.py",
-    "arcade-stage1.py"
+    "arcade-stage1.py",
+    "sector-loading.py"
   ],
   "releaseReady": false
 }

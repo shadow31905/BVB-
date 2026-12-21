@@ -1,0 +1,19 @@
+name: Sector Loading — native battle foundation
+on:
+  push:
+    branches: [sector-loading-p065]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 build_current.py
+          node --check sector-loading-battle.js
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - run: python3 tests/sector-loading-native.py
