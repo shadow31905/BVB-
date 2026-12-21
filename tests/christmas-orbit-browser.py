@@ -37,6 +37,18 @@ try:
     for c in boxes[i+1:]:
      ax=a['x']+a['width']/2;ay=a['y']+a['height']/2;cx=c['x']+c['width']/2;cy=c['y']+c['height']/2
      assert ((ax-cx)**2+(ay-cy)**2)**.5>=(a['width']+c['width'])*.38,(name,a,c)
+   # Actual text labels must not overlap any other label or another body.
+   labels=p.evaluate("""()=>[...document.querySelectorAll('#cxOrbit .xo-planet,#cxOrbit .xo-star')].map(e=>{let l=e.querySelector('.xo-label').getBoundingClientRect(),a=e.querySelector('img')?.getBoundingClientRect()||e.querySelector('.xo-starshape').getBoundingClientRect();return {id:e.dataset.xoPlanet||'star',label:{x:l.x,y:l.y,w:l.width,h:l.height},art:{x:a.x,y:a.y,w:a.width,h:a.height}}})""")
+   def overlap(a,c):return min(a['x']+a['w'],c['x']+c['w'])-max(a['x'],c['x'])>1 and min(a['y']+a['h'],c['y']+c['h'])-max(a['y'],c['y'])>1
+   for a in labels:
+    l=a['label'];assert l['x']>=0 and l['y']>=0 and l['x']+l['w']<=w and l['y']+l['h']<=h,(name,a)
+    for c in labels:
+     if a['id']==c['id']:continue
+     assert not overlap(l,c['label']),(name,'label collision',a,c)
+     # Planet image includes transparent margins. Use the actual 86% sphere.
+     art=dict(c['art'])
+     if c['id']!='star':art.update(x=art['x']+art['w']*.07,y=art['y']+art['h']*.07,w=art['w']*.86,h=art['h']*.86)
+     assert not overlap(l,art),(name,'label/body collision',a,c)
    p.screenshot(path=str(out/(name+'.png')))
    for sector in s['planets']:
     p.locator('#cxOrbit [data-xo-planet='+sector+']').click()
@@ -75,7 +87,7 @@ try:
    p.wait_for_timeout(900)
    assert not p.locator('#cxOrbit').is_visible()
    assert not errors,errors
-   results.append({'viewport':name,'planets':6,'quickRoutes':6,'legacyRoutes':3,'saveUnchanged':True,'errorCount':len(errors),'return':'ready'})
+   results.append({'viewport':name,'planets':6,'quickRoutes':6,'legacyRoutes':3,'saveUnchanged':True,'errorCount':len(errors),'return':'ready','labelCollisions':0})
    print('PASS '+name+' six planets, quick navigation, legacy tabs, motion, departure, cancellation and save preservation',flush=True)
    p.close()
   b.close()
