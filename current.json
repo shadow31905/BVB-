@@ -1,6 +1,6 @@
 {
-  "version": "P06.6-dev-christmas-expedition",
-  "label": "NEXUS V61 — Christmas expedition development",
+  "version": "P06.7-dev-christmas-orbit",
+  "label": "NEXUS V61 — Christmas 2.0 orbital menu",
   "entry": "BVB_NEXUS_V61_WEB_P06_1_PROFILE.html",
   "steps": [
     "build.py",
@@ -11,7 +11,8 @@
     "profile-integrated.py",
     "arcade-stage1.py",
     "sector-loading.py",
-    "christmas-expedition.py"
+    "christmas-expedition.py",
+    "christmas-orbit.py"
   ],
   "releaseReady": false
 }

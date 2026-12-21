@@ -1,0 +1,83 @@
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+import json,threading,functools,http.server
+root=Path(__file__).resolve().parent.parent
+entry=json.loads((root/'current.json').read_text())['entry']
+out=root/'christmas-orbit-evidence';out.mkdir(exist_ok=True)
+server=http.server.ThreadingHTTPServer(('127.0.0.1',8765),functools.partial(http.server.SimpleHTTPRequestHandler,directory=str(root)))
+threading.Thread(target=server.serve_forever,daemon=True).start()
+results=[]
+try:
+ with sync_playwright() as pw:
+  b=pw.chromium.launch(args=['--no-sandbox','--autoplay-policy=no-user-gesture-required'])
+  for name,w,h in [('desktop',1280,720),('portrait',390,844),('landscape',802,360)]:
+   p=b.new_page(viewport={'width':w,'height':h})
+   errors=[];p.on('pageerror',lambda e: errors.append(str(e)))
+   p.goto('http://127.0.0.1:8765/'+entry,wait_until='load',timeout=120000)
+   p.locator('.nxintro').wait_for(state='hidden',timeout=60000)
+   p.locator('#orbit61 .o61-stage').wait_for(state='visible',timeout=60000)
+   before=p.evaluate("JSON.stringify(NexusChristmas59.snapshot())")
+   p.evaluate("""()=>{const d=HTMLImageElement.prototype.decode;HTMLImageElement.prototype.decode=function(){return d.call(this).then(()=>new Promise(r=>setTimeout(r,750)))}}""")
+   p.locator('#orbit61 [data-planet=event]').click()
+   p.locator('#cxTransit[open]').wait_for()
+   p.wait_for_function('NexusChristmasTransit.inspect()?.frames>2')
+   if name=='desktop':p.screenshot(path=str(out/'factory.png'))
+   p.locator('#cxOrbit[open]').wait_for(timeout=20000)
+   assert p.evaluate("NexusChristmasTransit.last.status==='ready' && NexusChristmasTransit.last.completed===4")
+   p.wait_for_function('NexusChristmasOrbit.inspect().frames>5')
+   s=p.evaluate('NexusChristmasOrbit.inspect()')
+   assert s['planets']==['campaign','modes','arcade','rewards','market','puzzles'],s
+   assert p.locator('#cxOrbit .xo-planet').count()==6
+   # Planet artwork must be decoded; all seven controls must be inside viewport and non-overlapping.
+   assert p.evaluate("""()=>[...document.querySelectorAll('#cxOrbit .xo-planet img')].every(i=>i.complete&&i.naturalWidth===256)""")
+   boxes=[p.locator('#cxOrbit .xo-star').bounding_box()]+[p.locator('#cxOrbit .xo-planet').nth(i).bounding_box() for i in range(6)]
+   for a in boxes:
+    assert a['x']>=-1 and a['y']>=-1 and a['x']+a['width']<=w+1 and a['y']+a['height']<=h+1,a
+   for i,a in enumerate(boxes):
+    for c in boxes[i+1:]:
+     ax=a['x']+a['width']/2;ay=a['y']+a['height']/2;cx=c['x']+c['width']/2;cy=c['y']+c['height']/2
+     assert ((ax-cx)**2+(ay-cy)**2)**.5>=(a['width']+c['width'])*.38,(name,a,c)
+   p.screenshot(path=str(out/(name+'.png')))
+   for sector in s['planets']:
+    p.locator('#cxOrbit [data-xo-planet='+sector+']').click()
+    assert p.evaluate('NexusChristmasOrbit.inspect().selected')==sector
+    assert p.locator('#cxOrbit .xo-inspect').is_visible()
+    p.locator('#cxOrbit .xo-inspect [data-xo-close]').click()
+   p.locator('#cxOrbit [data-xo-star]').click()
+   assert p.locator('#cxOrbit .xo-quick').is_visible()
+   assert p.locator('#cxOrbit [data-xo-jump]').count()==6
+   if name=='desktop':p.screenshot(path=str(out/'quick.png'))
+   for sector,tab in [('rewards','path'),('market','shop'),('puzzles','expedition')]:
+    p.locator('#cxOrbit [data-xo-jump='+sector+']').click()
+    p.locator('#cxOrbit [data-xo-open]').click()
+    p.locator('#christmas59[open]').wait_for()
+    assert p.locator('#christmas59 [data-c59="tab:'+tab+'"]').get_attribute('aria-pressed')=='true'
+    p.locator('#christmas59 [data-c59=close]').click()
+    p.locator('#cxOrbit[open]').wait_for()
+    p.locator('#cxOrbit [data-xo-star]').click()
+   p.locator('#cxOrbit .xo-quick [data-xo-close]').click()
+   assert p.evaluate("JSON.stringify(NexusChristmas59.snapshot())")==before
+   p.locator('#cxOrbit [data-xo-motion]').click()
+   f=p.evaluate('NexusChristmasOrbit.inspect().frames');p.wait_for_timeout(250)
+   assert p.evaluate('NexusChristmasOrbit.inspect().frames')==f
+   p.locator('#cxOrbit [data-xo-motion]').click()
+   p.locator('#cxOrbit [data-xo-back]').click()
+   p.locator('#cxTransit[open]').wait_for()
+   if name=='desktop':
+    p.wait_for_timeout(500);p.screenshot(path=str(out/'departure.png'))
+   p.locator('#cxTransit').wait_for(state='hidden',timeout=10000)
+   assert p.evaluate("NexusChristmasTransit.last.kind==='return'&&NexusChristmasTransit.last.status==='ready'")
+   p.locator('#orbit61 .o61-stage').wait_for(state='visible')
+   p.locator('#orbit61 [data-planet=event]').click()
+   p.locator('#cxTransit[open]').wait_for()
+   p.locator('#cxTransit [data-cancel]').click()
+   assert not p.locator('#cxOrbit').is_visible()
+   p.wait_for_timeout(900)
+   assert not p.locator('#cxOrbit').is_visible()
+   assert not errors,errors
+   results.append({'viewport':name,'planets':6,'quickRoutes':6,'legacyRoutes':3,'saveUnchanged':True,'errorCount':len(errors),'return':'ready'})
+   print('PASS '+name+' six planets, quick navigation, legacy tabs, motion, departure, cancellation and save preservation',flush=True)
+   p.close()
+  b.close()
+ (out/'results.json').write_text(json.dumps(results,indent=2))
+finally:server.shutdown()
