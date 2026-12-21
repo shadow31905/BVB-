@@ -1,0 +1,35 @@
+name: MATTER — NEXUS browser acceptance
+on:
+  push:
+    branches: [matter-p0644]
+    paths:
+      - '.github/workflows/matter-review.yml'
+      - 'matter-*.html'
+      - 'tests/matter-review.py'
+      - 'arcade-stage1.py'
+      - 'arcade-stage1.html'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 build_current.py
+      - run: |
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - name: Real desktop, mobile, storage and match
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/matter-http.log 2>&1 &
+          python3 tests/matter-review.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: NEXUS-matter-browser-review
+          path: |
+            matter-review/
+            build-info.json
+          retention-days: 7
