@@ -50,6 +50,61 @@ with sync_playwright() as pw:
     assert state(m)==saved
     home(p);f,m=enter(p);wait_allowed(m,True);assert state(m)==saved
     mark('real NEXUS catalog, native localStorage, close/reopen and full reload')
+    # R4 UI and real IndexedDB within the actual nested Arcade iframe.
+    m.locator('#encyclopedia').click()
+    assert m.locator('[data-ency]').count()==150
+    m.locator('#encySearch').fill('Bramka')
+    assert m.locator('[data-ency]').count()==4
+    m.locator('[data-ency=gateXor]').click()
+    assert 'dokładnie jedno' in m.locator('#encyDetail').inner_text()
+    p.screenshot(path=str(OUT/'matter-r4-encyclopedia.png'))
+    m.locator('#encyClose').click()
+    m.locator('#windDir').select_option('1,0')
+    m.locator('#windPower').fill('75')
+    assert state(m)['engine']['windX']==.75
+    m.locator('#worlds').click()
+    m.locator('#worldName').fill('Plan testowy A')
+    m.locator('#worldSave').click()
+    m.locator('.world-row').filter(has_text='Plan testowy A').wait_for()
+    m.locator('#worldClose').click()
+    m.locator('#clear').click()
+    draw(p,m,'sand',150,70)
+    m.locator('#worlds').click()
+    m.locator('#worldName').fill('Plan testowy B')
+    m.locator('#worldSave').click()
+    m.locator('.world-row').filter(has_text='Plan testowy B').wait_for()
+    assert m.locator('.world-row').count()==2
+    p.screenshot(path=str(OUT/'matter-r4-worlds.png'))
+    m.locator('#worldClose').click()
+    m.locator('#save').click()
+    home(p);f,m=enter(p);wait_allowed(m,True)
+    m.locator('#worlds').click()
+    row=m.locator('.world-row').filter(has_text='Plan testowy A')
+    row.wait_for()
+    assert m.locator('.world-row').count()==2
+    m.locator('#worldName').fill('Zmieniona nazwa A')
+    row.locator('[data-world-action=rename]').click()
+    row=m.locator('.world-row').filter(has_text='Zmieniona nazwa A')
+    row.wait_for()
+    with p.expect_download() as dl:row.locator('[data-world-action=export]').click()
+    file=OUT/'matter-r4-world-export.json';dl.value.save_as(file)
+    row.locator('[data-world-action=load]').click()
+    m.locator('#worldDrawer').wait_for(state='hidden')
+    assert state(m)['engine']['windX']==.75
+    assert m.locator('#screen').evaluate('()=>NexusMatter.engine.count()[Matter.ID.water]')>0
+    m.locator('#clear').click()
+    m.locator('#importFile').set_input_files(file)
+    p.wait_for_timeout(500)
+    assert state(m)['engine']['windX']==.75
+    assert m.locator('#screen').evaluate('()=>NexusMatter.engine.count()[Matter.ID.water]')>0
+    m.locator('#worlds').click()
+    m.locator('.world-row').filter(has_text='Plan testowy B').wait_for()
+    p.once('dialog',lambda d:d.accept())
+    m.locator('.world-row').filter(has_text='Plan testowy B').locator('[data-world-action=delete]').click()
+    m.locator('.world-row').filter(has_text='Plan testowy B').wait_for(state='detached')
+    assert m.locator('.world-row').count()==1
+    m.locator('#worldClose').click()
+    mark('R4 actual IndexedDB: 2 worlds, reload, rename, export/import, individual deletion, wind and 150 encyclopedia entries')
     m.locator('#scenes').click();m.locator('[data-scene=parallel]').click()
     p.wait_for_timeout(2600);p.screenshot(path=str(OUT/'matter-parallel.png'))
     m.locator('#pause').click();m.locator('#viewMode').select_option('thermal');p.screenshot(path=str(OUT/'matter-thermal.png'))
