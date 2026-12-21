@@ -2,7 +2,7 @@
 window.NexusSectorLoading=(()=>{
   'use strict';
   let active=null,last=null,seq=0;
-  const key='nexus:sector-loading:p065',defaults={enabled:true,demo:true,fx:true,music:true,tips:true,adaptive:true,fps:'auto',transition:'normal'};
+  const key='nexus:sector-loading:p065',defaults={enabled:true,demo:true,fx:true,music:true,tips:true,adaptive:true,fps:'60',transition:'normal'};
   function readPrefs(){let p={};try{p=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{};return {...Object.fromEntries(Object.entries(defaults).map(([k,v])=>[k,typeof v==='boolean'?(typeof p[k]==='boolean'?p[k]:v):(['auto','30','60','120'].includes(p[k])&&k==='fps'||['normal','short','off'].includes(p[k])&&k==='transition'?p[k]:v)]))};}
   let prefs=readPrefs();
   function installSettings(){
@@ -84,7 +84,7 @@ window.NexusSectorLoading=(()=>{
     // Original, locally synthesized four-chord score; no external music asset.
     const notes=[[110,164.81,220,261.63],[130.81,196,261.63,329.63],[82.41,123.47,164.81,196],[98,146.83,196,246.94]][(a.chord||0)%4];
     a.chord=(a.chord||0)+1;a.nextMusic=t+2;
-    for(const f of notes){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.028*volume,t+.22);g.gain.linearRampToValueAtTime(.014*volume,t+1.6);g.gain.linearRampToValueAtTime(0,t+2.2);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+2.25);}
+    for(const f of notes){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.028*volume,t+.22);g.gain.linearRampToValueAtTime(.028*volume,t+1.6);g.gain.linearRampToValueAtTime(0,t+2.2);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+2.25);}
   }
   async function reroll(a){
     if(active!==a||a.switching||!a.demo||a.completed>=4)return;
