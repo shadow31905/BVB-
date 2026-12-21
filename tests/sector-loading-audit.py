@@ -71,7 +71,7 @@ try:
   p.locator('#nxSectorLoading [data-retry]').wait_for(timeout=30000)
   assert 'TEST_RESOURCE_FAILURE' in p.locator('#nxSectorLoading [data-error]').inner_text()
   assert p.evaluate('NexusSectorLoading.inspect().attempts')==2
-  p.evaluate('restoreDecode()')
+  p.evaluate('()=>{restoreDecode();}')
   p.locator('#nxSectorLoading [data-retry]').click()
   result=wait_ready(p)
   print('PASS automatic retry, explicit diagnostic and successful manual retry',result,flush=True)
