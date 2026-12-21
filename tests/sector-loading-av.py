@@ -118,7 +118,7 @@ try:
     assert sound and any(s['mean_dbfs'] is not None and s['mean_dbfs']>-70 and s['peak_dbfs']<0 for s in sound),(name,sound)
    if mode=='fx' and sound:
     assert all(s['peak_dbfs'] is not None and s['peak_dbfs']<0 for s in sound),sound
-   row={'case':name,'requested_fps':int(limit),'target_fps':state['targetFPS'],'render':fm,'browser_raf':rm,'render_cost_p95_ms':round(percentile([x['ms'] for x in raw['frames']],.95),2),'audio':sound,'audio_peak':round(max((x['peak'] for x in raw['audio']),default=0),5),'simulation_seconds':state['round']['t'],'hits':state['round']['hits'],'skills':state['round']['skills'],'uncapped':uncapped}
+   row={'case':name,'requested_fps':int(limit),'target_fps':state['targetFPS'],'render':fm,'browser_raf':rm,'render_cost_p95_ms':round(percentile([x['ms'] for x in raw['frames']],.95),2),'audio':sound,'audio_peak':round(max((x['peak'] for x in raw['audio']),default=0),5),'simulation_seconds':state['round']['t'],'hits':state['round']['hits'],'skills':state['round']['skills'],'uncapped':uncapped,'loader_callbacks':state['frameCallbacks'],'loader_skipped':state['skippedFrames'],'loader_refresh_ms':state.get('refreshMs')}
    report.append(row);print('AV RESULT',json.dumps(row),flush=True)
    (out/'report.json').write_text(json.dumps(report,indent=2))
    browser.close()

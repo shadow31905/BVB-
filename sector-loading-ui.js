@@ -120,7 +120,7 @@ window.NexusSectorLoading=(()=>{
     for(const [el,prior,visibility] of a.inert||[])if(el.isConnected){el.inert=prior;el.style.visibility=visibility;}
     if(a.ac)a.ac.close().catch(()=>{});
     document.removeEventListener('keydown',a.keys,true);
-    last={status,completed:a.completed,frames:a.frames,session:a.id,rounds:a.rounds||0,error:a.error||null,renderError:a.renderError||null,switches:a.switches,attempts:a.attempts,targetFPS:a.targetFPS,meanRenderMs:a.frames?a.renderMs/a.frames:0};
+    last={status,completed:a.completed,frames:a.frames,session:a.id,rounds:a.rounds||0,error:a.error||null,renderError:a.renderError||null,switches:a.switches,attempts:a.attempts,targetFPS:a.targetFPS,meanRenderMs:a.frames?a.renderMs/a.frames:0,frameCallbacks:a.frameCallbacks,skippedFrames:a.skippedFrames};
     a.root.remove();
     if(back&&a.entered)a.back();
     else if(back&&a.focus?.isConnected)a.focus.focus({preventScroll:true});
@@ -128,37 +128,44 @@ window.NexusSectorLoading=(()=>{
   }
   function frame(a,now){
     if(active!==a)return;
+    // Register the next refresh before simulation/rendering to avoid missing its deadline.
+    a.raf=requestAnimationFrame(t=>frame(a,t));
     try{
       const elapsed=a.prev?Math.max(0,now-a.prev):0;
       const dt=Math.min(.25,elapsed/1000);
       a.prev=now;
-      if(elapsed>0&&elapsed<100)a.refreshMs=a.refreshMs===undefined?elapsed:a.refreshMs*.92+elapsed*.08;
+      if(elapsed>0&&elapsed<100){
+        (a.intervals||=[]).push(elapsed);if(a.intervals.length>15)a.intervals.shift();
+        if(!a.refreshMs||++a.refreshSamples%4===0){
+          const ordered=a.intervals.slice().sort((x,y)=>x-y);a.refreshMs=ordered[Math.floor(ordered.length/2)];
+        }
+      }
       if(a.demo){
-        const s=a.demo.advance(dt);a.rounds=s.round;
+        const snap=a.demo.advance(dt);a.rounds=snap.round;
         if(a.entered&&typeof window.NexusPaintBattle==='function'){
           const requested=prefs.fps==='auto'?(Number(Visual60.prefs.fps)||60):Number(prefs.fps);
-          const target=a.targetFPS||requested,period=1000/target;
-          // Draw every refresh when the display is running at or below the requested cadence.
-          // On faster refresh sources use fractional credit, not a resetting wall-clock interval.
-          if(a.cadenceTarget!==target){a.cadenceTarget=target;a.credit=1;}
-          else a.credit=Math.min(1.999,(a.credit||0)+elapsed/period);
-          const nativeRefresh=a.refreshMs>=period*.88;
-          if(nativeRefresh||a.credit>=.985){
-            a.credit=nativeRefresh?0:Math.max(-.015,a.credit-1);
+          const target=a.targetFPS||requested,period=1000/target,clock=performance.now();
+          if(a.cadenceTarget!==target||!Number.isFinite(a.due)){a.cadenceTarget=target;a.due=clock;}
+          a.frameCallbacks=(a.frameCallbacks||0)+1;
+          // At native 60 Hz render on each callback. At a faster refresh rate,
+          // keep a phase-locked deadline, retaining fractional timing error.
+          const nativeRefresh=a.intervals?.length>=6&&a.refreshMs>=period*.95;
+          if(nativeRefresh||clock+Math.min(1.6,period*.10)>=a.due){
+            if(nativeRefresh)a.due=clock+period;
+            else a.due+=period*Math.max(1,Math.floor((clock-a.due)/period)+1);
             const begin=performance.now(),ok=a.demo.render(a.canvas,{quality:a.lowQuality?'low':null}),cost=performance.now()-begin;
             if(ok){a.frames++;a.lastRender=now;a.renderMs+=cost;a.cost=a.cost===0?cost:a.cost*.85+cost*.15;}
             if(prefs.adaptive&&a.frames>8){
               if(a.cost>period*.85){a.lowQuality=true;a.targetFPS=target>60?60:30;}
               else if(a.cost<1000/requested*.30&&a.frames%90===0){a.lowQuality=false;a.targetFPS=requested;}
             }
-          }
+          }else a.skippedFrames=(a.skippedFrames||0)+1;
           if(a.ac&&prefs.fx&&(!a.lastAudio||now-a.lastAudio>=25)){a.demo.audio(a.ac);a.lastAudio=now;}
         }
-        if(!a.lastInfo||now-a.lastInfo>=100){info(a,s);a.lastInfo=now}
+        if(!a.lastInfo||now-a.lastInfo>=100){info(a,snap);a.lastInfo=now}
       }
       music(a);
     }catch(e){a.renderError=String(e)}
-    a.raf=requestAnimationFrame(t=>frame(a,t));
   }
   async function prepare(a){
     if(active!==a||a.busy)return;
@@ -214,8 +221,8 @@ window.NexusSectorLoading=(()=>{
     <footer class="sl-foot"><div class="sl-progress"><span data-status role="status">Inicjalizacja sektora</span><strong data-pct>0%</strong></div><progress max="4" value="0" aria-label="Etapy ładowania"></progress>
     <div data-error class="sl-error" role="alert" hidden></div><div class="sl-controls"><span class="sl-tip" data-tip>Runda pokazowa · bez wpływu na postęp gracza</span><button data-info>Informacje</button><button data-shuffle>Losuj rundę</button><button data-retry hidden>Ponów</button></div></footer>`;
     document.body.append(root);
-    const a=active={id:++seq,root,canvas:root.querySelector('canvas'),focus,open,back,completed:0,frames:0,attempts:0,entered:false,busy:false,prev:0,details:false,switches:0,renderMs:0,cost:0,targetFPS:prefs.fps==='auto'?(Number(Visual60.prefs.fps)||60):Number(prefs.fps),inert:[]};
-    a.canvas.getContext('2d',{alpha:false});
+    const a=active={id:++seq,root,canvas:root.querySelector('canvas'),focus,open,back,completed:0,frames:0,attempts:0,entered:false,busy:false,prev:0,details:false,switches:0,renderMs:0,cost:0,targetFPS:prefs.fps==='auto'?(Number(Visual60.prefs.fps)||60):Number(prefs.fps),inert:[],refreshSamples:0,frameCallbacks:0,skippedFrames:0};
+    a.canvas.getContext('2d',{alpha:false,desynchronized:true});
     for(const el of document.body.children){if(el===root||el.tagName==='SCRIPT'||el.tagName==='STYLE')continue;a.inert.push([el,el.inert,el.style.visibility]);el.inert=true;el.style.visibility='hidden';}
     if(!prefs.tips)root.querySelector('[data-tip]').hidden=true;
     if(!prefs.demo){const board=root.querySelector('.sl-battle');board.classList.add('sl-static');const img=document.createElement('img');img.alt='Planeta Graj';const original=document.querySelector('#orbit61 [data-planet=arena] img');if(original)img.src=original.src;board.append(img);root.querySelector('[data-shuffle]').hidden=true;root.querySelector('[data-info]').hidden=true;}
@@ -229,5 +236,5 @@ window.NexusSectorLoading=(()=>{
     try{if(state.settings.volume>0&&(prefs.music||prefs.fx)){const C=window.AudioContext||window.webkitAudioContext;if(C){a.ac=new C();a.ac.resume().catch(()=>{})}}}catch{}
     prepare(a);
   }
-  return Object.freeze({enterArena,get active(){return !!active},inspect:()=>active?{id:active.id,completed:active.completed,frames:active.frames,round:active.demo?.snapshot(),error:active.error||null,switches:active.switches,attempts:active.attempts,targetFPS:active.targetFPS,renderError:active.renderError||null}:null,get settings(){return {...prefs}},get last(){return last?{...last}:null}});
+  return Object.freeze({enterArena,get active(){return !!active},inspect:()=>active?{id:active.id,completed:active.completed,frames:active.frames,round:active.demo?.snapshot(),error:active.error||null,switches:active.switches,attempts:active.attempts,targetFPS:active.targetFPS,renderError:active.renderError||null,frameCallbacks:active.frameCallbacks,skippedFrames:active.skippedFrames,refreshMs:active.refreshMs}:null,get settings(){return {...prefs}},get last(){return last?{...last}:null}});
 })();
