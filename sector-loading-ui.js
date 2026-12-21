@@ -212,7 +212,7 @@ window.NexusSectorLoading=(()=>{
     if(!prefs.demo){const board=root.querySelector('.sl-battle');board.classList.add('sl-static');const img=document.createElement('img');img.alt='Planeta Graj';const original=document.querySelector('#orbit61 [data-planet=arena] img');if(original)img.src=original.src;board.append(img);root.querySelector('[data-shuffle]').hidden=true;root.querySelector('[data-info]').hidden=true;}
     root.querySelector('[data-shuffle]').onclick=()=>reroll(a);
     root.querySelector('[data-back]').onclick=()=>cleanup(a,'cancelled',true);
-    root.querySelector('[data-info]').onclick=()=>{a.details=!a.details;root.querySelector('[data-info]').setAttribute('aria-pressed',String(a.details));root.querySelector('[data-tip]').hidden=!a.details&&!prefs.tips;if(!a.details)root.querySelector('[data-tip]').textContent='Runda pokazowa · bez wpływu na postęp gracza';};
+    root.querySelector('[data-info]').onclick=()=>{a.details=!a.details;root.querySelector('[data-info]').setAttribute('aria-pressed',String(a.details));root.querySelector('[data-tip]').hidden=!a.details&&!prefs.tips;if(a.details)info(a,a.demo?.snapshot());else root.querySelector('[data-tip]').textContent='Runda pokazowa · bez wpływu na postęp gracza';};
     root.querySelector('[data-retry]').onclick=()=>{a.attempts=0;prepare(a);};
     a.keys=e=>{if(active!==a)return;if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();cleanup(a,'cancelled',true)}else if(e.key==='Tab'){const buttons=[...root.querySelectorAll('button:not([hidden])')];let i=buttons.indexOf(document.activeElement);e.preventDefault();buttons[(i+(e.shiftKey?-1:1)+buttons.length)%buttons.length]?.focus();}};
     document.addEventListener('keydown',a.keys,true);
