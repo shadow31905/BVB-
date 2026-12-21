@@ -1,7 +1,7 @@
-name: NEXUS — P06.7.1 logical Christmas loading
+name: NEXUS — P06.8 Christmas workshop
 on:
   push:
-    branches: [christmas-loading-p0671]
+    branches: [christmas-workshop-p068]
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,6 +20,9 @@ jobs:
           node --check christmas-transit.js
           node --check christmas-orbit.js
           node tests/christmas-expedition-core.cjs
+          node --check christmas-workshop.js
+          node --check christmas-secrets.js
+          node tests/christmas-workshop-core.cjs
       - name: Browser regression on three viewports
         run: python3 tests/christmas-orbit-browser.py
       - name: Capture actual game at measured 30 FPS
@@ -36,7 +39,7 @@ jobs:
           python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/matter-http.log 2>&1 &
           python3 tests/christmas-orbit-film.py
           python3 tests/christmas-orbit-capture-quality.py
-          ffmpeg -hide_banner -i NEXUS_P0671_Logical_Loading.mp4 -af volumedetect -vn -f null - 2>matter-audio-info.txt
+          ffmpeg -hide_banner -i NEXUS_P068_Christmas_Workshop.mp4 -af volumedetect -vn -f null - 2>matter-audio-info.txt
           python3 - <<'PY'
           import pathlib,re
           m=re.search(r'max_volume:\s*(-?[\d.]+)\s*dB',pathlib.Path('matter-audio-info.txt').read_text())
@@ -47,7 +50,7 @@ jobs:
         with:
           name: NEXUS-christmas-orbit-film
           path: |
-            NEXUS_P0671_Logical_Loading.mp4
+            NEXUS_P068_Christmas_Workshop.mp4
             native-capture-quality.json
             christmas-film-info.json
             matter-audio-info.txt
@@ -58,6 +61,10 @@ jobs:
             christmas-recording.json
             christmas-orbit-evidence/
             christmas-factory.png
+            christmas-wrapping.png
+            christmas-sort.png
+            christmas-clue.png
+            christmas-clue-skipped.png
             christmas-orbit.png
             christmas-quick.png
             christmas-return.png

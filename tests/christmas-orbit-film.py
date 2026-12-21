@@ -65,7 +65,7 @@ with sync_playwright() as pw:
         raise AssertionError('MATTER host gate: '+str(v))
     measurements={}
     try:
-        caption('NEXUS P06.7.1 · Menu główne');wait(1800)
+        caption('NEXUS P06.8 · Menu główne');wait(1800)
         # Actual coordinate click; moving orbital elements must not trigger Playwright stability waits.
         loc=page.locator('#orbit61 [data-planet=event]')
         box=loc.bounding_box();assert box
@@ -73,10 +73,16 @@ with sync_playwright() as pw:
         box=loc.bounding_box();page.mouse.click(box['x']+box['width']/2,box['y']+box['height']/2)
         caption('')
         page.locator('#cxTransit[open]').wait_for(timeout=5000)
-        wait(900);page.screenshot(path='christmas-factory.png')
+        wait(1300);page.screenshot(path='christmas-factory.png')
+        page.wait_for_function('NexusChristmasTransit.inspect()?.visual>4.5')
+        page.screenshot(path='christmas-wrapping.png')
+        page.wait_for_function('NexusChristmasTransit.inspect()?.visual>8.5')
+        page.screenshot(path='christmas-sort.png')
+        page.locator('#cxTransit .cw-clue').wait_for(state='visible',timeout=13000)
+        page.screenshot(path='christmas-clue.png')
         page.locator('#cxOrbit[open]').wait_for(timeout=30000)
         measurements['normal']=page.evaluate('NexusChristmasTransit.last')
-        assert measurements['normal']['status']=='ready' and measurements['normal']['visual']==4,measurements
+        assert measurements['normal']['status']=='ready' and measurements['normal']['visual']==12,measurements
         assert [x['units'] for x in measurements['normal']['history']]==list(range(1,10))
         caption('Christmas Event · gotowa świąteczna Orbita');wait(4200)
         page.screenshot(path='christmas-orbit.png')
@@ -96,10 +102,14 @@ with sync_playwright() as pw:
         box=loc.bounding_box();page.mouse.move(box['x']+box['width']/2,box['y']+box['height']/2,steps=12);wait(250)
         box=loc.bounding_box();page.mouse.click(box['x']+box['width']/2,box['y']+box['height']/2)
         caption('')
-        page.locator('#cxOrbit[open]').wait_for(timeout=15000)
+        page.locator('#cxTransit [data-skip]').wait_for(state='visible',timeout=12000)
+        wait(1400);page.locator('#cxTransit [data-skip]').click()
+        page.locator('#cxTransit .cw-clue').wait_for(state='visible')
+        page.screenshot(path='christmas-clue-skipped.png')
+        page.locator('#cxOrbit[open]').wait_for(timeout=5000)
         measurements['cached']=page.evaluate('NexusChristmasTransit.last')
-        assert measurements['cached']['status']=='ready'
-        caption('Christmas Event · bez sztucznego opóźniania odczytu');wait(2800)
+        assert measurements['cached']['status']=='ready' and measurements['cached']['skipped'] and measurements['cached']['clueMs']>=850
+        caption('Christmas Event · pominięcie z zachowaną wskazówką');wait(2800)
         assert page.evaluate('JSON.stringify(NexusChristmas59.snapshot())')==before
         Path('christmas-recording.json').write_text(json.dumps(measurements,indent=2))
         print('PASS: actual cold and cached entry, ordered production, original save',json.dumps(measurements),flush=True)

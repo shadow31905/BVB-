@@ -48,7 +48,7 @@ function update(a,units,completed,label){
  dialog.querySelector('progress').value=units;dialog.querySelector('[data-p]').textContent='Zasoby '+a.percent+'% · '+label
 }
 function cleanup(a,status){if(active!==a)return;active=null;clearTimeout(a.timer);clearTimeout(a.cueTimer);cancelAnimationFrame(a.raf);if(a.ac)a.ac.close().catch(()=>{});if(dialog.open)dialog.close();document.documentElement.classList.remove('cxTransitActive');last={...snapshot(a),status}}
-function showClue(a,now){if(active!==a||a.failed||a.clueStart!=null)return;a.clueStart=now;dialog.querySelector('canvas').hidden=true;const c=dialog.querySelector('.cw-clue');c.hidden=false;Secrets.clue(a.plan,c);dialog.querySelector('[data-visual]').textContent=a.plan?'Sekretna lokalizacja · prezent pojawi się po wejściu':'Komplet sekretów warsztatu';dialog.querySelector('[data-skip]').hidden=true}
+function showClue(a,now){if(active!==a||a.failed||a.clueStart!=null)return;a.clueStart=now;dialog.querySelector('canvas').hidden=true;const c=dialog.querySelector('.cw-clue');c.hidden=false;if(a.preview)c.replaceChildren(...a.preview.childNodes);else Secrets.clue(a.plan,c);dialog.querySelector('[data-visual]').textContent=a.plan?'Sekretna lokalizacja · prezent pojawi się po wejściu':'Komplet sekretów warsztatu';dialog.querySelector('[data-skip]').hidden=true}
 function draw(a,now,schedule){
  if(active!==a||a.failed)return;
  if(a.kind==='entry'){
@@ -89,7 +89,7 @@ async function enter(prepare,show){
  dialog.querySelector('[data-skip]').onclick=skip;
  try{await next();await next();if(!alive())return;const target=await prepare({alive,report:(u,p,l)=>update(a,u,p,l)});if(!alive())return;
   if(!target||target.querySelectorAll('.xo-planet img[src]').length!==6||a.units!==8)throw Error('Niekompletny zestaw zasobów');
-  update(a,9,4,'Gotowe');a.ready=true;
+  a.preview=document.createElement('div');Secrets.clue(a.plan,a.preview);if(!alive())return;update(a,9,4,'Gotowe');a.ready=true;
   if(a.clueStart==null)dialog.querySelector('[data-skip]').hidden=false;if(!a.animate)skip()
  }catch(e){fail(e)}
 }

@@ -21,13 +21,21 @@ try:
    p.locator('#cxTransit[open]').wait_for()
    p.wait_for_function('NexusChristmasTransit.inspect()?.frames>2')
    assert p.evaluate("""()=>{const d=document.querySelector('#cxTransit'),f=d.querySelector('footer').getBoundingClientRect();return getComputedStyle(document.documentElement).overflowY==='hidden'&&d.scrollHeight<=d.clientHeight+1&&f.bottom<=innerHeight+1}"""),name
-   if name=='desktop':p.screenshot(path=str(out/'factory.png'))
+   if name=='desktop':
+    p.wait_for_timeout(3000);p.screenshot(path=str(out/'factory.png'))
+    p.locator('#cxTransit .cw-clue').wait_for(state='visible',timeout=13000)
+    assert p.evaluate('NexusChristmasSecrets.inspect().spawned')==[]
+    p.screenshot(path=str(out/'clue.png'))
    p.locator('#cxOrbit[open]').wait_for(timeout=20000)
    assert p.evaluate("NexusChristmasTransit.last.status==='ready' && NexusChristmasTransit.last.completed===4")
    load=p.evaluate('NexusChristmasTransit.last')
    assert [e['units'] for e in load['history']]==list(range(1,10)),load
-   assert [e['goal'] for e in load['history']]==[.85,1.25,1.6,2,2.35,2.7,3,3.5,4],load
-   assert load['visual']==4 and load['percent']==100 and load['frames']>=30,load
+   assert load['visual']==12 and load['percent']==100 and load['frames']>=30,load
+   assert 11900<=load['elapsedMs']<=12400,load
+   assert load['stages']==list(range(10)),load
+   assert load['clueMs']>=850,load
+   assert load['frame']['elfCount']==10 and len(load['frame']['parcels'])==8,load
+   assert p.evaluate('NexusChristmasSecrets.inspect().spawned')==[load['clueId']]
    assert p.evaluate("!document.documentElement.classList.contains('cxTransitActive')")
    assert all(a['ms']<=b['ms'] for a,b in zip(load['history'],load['history'][1:])),load
    print('PASS ordered cold loading '+name+' '+json.dumps(load),flush=True)
@@ -89,10 +97,12 @@ try:
    p.locator('#orbit61 .o61-stage').wait_for(state='visible')
    p.locator('#orbit61 [data-planet=event]').click()
    p.locator('#cxTransit[open]').wait_for()
+   secret_before=p.evaluate('NexusChristmasSecrets.inspect()')
    p.locator('#cxTransit [data-cancel]').click()
    assert not p.locator('#cxOrbit').is_visible()
    p.wait_for_timeout(900)
    assert not p.locator('#cxOrbit').is_visible()
+   assert p.evaluate('NexusChristmasSecrets.inspect()')==secret_before
    assert p.evaluate("!document.documentElement.classList.contains('cxTransitActive')")
    # Retry after an injected decode failure; actual normal runs above are unmodified.
    if name=='desktop':
@@ -101,15 +111,63 @@ try:
     p.locator('#cxTransit [data-retry]').wait_for(timeout=15000)
     assert not p.locator('#cxOrbit').is_visible()
     p.locator('#cxTransit [data-retry]').click()
-    p.locator('#cxOrbit[open]').wait_for(timeout=15000)
-    assert p.evaluate("NexusChristmasTransit.last.status==='ready'")
+    p.locator('#cxTransit [data-skip]').wait_for(state='visible',timeout=12000)
+    p.locator('#cxTransit [data-skip]').click()
+    p.locator('#cxTransit .cw-clue').wait_for(state='visible')
+    assert p.evaluate('NexusChristmasSecrets.inspect()')==secret_before
+    p.locator('#cxOrbit[open]').wait_for(timeout=5000)
+    assert p.evaluate("NexusChristmasTransit.last.status==='ready' && NexusChristmasTransit.last.skipped && NexusChristmasTransit.last.clueMs>=850")
+    assert len(p.evaluate('NexusChristmasSecrets.inspect().spawned'))==2
+    p.locator('#cxOrbit [data-cw-hideout=o1]').click()
+    assert p.evaluate('NexusChristmasSecrets.inspect().found')==['o1']
+    p.locator('#cxOrbit [data-xo-planet=puzzles]').click()
+    p.locator('#cxOrbit [data-xo-open]').click()
+    p.locator('#christmas59[open]').wait_for()
+    p.locator('#cxExpedition [data-cw-hideout=e1]').click()
+    assert p.evaluate('NexusChristmasSecrets.inspect().found')==['o1','e1']
+    p.locator('#christmas59 [data-c59=close]').click()
     p.locator('#cxOrbit [data-xo-back]').click()
     p.locator('#cxTransit').wait_for(state='hidden')
     p.emulate_media(reduced_motion='reduce')
     p.locator('#orbit61 [data-planet=event]').click()
     p.locator('#cxOrbit[open]').wait_for(timeout=15000)
     assert p.evaluate("!NexusChristmasTransit.last.animated && NexusChristmasTransit.last.units===9")
-    print('PASS decode failure, retry, cached assets and reduced motion',flush=True)
+    print('PASS decode failure, retry, skip with real clue, both hiding zones, collection and reduced motion',flush=True)
+    p.locator('#cxOrbit [data-xo-back]').click()
+    p.locator('#orbit61 .o61-stage').wait_for(state='visible')
+    p.emulate_media(reduced_motion='no-preference')
+    # Abort after the actual hint has appeared; pending hideout must not spawn.
+    secret_before=p.evaluate('NexusChristmasSecrets.inspect()')
+    p.locator('#orbit61 [data-planet=event]').click()
+    p.locator('#cxTransit [data-skip]').wait_for(state='visible',timeout=12000)
+    p.locator('#cxTransit [data-skip]').click()
+    p.locator('#cxTransit .cw-clue').wait_for(state='visible')
+    p.locator('#cxTransit [data-cancel]').click()
+    assert p.evaluate('NexusChristmasSecrets.inspect()')==secret_before
+    p.wait_for_timeout(1100)
+    assert not p.locator('#cxOrbit').is_visible()
+    # Complete the full pool, use actual collection controls in both accessible zones.
+    while len(p.evaluate('NexusChristmasSecrets.inspect().spawned'))<6:
+     p.locator('#orbit61 [data-planet=event]').click()
+     p.locator('#cxTransit [data-skip]').wait_for(state='visible',timeout=12000)
+     p.locator('#cxTransit [data-skip]').click()
+     p.locator('#cxOrbit[open]').wait_for(timeout=5000)
+     p.locator('#cxOrbit [data-xo-back]').click()
+     p.locator('#cxTransit').wait_for(state='hidden')
+    assert len(p.evaluate('NexusChristmasSecrets.inspect().spawned'))==6
+    p.reload(wait_until='load',timeout=120000)
+    p.locator('.nxintro').wait_for(state='hidden',timeout=60000)
+    p.locator('#orbit61 .o61-stage').wait_for(state='visible',timeout=60000)
+    assert len(p.evaluate('NexusChristmasSecrets.inspect().spawned'))==6
+    assert p.evaluate('NexusChristmasSecrets.inspect().found')==['o1','e1']
+    p.evaluate("""()=>{const old=HTMLImageElement.prototype.decode;HTMLImageElement.prototype.decode=function(){return this.closest('#cxOrbit')?new Promise(()=>{}):old.call(this)}}""")
+    secret_before=p.evaluate('NexusChristmasSecrets.inspect()')
+    p.locator('#orbit61 [data-planet=event]').click()
+    p.locator('#cxTransit [data-retry]').wait_for(timeout=14500)
+    assert p.evaluate("NexusChristmasTransit.inspect().elapsedMs<13000 && !NexusChristmasTransit.inspect().ready")
+    assert p.evaluate('NexusChristmasSecrets.inspect()')==secret_before
+    p.locator('#cxTransit [data-cancel]').click()
+    print('PASS six unique spawned sites, reload, cancellation after hint and 12 second deadline on stalled decode',flush=True)
    assert not errors,errors
    results.append({'viewport':name,'planets':6,'quickRoutes':6,'legacyRoutes':3,'saveUnchanged':True,'errorCount':len(errors),'return':'ready','labelCollisions':0})
    print('PASS '+name+' six planets, quick navigation, legacy tabs, motion, departure, cancellation and save preservation',flush=True)
