@@ -27,5 +27,13 @@ jobs:
           name: christmas-expedition-evidence
           path: christmas-evidence/
           if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: christmas-integrated-build
+          path: |
+            BVB_NEXUS_V61_WEB_P06_1_PROFILE.html
+            build-info.json
+          if-no-files-found: warn
       - run: python3 tests/sector-loading-expansion.py
       - run: python3 tests/sector-loading-route.py

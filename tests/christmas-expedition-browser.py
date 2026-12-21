@@ -25,14 +25,20 @@ try:
   p.locator('#cxExpedition').wait_for()
   p.screenshot(path=str(out/'planet.png'))
   key=p.evaluate("Object.keys(localStorage).find(k=>k.endsWith('.christmas.2026'))")
-  before=p.evaluate("Christmas59.snapshot()")
+  before=p.evaluate("NexusChristmas59.snapshot()")
   assert p.locator('#cxExpedition [data-cx=submit]').count()==0
-  for i in range(1,6):p.locator(f'#cxExpedition [data-cx="gift:p{i}"]').click()
-  after=p.evaluate("Christmas59.snapshot()")
+  assert p.locator('#cxExpedition .cx-gift').count()==0
+  p.locator('#cxExpedition [data-cx="inspect:p2"]').click()
+  assert 'Najpierw' in p.locator('.cx-result').inner_text()
+  for clue in ['bells','ornaments','star','letter-0','letter-1','letter-2','clock']:p.locator(f'#cxExpedition [data-cx="clue:{clue}"]').click()
+  for i,steps in enumerate([1,2,3,2,2],1):
+   for _ in range(steps):p.locator(f'#cxExpedition [data-cx="inspect:p{i}"]').click()
+   p.locator(f'#cxExpedition [data-cx="gift:p{i}"]').click()
+  after=p.evaluate("NexusChristmas59.snapshot()")
   assert len(after['expedition']['found'])==5 and after['coins']==before['coins']+150,(before,after)
   assert p.locator('#cxExpedition .cx-gift').count()==0
-  for clue in ['bells','ornaments','star','letter-0','letter-1','letter-2','clock']:p.locator(f'#cxExpedition [data-cx="clue:{clue}"]').click()
-  assert len(p.evaluate("Christmas59.snapshot().expedition.clues"))==7
+  assert len(p.evaluate("NexusChristmas59.snapshot().expedition.clues"))==7
+  p.screenshot(path=str(out/'planet-found.png'))
   p.locator('#christmas59 [data-c59=close]').click()
   p.locator('#cxTransit[open]').wait_for()
   p.screenshot(path=str(out/'return.png'))
@@ -50,6 +56,8 @@ try:
   def puzzle(id):p.locator(f'#cxExpedition [data-cx="puzzle:{id}"]').click()
   def click(action):p.locator(f'#cxExpedition [data-cx="{action}"]').click()
   puzzle('bells')
+  click('hint')
+  assert p.locator('[data-cx=hint]').is_disabled()
   click('bell:1')
   click('submit')
   assert 'Niepoprawne' in p.locator('.cx-result').inner_text()
@@ -57,9 +65,9 @@ try:
   for i in [0,4,2,6,1,7,3,5]:click('bell:'+str(i))
   click('submit')
   assert 'Rozwiązano' in p.locator('.cx-result').inner_text()
-  coins=p.evaluate("Christmas59.snapshot().coins")
+  coins=p.evaluate("NexusChristmas59.snapshot().coins")
   click('submit')
-  assert p.evaluate("Christmas59.snapshot().coins")==coins
+  assert p.evaluate("NexusChristmas59.snapshot().coins")==coins
   puzzle('ornaments')
   perm=list(range(10))
   for i,w in enumerate([6,1,8,3,0,9,4,2,7,5]):
@@ -79,12 +87,12 @@ try:
   for _ in range(3):click('hour:-1')
   for _ in range(6):click('minute:5')
   click('submit')
-  final=p.evaluate("Christmas59.snapshot()")
+  final=p.evaluate("NexusChristmas59.snapshot()")
   assert len(final['expedition']['solved'])==5 and final['expedition']['puzzleComplete'] and final['coins']==after['coins']+600,final
   p.screenshot(path=str(out/'clock.png'))
   p.reload(wait_until='load',timeout=120000)
   p.locator('.nxintro').wait_for(state='hidden',timeout=60000)
-  persisted=p.evaluate("Christmas59.snapshot()")
+  persisted=p.evaluate("NexusChristmas59.snapshot()")
   assert persisted['expedition']==final['expedition'] and persisted['coins']==final['coins']
   assert not errors,errors
   (out/'results.json').write_text(json.dumps({'planetGifts':5,'puzzles':5,'coinsBefore':before['coins'],'coinsAfter':final['coins'],'persisted':True,'errors':errors},indent=2))
