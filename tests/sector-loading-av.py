@@ -79,11 +79,12 @@ def audio_metrics(path):
  return {'mean_dbfs':val('mean_volume'),'peak_dbfs':val('max_volume')}
 try:
  with sync_playwright() as pw:
-  for name,limit,mode,stress,uncapped in [('60-mixed','60','mixed',0,False),('60-capacity','60','fx',0,True),('120-uncapped','120','fx',0,True),('120-stress','120','mute',26,False),('30-music','30','music',0,False)]:
+  for name,limit,mode,stress,uncapped in [('60-mixed','60','mixed',0,False),('60-capacity','60','fx',0,True),('120-uncapped','120','fx',0,True),('120-stress','120','mute',26,False),('30-music','30','music',0,False),('60-repeat','60','mixed',0,False),('60-mobile-portrait','60','mixed',0,False),('60-mobile-landscape','60','mixed',0,False)]:
    args=['--no-sandbox','--autoplay-policy=no-user-gesture-required']
    if uncapped:args+=['--disable-frame-rate-limit','--disable-gpu-vsync']
    browser=pw.chromium.launch(args=args)
-   p=browser.new_page(viewport={'width':1280,'height':720})
+   width,height=(390,844) if name.endswith('portrait') else (820,390) if name.endswith('landscape') else (1280,720)
+   p=browser.new_page(viewport={'width':width,'height':height},has_touch='mobile' in name)
    errors=[];p.on('pageerror',lambda e: errors.append(str(e)))
    prefs={'enabled':True,'demo':True,'fx':mode in ('mixed','fx'),'music':mode in ('mixed','music'),'tips':True,'adaptive':True,'fps':limit,'transition':'off'}
    p.add_init_script('localStorage.setItem("nexus:sector-loading:p065",'+json.dumps(json.dumps(prefs))+')')
@@ -119,8 +120,17 @@ try:
    if mode=='fx' and sound:
     assert all(s['peak_dbfs'] is not None and s['peak_dbfs']<0 for s in sound),sound
    row={'case':name,'requested_fps':int(limit),'target_fps':state['targetFPS'],'render':fm,'browser_raf':rm,'render_cost_p95_ms':round(percentile([x['ms'] for x in raw['frames']],.95),2),'audio':sound,'audio_peak':round(max((x['peak'] for x in raw['audio']),default=0),5),'simulation_seconds':state['round']['t'],'hits':state['round']['hits'],'skills':state['round']['skills'],'uncapped':uncapped,'loader_callbacks':state['frameCallbacks'],'loader_skipped':state['skippedFrames'],'loader_refresh_ms':state.get('refreshMs')}
+   row['viewport']=[width,height]
+   if name in ('60-mixed','60-repeat','60-mobile-portrait','60-mobile-landscape'):
+    # Operational tolerance for a 60 Hz headless runner: no systematic frame loss,
+    # 95% of frame intervals within 25 ms and mean near 60 FPS.
+    row['60fps_acceptance']={'mean_at_least_57':fm['fps']>=57,'p95_at_most_25ms':fm['p95_ms']<=25,'skipped_at_most_5_percent':state['skippedFrames']<=max(1,state['frameCallbacks']*.05)}
+    row['60fps_pass']=all(row['60fps_acceptance'].values())
    report.append(row);print('AV RESULT',json.dumps(row),flush=True)
    (out/'report.json').write_text(json.dumps(report,indent=2))
    browser.close()
-  print('PASS AV runtime measurement, audio signal, mute and adaptation',flush=True)
+  checks=[r for r in report if '60fps_pass' in r]
+  print('60 FPS acceptance',json.dumps([{k:r[k] for k in ('case','60fps_acceptance','60fps_pass')} for r in checks]),flush=True)
+  assert all(r['60fps_pass'] for r in checks), '60 FPS acceptance failed: '+str([r['case'] for r in checks if not r['60fps_pass']])
+  print('PASS AV runtime measurement, audio signal, mute, adaptation and 60 FPS regression gate',flush=True)
 finally:server.shutdown()

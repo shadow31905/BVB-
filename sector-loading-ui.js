@@ -97,13 +97,20 @@ window.NexusSectorLoading=(()=>{
   function info(a,s){
     if(!s)return;
     const root=a.root;
+    // Keep references for the loader lifetime; don't invalidate layout for unchanged values.
+    const hud=a.hud||(a.hud={names:[0,1].map(i=>root.querySelector('[data-name="'+i+'"]')),
+      hp:[0,1].map(i=>root.querySelector('[data-hp="'+i+'"]')),
+      skills:[0,1].map(i=>root.querySelector('[data-skill="'+i+'"]')),
+      meta:root.querySelector('[data-meta]'),tip:root.querySelector('[data-tip]')});
+    const write=(el,v)=>{if(el.textContent!==v)el.textContent=v};
     s.balls.forEach((b,i)=>{
-      root.querySelector('[data-name="'+i+'"]').textContent=b.name+' V'+b.version;
-      root.querySelector('[data-hp="'+i+'"]').style.width=Math.max(0,Math.min(100,100*b.hp/b.maxHP))+'%';
-      root.querySelector('[data-skill="'+i+'"]').textContent=b.skill+' · '+Math.ceil(Math.max(0,b.hp))+'/'+b.maxHP+' HP';
+      write(hud.names[i],b.name+' V'+b.version);
+      const width=Math.max(0,Math.min(100,100*b.hp/b.maxHP)).toFixed(2)+'%';
+      if(hud.hp[i].style.width!==width)hud.hp[i].style.width=width;
+      write(hud.skills[i],b.skill+' · '+Math.ceil(Math.max(0,b.hp))+'/'+b.maxHP+' HP');
     });
-    root.querySelector('[data-meta]').textContent=s.map+' · R'+s.round+' · '+s.t.toFixed(1)+' s';
-    if(a.details)root.querySelector('[data-tip]').textContent='Umiejętności: '+s.skills+' · Trafienia: '+s.hits+' · CD '+s.balls.map(b=>b.cooldown>0?Math.max(0,b.cd).toFixed(1)+' s':'—').join(' / ');
+    write(hud.meta,s.map+' · R'+s.round+' · '+s.t.toFixed(1)+' s');
+    if(a.details)write(hud.tip,'Umiejętności: '+s.skills+' · Trafienia: '+s.hits+' · CD '+s.balls.map(b=>b.cooldown>0?Math.max(0,b.cd).toFixed(1)+' s':'—').join(' / '));
   }
   function phase(a,n,label){
     if(active!==a)return;
