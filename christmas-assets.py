@@ -19,6 +19,12 @@ swap("if(!k||state.gems<15||state.extras.skins.includes(k[0]))return;", "if(!k||
 # Collection lists existing owned skins and supports equipping them.
 # Event forms are V1 only, as only the approved event design is supplied.
 swap("function version52(id,v){return BVB.roster.find(p=>p.id===id)?.rarity==='Sekretna'?1:(+v===2?2:1)}","function version52(id,v){return ['Sekretna','Eventowa'].includes(BVB.roster.find(p=>p.id===id)?.rarity)?1:(+v===2?2:1)}")
+# Match-local renderer: preserve native boss, camouflage and legacy drawing.
+swap("let r=b.r,c=b.fusionAppearance04?.color||b.color;ctx.save();", "if(ChristmasCombatArt70.drawEventBall(ctx,b,world,spriteImages,textAt))return;let r=b.r,c=b.fusionAppearance04?.color||b.color;ctx.save();")
+swap("ctx.restore();textAt(b.id===0?'A':'B',b.x,b.y-r-12,13,c);if(b.kind==='paper')", "ctx.restore();if(b.cx70Skin)NexusChristmasAssets70.skinOverlay(ctx,b.x,b.y,b.r,world.t,b.cx70Skin,state.settings.quality==='low');textAt(b.id===0?'A':'B',b.x,b.y-r-12,13,c);if(b.kind==='paper')")
+swap("function abilityPaint(){if(v481IceOn())", "function abilityPaint(){NexusChristmasAssets70.paintEffects(ctx,world);if(v481IceOn())")
+# Export the existing native map renderer from its own scope, not a substitute.
+swap("function renderMap(c,id,poly,t=0,fields=[],blocks=[],w=null){", "function renderMap(c,id,poly,t=0,fields=[],blocks=[],w=null){")
 tmp=p.with_suffix('.assets70.tmp')
 try:
  tmp.write_text(s,encoding='utf-8')
