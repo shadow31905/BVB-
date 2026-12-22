@@ -119,14 +119,18 @@ function step(id,previous,action,{arcadeProof=()=>false}={}){
  default:return no('action');
  }
 }
-function createPuzzleEngine({storage,key,arcadeProof=()=>false,access=()=>true,returnAccess=()=>false}={}){
- if(typeof access!=='function'||typeof returnAccess!=='function')throw TypeError('Nieprawidłowa bramka dostępu');
+function createPuzzleEngine({storage,key,arcadeProof=()=>false,access=()=>true,returnAccess=()=>false,roundAccess=()=>false}={}){
+ if(typeof access!=='function'||typeof returnAccess!=='function'||typeof roundAccess!=='function')throw TypeError('Nieprawidłowa bramka dostępu');
  const ledger=createEngine({storage,key,verify:(g,p)=>solved(g.id,p)});
  const byId=id=>{spec(id);return gifts[id-1]};
  function guard(g,ctx){if(!ctx||ctx.zone!==g.zone||(g.zone.startsWith('arena-')&&ctx.roundActive!==false))return 'location';if(access(g.id,ctx)!==true)return 'unavailable';if(ledger.missing(g.id).length)return 'fragments';return null}
+ function actAuthorized(id,action,ctx){const saved=ledger.snapshot();if(saved.revealed.includes(id))return {ok:false,reason:'revealed'};const r=step(id,saved.progress[id],action,{arcadeProof});if(!r.ok)return r;const result=ledger.saveProgress(id,r.progress,ctx);if(!result.ok)return result;return r}
+ function roundContext(id,ctx){const g=byId(id);if(!g.zone.startsWith('arena-')||!ctx||roundAccess(id,ctx)!==true||ledger.missing(id).length)return null;return {zone:g.zone,roundActive:false}}
  return Object.freeze({snapshot:ledger.snapshot,earned:ledger.earned,archive:ledger.archive,missing:ledger.missing,hint:ledger.hint,replay:ledger.replay,
   progress(id){spec(id);return ledger.snapshot().progress[id]??initial(id)},
-  act(id,action,ctx){const g=byId(id),err=guard(g,ctx);if(err)return {ok:false,reason:err};const saved=ledger.snapshot();if(saved.revealed.includes(id))return {ok:false,reason:'revealed'};const r=step(id,saved.progress[id],action,{arcadeProof});if(!r.ok)return r;const result=ledger.saveProgress(id,r.progress,ctx);if(!result.ok)return result;return r},
+  act(id,action,ctx){const g=byId(id),err=guard(g,ctx);return err?{ok:false,reason:err}:actAuthorized(id,action,ctx)},
+  actRound(id,action,ctx){const c=roundContext(id,ctx);return c?actAuthorized(id,action,c):{ok:false,reason:'location'}},
+  revealRound(id,ctx){const c=roundContext(id,ctx);return c?ledger.reveal(id,null,c):{ok:false,reason:'location'}},
   reveal(id,ctx){const err=guard(byId(id),ctx);return err?{ok:false,reason:err}:ledger.reveal(id,null,ctx)},claim(id,ctx){const err=guard(byId(id),ctx);return err?{ok:false,reason:err}:ledger.claim(id,ctx)},
   claimReturned(id,ctx){const g=byId(id);if(!ctx||ctx.zone!=='main-orbit'||ctx.roundActive!==false||returnAccess(id,ctx)!==true)return {ok:false,reason:'location'};const saved=ledger.snapshot();if(ledger.missing(id).length||!saved.revealed.includes(id)||!solved(id,saved.progress[id]))return {ok:false,reason:'hidden'};return ledger.claim(id,{zone:g.zone,roundActive:false})}
  });

@@ -9,7 +9,7 @@ def swap(a,b):
  if s.count(a)!=1:
   raise ValueError('Unexpected P07.0 anchor: '+repr(a[:140])+' count='+str(s.count(a)))
  s=s.replace(a,b,1)
-names=['christmas-expedition-art75.js','christmas-hiding-expedition.js','christmas-hiding-arena.js','christmas-gifts-art.js','christmas-puzzle-views.js','christmas-gifts-ui.js','christmas-gifts-sectors.js','christmas-rounds76.js']
+names=['christmas-expedition-art75.js','christmas-hiding-expedition.js','christmas-hiding-arena.js','christmas-gifts-art.js','christmas-puzzle-views.js','christmas-gifts-ui.js','christmas-gifts-sectors.js','christmas-rounds76.js','christmas-round-panel76.js']
 code='\n'.join((root/x).read_text(encoding='utf-8') for x in names)
 css=(root/'christmas-gifts-ui.css').read_text(encoding='utf-8')
 assert '</script' not in code.lower() and '</style' not in css.lower()
@@ -38,9 +38,10 @@ swap("window.NexusOrbit61=Orbit61;", "window.NexusOrbit61=Orbit61;window.NexusCh
 # P07.6 first increment: observe and paint on the real match canvas, not preview.
 swap("floor();Visual60.border(ctx,world);ctx.save();path(world.polygon());", "floor();Visual60.border(ctx,world);window.NexusChristmasRounds76?.paint(ctx,world,world.polygon(),phase,round,countdown,paused,m);ctx.save();path(world.polygon());")
 swap("canvas.onpointercancel=()=>{drag=null};", "canvas.onpointercancel=()=>{drag=null};window.NexusChristmasRounds76?.attach(canvas,()=>world,()=>phase,()=>round,()=>countdown,()=>paused,point);")
-swap("phase=p;document.body.dataset.phase=p;", "phase=p;document.body.dataset.phase=p;if(p==='result'||p==='complete')window.NexusChristmasRounds76?.finish(world);")
+swap("phase=p;document.body.dataset.phase=p;", "phase=p;document.body.dataset.phase=p;if(p==='result'||p==='complete')window.NexusChristmasRounds76?.finish(world);if(p==='aim'||p==='fight')window.NexusChristmasRounds76?.dock();")
 swap("ngIntro.hidden=false;refs.fightStage.hidden=true;ngReplay.hidden=!replays03.length;", "ngIntro.hidden=false;window.NexusChristmasRounds76?.summary(world,ngIntro.querySelector('.ng-end'));refs.fightStage.hidden=true;ngReplay.hidden=!replays03.length;")
 swap("function exit(){if(phase!=='complete')return;document.body.classList.remove('match-active');delete document.body.dataset.phase;goHome()}", "function exit(){if(phase!=='complete')return;window.NexusChristmasRounds76?.finish(world);document.body.classList.remove('match-active');delete document.body.dataset.phase;goHome();window.NexusChristmasRounds76?.refresh()}")
+swap("after60();if(matchMode==='training')retry60();", "after60();window.NexusChristmasRounds76?.summary(world,document.querySelector('#matchRewards'));if(matchMode==='training')retry60();")
 tmp=p.with_suffix('.ui70.tmp')
 try:
  tmp.write_text(s,encoding='utf-8')

@@ -136,3 +136,32 @@
 #christmas59:has(#cxExpedition [data-cx75-art]){width:min(1140px,96vw)!important;max-width:96vw!important}
 #cxExpedition .cx-layout:has([data-cx75-art]){grid-template-columns:minmax(0,2.4fr) minmax(230px,1fr);align-items:start}
 @media(max-width:850px){#cxExpedition .cx-layout:has([data-cx75-art]){grid-template-columns:1fr}}
+
+/* P07.6 non-modal live puzzle panel, independent from match timing and controls. */
+#cx76RoundDock:not([hidden]),[data-cx76-summary]{margin:5px 0;padding:7px 9px;border:1px solid #59788e88;border-radius:9px;background:#102537;color:#d9e8ef;font:12px system-ui}
+#cx76RoundDock[hidden],#cx76RoundPanel[hidden]{display:none!important}
+#cx76RoundDock summary,[data-cx76-summary] summary{cursor:pointer;color:#d8e6e9}
+.cx76-links{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.cx76-links button{font:600 12px system-ui;color:#e5e9e9;background:#213e53;border:1px solid #67859c;border-radius:7px;padding:6px 9px;min-height:32px}
+[data-cx76-feedback]{font:12px system-ui;color:#e6d3a9;pointer-events:none;padding:2px 6px}
+#cx76RoundPanel{position:fixed;z-index:2147482000;display:flex;flex-direction:column;box-sizing:border-box;max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);background:linear-gradient(145deg,#19374b,#0c1c2a 74%);border:1px solid #80a1b5;border-radius:12px;color:#e7f2f5;box-shadow:0 12px 42px #000b;font:13px system-ui;overflow:hidden;isolation:isolate}
+#cx76RoundPanel *{box-sizing:border-box}
+#cx76RoundPanel header{display:flex;align-items:center;gap:5px;flex-shrink:0;padding:7px 9px;border-bottom:1px solid #80a1b555;background:#132d40}
+#cx76RoundPanel [data-cx76-drag]{display:flex;flex:1;min-width:0;flex-direction:column;gap:1px;cursor:grab;touch-action:none;user-select:none}
+#cx76RoundPanel header small{font-size:9px;letter-spacing:.07em;color:#acc3d4}
+#cx76RoundPanel header b{font-size:13px;color:#f2deb0}
+#cx76RoundPanel button{border:1px solid #66869b;background:linear-gradient(145deg,#294b61,#142e42);color:#e7f2f5;padding:6px 9px;border-radius:7px;cursor:pointer;font:600 12px system-ui;min-height:34px}
+#cx76RoundPanel button:disabled{opacity:.42;cursor:default}
+#cx76RoundPanel button:focus-visible,#cx76RoundPanel [data-cx76-drag]:focus-visible{outline:2px solid #e8cf99;outline-offset:1px}
+#cx76RoundPanel .cx76-body{min-height:0;overflow:auto;padding:10px 12px 21px;display:grid;align-content:start;gap:8px;overscroll-behavior:contain}
+#cx76RoundPanel .cx70-board{min-height:60px;padding:6px}
+#cx76RoundPanel .cx70-board svg{max-height:125px}
+#cx76RoundPanel .cx70-note,#cx76RoundPanel .cx70-reference{font-size:12px;line-height:1.35;margin:0}
+#cx76RoundPanel .cx76-progress{display:grid;gap:4px;padding:8px;background:#08182766;border-radius:8px}
+#cx76RoundPanel .cx76-progress progress{width:100%;height:7px;accent-color:#b4d2e3}
+#cx76RoundPanel .cx76-progress ul{list-style:none;padding:0;margin:3px 0;display:grid;gap:4px;font-size:12px}
+#cx76RoundPanel .cx76-progress li[data-done=true]{color:#a7d8bb}
+#cx76RoundPanel .cx76-status{font-size:12px;margin:0;color:#d3dce2}
+#cx76RoundPanel .cx76-status[data-error=true]{color:#ffb8a5}
+#cx76RoundPanel .cx76-resize{position:absolute;right:2px;bottom:2px;width:22px;height:22px;min-height:22px;padding:0;background:linear-gradient(135deg,transparent 52%,#6e91a666 53%,#adc2cf 60%,transparent 61%,transparent 70%,#adc2cf 71%,#adc2cf 78%,transparent 79%);border:0;cursor:nwse-resize;touch-action:none}
+#cx76RoundPanel[data-minimized=true] .cx76-body,#cx76RoundPanel[data-minimized=true] .cx76-resize{display:none}

@@ -20,11 +20,13 @@ const NexusChristmasGiftRuntime69=(()=>{
   resolveBall:name=>{const p=BVB.roster.find(p=>p.name===name&&p.rarity==='Eventowa');return p&&BALL_SPRITES[p.id+'1']?p.id:null},
   resolveSkin:name=>SKINS.find(k=>k[0]===name)?.[0]??null});
  const access=Gate.createEntryGate({getTransit:()=>({active:window.NexusChristmasTransit.inspect(),last:window.NexusChristmasTransit.last}),getSpawned:()=>window.NexusChristmasSecrets.inspect().spawned,getVisibleZone:visibleZone});
- const engine=Puzzles.createPuzzleEngine({storage:store,access,returnAccess:id=>atHome()&&Returns.has(id),arcadeProof:(id,proof)=>window.NexusChristmasGiftUI70?.arcadeProof(id,proof)===true});
+ const canRoundPuzzle=id=>Number.isInteger(id)&&id>=12&&id<=18&&window.NexusChristmasRounds76?.has(id)===true&&!document.querySelector('#cxTransit[open],#cxOrbit[open],#cx70Sector[open],#christmas59[open]')&&(document.body.classList.contains('match-active')||atHome()&&Returns.has(id));
+ const engine=Puzzles.createPuzzleEngine({storage:store,access,roundAccess:id=>canRoundPuzzle(id),returnAccess:id=>atHome()&&Returns.has(id),arcadeProof:(id,proof)=>window.NexusChristmasGiftUI70?.arcadeProof(id,proof)===true});
  const context=()=>({zone:visibleZone(),roundActive:document.body.classList.contains('match-active')});
  const refreshReward=r=>{if(r.ok&&r.reason==='claimed')try{renderStats()}catch{}return r};
  return Object.freeze({catalog:Gifts.gifts,inspect:engine.snapshot,earned:engine.earned,stars:store.stars,archive:engine.archive,progress:engine.progress,missing:engine.missing,
   act:(id,action)=>engine.act(id,action,context()),reveal:id=>engine.reveal(id,context()),claim:id=>refreshReward(engine.claim(id,context())),claimReturned:id=>refreshReward(engine.claimReturned(id,context())),replay:engine.replay,hint:engine.hint,
+  canRoundPuzzle,roundAct:(id,action)=>engine.actRound(id,action,context()),roundReveal:id=>engine.revealRound(id,context()),
   atHome,returned:Returns.inspect,hasReturned:Returns.has,discover:id=>Returns.discover(id),finishReturn:()=>Returns.finish(window.NexusChristmasSecrets.inspect().spawned,engine.snapshot())});
 })();
 // Diagnostics are read-only; mutations are owned by the event UI.

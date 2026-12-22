@@ -58,3 +58,20 @@ test('Returned claim: no remote puzzle mutation; only genuinely delivered and re
  assert.equal(engine.claimReturned(1,h).reason,'already-claimed');
  assert.equal(store.stars(),150);assert.equal(state.balls.length,2);
 });
+
+test('Round puzzle route requires durable discovery authorization and never grants rewards during a round',()=>{
+ let state={version:1,coins:0,gems:0,balls:['fire'],extras:{skins:[]}},found=false,home=false;
+ const store=createPlayerStore({read:()=>state,commit:n=>{state=structuredClone(n);return true},resolveBall:n=>'ball:'+n,resolveSkin:n=>'skin:'+n});
+ const engine=createPuzzleEngine({storage:store,access:()=>false,roundAccess:id=>found&&id>=12&&id<=18,returnAccess:id=>home&&found&&id>=12&&id<=18});
+ const live={zone:null,roundActive:true},h={zone:'main-orbit',roundActive:false};
+ assert.equal(engine.actRound(12,A('inspect-edge'),live).reason,'location');found=true;
+ assert.equal(engine.actRound(1,A('rotate',{index:0}),live).reason,'location');
+ for(const id of [12,13,14,15,16,17,18]){
+  assert.equal(engine.revealRound(id,live).ok,false);
+  for(const a of actions[id])assert.equal(engine.actRound(id,a,live).ok,true);
+  assert.equal(engine.revealRound(id,live).ok,true);assert.equal(engine.claim(id,live).ok,false);assert.equal(engine.claimReturned(id,h).ok,false);
+ }
+ assert.equal(store.stars(),0);assert.equal(engine.snapshot().claimed.length,0);
+ home=true;for(const id of [12,13,14,15,16,17,18]){assert.equal(engine.claimReturned(id,h).reason,'claimed');assert.equal(engine.claimReturned(id,h).reason,'already-claimed')}
+ assert.equal(store.stars(),400);assert.equal(state.coins,1000);assert.equal(state.gems,200);
+});

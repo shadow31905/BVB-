@@ -88,11 +88,26 @@ function paint(c,w,poly,phase,round,countdown,paused,camera){
  }
  c.save();c.drawImage(s.layer,0,0);c.restore();
 }
+function renderLinks(box,ids,caption){
+ box.replaceChildren();if(!ids.length)return;
+ const title=document.createElement('summary');title.textContent=caption+' · '+ids.length;box.append(title);
+ const P=NexusChristmasModules69.require('./christmas-puzzles.cjs'),ledger=R.inspect(),body=document.createElement('div');body.className='cx76-links';
+ for(const id of ids){const task=P.taskSummary(id,R.progress(id),ledger.claimed),b=document.createElement('button');b.type='button';b.dataset.cx76Open=id;b.textContent=rules[id].label+' · '+task.completed+'/'+task.total;b.onclick=e=>{e.stopPropagation();root.NexusChristmasRoundPanel76?.open(id,ledger.claimed.includes(id))};body.append(b)}
+ box.append(body);
+}
+function dock(){
+ const holder=document.querySelector('.bvb-toolbar');if(!holder)return;
+ let e=document.getElementById('cx76RoundDock');
+ if(!e){e=document.createElement('details');e.id='cx76RoundDock';holder.after(e)}
+ const ids=Object.keys(store.inspect().found).map(Number);
+ e.hidden=!live()||!ids.length;
+ if(!e.hidden){const opened=e.open;renderLinks(e,ids,'Zapisane ślady');e.open=opened}
+}
 function feedback(id){
- UI.tone(id===12||id===14||id===16?'inspect':'win',id);
- const holder=document.querySelector('#matchControls')||document.querySelector('#matchBoard');if(!holder)return;
+ UI.tone(id===12||id===14||id===16?'inspect':'win',id);dock();
+ const holder=document.querySelector('.bvb-toolbar');if(!holder)return;
  let e=holder.querySelector('[data-cx76-feedback]');
- if(!e){e=document.createElement('div');e.dataset.cx76Feedback='';e.setAttribute('role','status');e.style.cssText='font-size:12px;color:#c5d6e5;padding:4px 8px;pointer-events:none';holder.append(e)}
+ if(!e){e=document.createElement('div');e.dataset.cx76Feedback='';e.setAttribute('role','status');holder.append(e)}
  e.textContent='Zapisano ślad: '+rules[id].label;
  const stamp=e.textContent;setTimeout(()=>{if(e.textContent===stamp)e.textContent=''},2600);
 }
@@ -117,14 +132,16 @@ function finish(w){
  try{R.finishReturn();s.published=true;UI.sync()}catch(err){UI.showError('Nie zapisano powrotu z rundy: '+err.message)}
 }
 function summary(w,box){
- const s=sessions.get(w);if(!s||!s.found.size||!box)return;finish(w);
- box.querySelector('[data-cx76-summary]')?.remove();
- const panel=document.createElement('section');panel.dataset.cx76Summary='';panel.style.cssText='margin-top:8px;padding:8px;border-top:1px solid #7996af77;display:grid;gap:4px;font-size:12px;text-align:left';
- const title=document.createElement('b');title.textContent='Odkrycia rundy · '+s.found.size;panel.append(title);
- const P=NexusChristmasModules69.require('./christmas-puzzles.cjs'),ledger=R.inspect();
- for(const id of s.found){const task=P.taskSummary(id,R.progress(id),ledger.claimed),b=document.createElement('button');b.type='button';b.textContent=rules[id].label+' · '+task.completed+'/'+task.total;b.onclick=e=>{e.stopPropagation();UI.openPuzzle(id,true)};panel.append(b)}
- box.append(panel);
+ if(!box)return;box.querySelector('[data-cx76-summary]')?.remove();
+ const s=sessions.get(w);if(!s||!s.found.size)return;finish(w);
+ const panel=document.createElement('details');panel.dataset.cx76Summary='';renderLinks(panel,[...s.found],'Odkrycia rundy');box.append(panel);
 }
+function refreshLinks(){
+ const P=NexusChristmasModules69.require('./christmas-puzzles.cjs'),ledger=R.inspect();
+ document.querySelectorAll('[data-cx76-open]').forEach(b=>{const id=Number(b.dataset.cx76Open);if(!known(id))return;const task=P.taskSummary(id,R.progress(id),ledger.claimed);b.textContent=rules[id].label+' · '+task.completed+'/'+task.total;b.onclick=e=>{e.stopPropagation();root.NexusChristmasRoundPanel76?.open(id,ledger.claimed.includes(id))}});
+}
+let wasLive=live();
+new MutationObserver(()=>{const now=live();if(now===wasLive)return;wasLive=now;if(!now){if(latest)finish(latest.world);root.NexusChristmasRoundPanel76?.close();UI.sync()}dock()}).observe(document.body,{attributes:true,attributeFilter:['class']});
 function inspect(){const s=latest;return {saved:store.inspect(),current:s?{frame:{...s.frame,signals:{...s.frame?.signals}},round:s.round,active:[...s.active],targets:s.geometry?JSON.parse(JSON.stringify(s.geometry.targets)):{},camera:s.camera?{...s.camera}:null,found:[...s.found],published:s.published}:null}}
-root.NexusChristmasRounds76=Object.freeze({paint,attach,finish,summary,has:store.has,inspect,refresh:()=>requestAnimationFrame(()=>UI.sync())});
+root.NexusChristmasRounds76=Object.freeze({paint,attach,finish,summary,dock,refreshLinks,has:store.has,inspect,refresh:()=>requestAnimationFrame(()=>UI.sync())});
 })(typeof globalThis==='object'?globalThis:this);
