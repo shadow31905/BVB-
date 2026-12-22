@@ -1,7 +1,7 @@
 from pathlib import Path
 import json, sys
 ROOT = Path(__file__).resolve().parent
-MODULES = ['christmas-gifts.cjs','christmas-puzzles.cjs','christmas-player-store.cjs','christmas-entry-gate.cjs']
+MODULES = ['christmas-gifts.cjs','christmas-puzzles.cjs','christmas-player-store.cjs','christmas-entry-gate.cjs','christmas-return-gifts.cjs']
 ANCHOR = 'const ChristmasCore59=(()=>{'
 def bundle(root=ROOT):
     chunks = []

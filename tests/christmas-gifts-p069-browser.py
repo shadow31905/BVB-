@@ -18,6 +18,7 @@ try:
    assert not errors,errors
    p.locator('#nx57Boot').wait_for(state='hidden',timeout=15000)
    assert p.evaluate("NexusChristmasGifts69.inspect().claimed.length===0 && NexusChristmasGifts69.stars()===0 && !NexusChristmasGifts69.claim")
+   assert not p.locator('#cx71ReturnGifts').count()
    before=p.evaluate("JSON.stringify(NexusChristmasGifts69.inspect())")
    p.locator('#orbit61 [data-planet=event]').click()
    p.locator('#cxTransit[open]').wait_for()
@@ -25,6 +26,7 @@ try:
    p.locator('#cxOrbit[open]').wait_for(timeout=20000)
    assert p.evaluate("NexusChristmasTransit.last.status==='ready' && NexusChristmasTransit.last.completed===4 && NexusChristmasTransit.last.visual===12 && NexusChristmasTransit.last.ready===true")
    assert p.evaluate("NexusChristmasSecrets.inspect().spawned.length===1")
+   assert not p.locator('#cx71ReturnGifts').count()
    assert p.evaluate("JSON.stringify(NexusChristmasGifts69.inspect())")==before
    p.locator('#cxOrbit [data-xo-planet=puzzles]').click()
    p.locator('#cxOrbit [data-xo-open]').click()
@@ -32,6 +34,14 @@ try:
    p.locator('#christmas59 [data-c59=close]').click()
    p.locator('#cxOrbit [data-xo-back]').click()
    p.locator('#cxTransit').wait_for(state='hidden',timeout=15000)
+   p.locator('#cx71ReturnGifts [data-returned-gift="1"]').wait_for(state='visible')
+   assert p.locator('#cx71ReturnGifts [data-returned-gift]').count()==1
+   p.locator('#cx71ReturnGifts [data-returned-gift="1"]').click()
+   p.locator('#cx70Puzzle[open]').wait_for()
+   assert p.locator('#cx70Puzzle .cx70-task-count').inner_text()=='0/1'
+   assert p.locator('#cx70Puzzle [data-claim-locked]').is_disabled()
+   assert 'Dopasuj trzy segmenty' in p.locator('#cx70Puzzle .cx70-task-list').inner_text()
+   p.locator('#cx70Puzzle header [data-close]').click()
    assert p.evaluate("JSON.stringify(NexusChristmasGifts69.inspect())")==before
    assert not errors,errors
    print('PASS actual NEXUS build '+name+': boot, complete entry, real spawn, Expedition, return, no unexpected new reward',flush=True)

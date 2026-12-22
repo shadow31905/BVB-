@@ -1,7 +1,7 @@
 /* Christmas 2.0: actual resource readiness and ordered parcel choreography. */
 window.NexusChristmasTransit=(()=>{
 'use strict';
-let active=null,last=null;
+let active=null,last=null,entered=false;
 const style=document.createElement('style');style.textContent='html.cxTransitActive,html.cxTransitActive body{overflow:hidden!important}#cxTransit{box-sizing:border-box;position:fixed;inset:0;border:0;padding:0;margin:0;max-width:none;max-height:none;width:100%;height:100dvh;background:#071e2b;color:#e9f4f3;overflow:hidden!important}#cxTransit::backdrop{background:#071e2b} #cxTransit .cxT{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:10px;height:100%;min-height:0;max-height:100%;overflow:hidden;box-sizing:border-box;padding:clamp(8px,2.4vw,25px)}#cxTransit header{display:flex;justify-content:space-between;align-items:center}#cxTransit h2{margin:0;font:800 clamp(20px,4vw,39px) system-ui;letter-spacing:.05em}#cxTransit small{color:#c8e4de;letter-spacing:.12em}#cxTransit canvas{width:100%;height:100%;object-fit:contain;min-height:0}#cxTransit progress{width:100%;accent-color:#e0c591;height:8px}#cxTransit button{padding:7px 12px;color:#e6f4f3;background:#153647;border:1px solid #92b9b9;border-radius:6px}#cxTransit footer{font:13px system-ui;display:grid;gap:6px}#cxTransit [data-p]{font-weight:650}#cxTransit [data-visual]{color:#a7c7cf;font-size:12px}#cxTransit canvas{opacity:1}#cxTransit [data-skip][hidden]{display:none}';document.head.append(style);
 const dialog=document.createElement('dialog');dialog.id='cxTransit';dialog.setAttribute('aria-label','Christmas Event — przejście');document.body.append(dialog);
 const W=960,H=500;
@@ -47,7 +47,7 @@ function update(a,units,completed,label){
  a.units=units;a.completed=completed;a.percent=Math.floor(units*100/9);a.history.push({units,completed,percent:a.percent,label,ms:Math.round(performance.now()-a.start)});
  dialog.querySelector('progress').value=units;dialog.querySelector('[data-p]').textContent='Zasoby '+a.percent+'% · '+label
 }
-function cleanup(a,status){if(active!==a)return;active=null;clearTimeout(a.timer);clearTimeout(a.cueTimer);cancelAnimationFrame(a.raf);if(a.ac)a.ac.close().catch(()=>{});if(dialog.open)dialog.close();document.documentElement.classList.remove('cxTransitActive');last={...snapshot(a),status}}
+function cleanup(a,status){if(active!==a)return;active=null;clearTimeout(a.timer);clearTimeout(a.cueTimer);cancelAnimationFrame(a.raf);if(a.ac)a.ac.close().catch(()=>{});if(dialog.open)dialog.close();document.documentElement.classList.remove('cxTransitActive');last={...snapshot(a),status};if(a.kind==='return'&&(status==='ready'||status==='cancelled'))completeReturn()}
 function showClue(a,now){if(active!==a||a.failed||a.clueStart!=null)return;a.clueStart=now;dialog.querySelector('canvas').hidden=true;const c=dialog.querySelector('.cw-clue');c.hidden=false;if(a.preview)c.replaceChildren(...a.preview.childNodes);else Secrets.clue(a.plan,c);dialog.querySelector('[data-visual]').textContent=a.plan?'Sekretna lokalizacja · sprawdź to miejsce po wejściu':'Komplet sekretów warsztatu';dialog.querySelector('[data-skip]').hidden=true}
 function draw(a,now,schedule){
  if(active!==a||a.failed)return;
@@ -78,7 +78,7 @@ async function enter(prepare,show){
  }
  function finish(){if(!alive())return;if(!a.ready){fail('Limit 12 sekund · nie wszystkie zasoby są gotowe');return}
   if(a.clueStart==null||performance.now()-a.clueStart<850){fail('Nie wyświetlono pełnej wskazówki');return}
-  try{a.visual=12;show();if(!document.querySelector('#cxOrbit[open]'))throw Error('Menu nie zostało otwarte');Secrets.activate(a.plan);cleanup(a,'ready')}
+  try{a.visual=12;show();if(!document.querySelector('#cxOrbit[open]'))throw Error('Menu nie zostało otwarte');Secrets.activate(a.plan);entered=true;cleanup(a,'ready')}
   catch(e){const menu=document.querySelector('#cxOrbit[open]');if(menu)menu.close();fail(e)}
  }
  const deadline=a.start+12000;
@@ -93,8 +93,9 @@ async function enter(prepare,show){
   if(a.clueStart==null)dialog.querySelector('[data-skip]').hidden=false;if(!a.animate)skip()
  }catch(e){fail(e)}
 }
+function completeReturn(){if(!entered)return;entered=false;window.NexusChristmasGiftUI70?.onReturn()}
 async function leave(){
- if(active||!enabled())return;const a=begin('return');if(!a)return;
+ if(active||!entered)return;if(!enabled()){completeReturn();return}const a=begin('return');if(!a)return;
  for(let i=1;i<=4;i++){if(active!==a)return;update(a,Math.round(i*9/4),i,['','Start z planety','Opuszczanie atmosfery','Lot na Orbitę','Menu gotowe'][i]);if(i<4)await new Promise(r=>setTimeout(r,400));else await next()}
  cleanup(a,'ready')
 }

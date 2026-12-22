@@ -24,3 +24,37 @@ test('P07.1 objective summary: all twenty actual puzzle state machines, partial 
  assert.deepEqual([taskSummary(6,initial(6),[1,8]).completed,taskSummary(6,initial(6),[1,8]).total],[2,7]);
  assert.throws(()=>taskSummary(21,{}),RangeError);
 });
+
+test('Returned parcel state: no delivery before return, persistent distinct packages, hidden finds, malformed storage',()=>{
+ const M=require('../christmas-return-gifts.cjs');let raw=null,writes=0;
+ const storage={getItem:()=>raw,setItem:(k,v)=>{writes++;raw=v}};
+ let s=M.createStore({storage});
+ assert.deepEqual(s.inspect(),{version:1,seen:[],returned:[]});
+ s.discover(7);s.discover(19);s.discover(1);s.discover(99);
+ assert.deepEqual(s.inspect().seen,[7,19]);assert.equal(s.has(7),false);
+ s.finish(['o1'],{progress:{'8':{}},revealed:[],claimed:[]});
+ assert.deepEqual(s.inspect().returned,[1,7,8,19]);assert.equal(s.has(2),false);
+ const n=writes;s.finish(['o1'],{progress:{'8':{}}});assert.equal(writes,n);
+ s=M.createStore({storage});assert.equal(s.has(1),true);
+ s.finish(['o1','e1','o1','bad'],{claimed:[20]});assert.deepEqual(s.inspect().returned,[1,2,7,8,19,20]);
+ raw='bad-json';assert.deepEqual(s.inspect().returned,[]);
+ assert.deepEqual(M.clean({version:1,seen:[1,7,7,-1],returned:[21,2,2]}),{version:1,seen:[7],returned:[2]});
+ const denied=M.createStore({storage:{getItem:()=>null,setItem:()=>{throw Error('quota')}}});assert.throws(()=>denied.finish(['o1'],{}),/quota/);
+});
+test('Returned claim: no remote puzzle mutation; only genuinely delivered and revealed prizes are claimable once',()=>{
+ let state={version:1,coins:0,gems:0,balls:['fire'],extras:{skins:[]}},home=false,returned=false;
+ const store=createPlayerStore({read:()=>state,commit:n=>{state=structuredClone(n);return true},resolveBall:n=>'ball:'+n,resolveSkin:n=>'skin:'+n});
+ const engine=createPuzzleEngine({storage:store,access:()=>!home,returnAccess:id=>home&&returned&&id===1});
+ const h={zone:'main-orbit',roundActive:false};
+ assert.equal(engine.claimReturned(1,h).ok,false);
+ home=true;returned=true;
+ assert.equal(engine.act(1,A('rotate',{index:0}),h).ok,false);
+ assert.equal(engine.claimReturned(1,h).reason,'hidden');
+ home=false;for(const a of actions[1])assert.equal(engine.act(1,a,ctx(1)).ok,true);
+ assert.equal(engine.reveal(1,ctx(1)).ok,true);
+ home=true;returned=false;assert.equal(engine.claimReturned(1,h).ok,false);
+ returned=true;assert.equal(engine.claimReturned(1,{...h,roundActive:true}).ok,false);
+ assert.equal(engine.claimReturned(1,h).reason,'claimed');
+ assert.equal(engine.claimReturned(1,h).reason,'already-claimed');
+ assert.equal(store.stars(),150);assert.equal(state.balls.length,2);
+});

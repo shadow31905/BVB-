@@ -88,3 +88,19 @@
 .cx70-task-hints p{margin:4px 0 0;line-height:1.45}
 @media(max-width:440px){.cx70-task-list li{grid-template-columns:16px 1fr}.cx70-task-list li small{grid-column:2;text-align:left}.cx70-progress-preview{width:48px;height:48px}}
 @media(prefers-reduced-motion:reduce){.cx70-progress-preview svg{transition:none}}
+
+/* Native home-orbit parcel row: separate from the world map, scrolls horizontally. */
+#orbit61 .o61-bar #cx71ReturnGifts{box-sizing:border-box;flex:1 0 100%;min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;padding:4px 7px;border:1px solid #aa956342;border-radius:8px;background:linear-gradient(100deg,#142d3c,#0c1726 66%,#223043);color:#e4edf4}
+#cx71ReturnGifts .cx71-return-title{display:grid;gap:2px;white-space:nowrap;font-size:10px;letter-spacing:.08em;color:#e8c98d}
+#cx71ReturnGifts .cx71-return-title small{font-size:9px;letter-spacing:0;color:#a8c8d6}
+#cx71ReturnGifts .cx71-return-list{min-width:0;display:flex;align-items:center;gap:5px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;padding:2px 3px}
+#orbit61 .o61-bar #cx71ReturnGifts .cx71-return-parcel{display:flex;align-items:center;gap:4px;flex:none;min-height:42px;padding:0 6px;border:1px solid #7996a36b;background:linear-gradient(155deg,#22394d,#10202f);border-radius:7px;box-shadow:none}
+#cx71ReturnGifts .cx71-return-art{width:43px;height:40px;display:grid;place-items:center}
+#cx71ReturnGifts .cx71-return-art svg{width:100%;height:100%;opacity:var(--cx71-opacity);filter:blur(var(--cx71-blur));transition:opacity .25s,filter .25s}
+#cx71ReturnGifts .cx71-return-count{font:700 11px/1 system-ui;font-variant-numeric:tabular-nums;color:#e0d5b9}
+#orbit61 .o61-bar #cx71ReturnGifts .cx71-return-parcel[data-ready=true]{border-color:#e4c98d;box-shadow:inset 0 0 10px #d4ae4b29}
+#cx71ReturnGifts .cx71-return-empty{font-size:11px;color:#a7c7d4}
+#orbit61 .o61-bar #cx71ReturnGifts [data-return-archive]{padding:6px 8px;min-height:34px;font-size:10px}
+@media(max-width:500px){#orbit61 .o61-bar #cx71ReturnGifts{gap:4px;padding:3px 4px}#cx71ReturnGifts .cx71-return-title{font-size:9px}#cx71ReturnGifts .cx71-return-art{width:34px;height:34px}}
+@media(max-height:500px) and (orientation:landscape){#orbit61 .o61-bar #cx71ReturnGifts{padding:1px 5px}#orbit61 .o61-bar #cx71ReturnGifts .cx71-return-parcel{min-height:32px}#cx71ReturnGifts .cx71-return-art{width:32px;height:30px}#cx71ReturnGifts [data-return-archive]{min-height:29px!important}}
+@media(prefers-reduced-motion:reduce){#cx71ReturnGifts .cx71-return-art svg{transition:none}}
