@@ -1,0 +1,555 @@
+diff --git a/christmas-gifts-runtime.js b/christmas-gifts-runtime.js
+index ba6d6b4..7297715 100644
+--- a/christmas-gifts-runtime.js
++++ b/christmas-gifts-runtime.js
+@@ -21,7 +21,7 @@ const NexusChristmasGiftRuntime69=(()=>{
+   resolveSkin:name=>SKINS.find(k=>k[0]===name)?.[0]??null});
+  const previewGate=Gate.createEntryGate({getTransit:()=>({active:window.NexusChristmasTransit.inspect(),last:window.NexusChristmasTransit.last}),getSpawned:()=>window.NexusChristmasSecrets.inspect().spawned,getVisibleZone:visibleZone});
+  // Arena previews are information only; native round authorization is separate.
+- const access=(id,ctx)=>!(id>=12&&id<=18)&&(!(id===19||id===20)||window.NexusChristmasSectors70?.canAccess(id)===true)&&previewGate(id,ctx);
++ const access=(id,ctx)=>{const site=window.NexusChristmasOrbit?.inspectionSite(id);if(site&&window.NexusChristmasOrbit.inspect().inspection.active!==site.object)return false;return !(id>=12&&id<=18)&&(!(id===19||id===20)||window.NexusChristmasSectors70?.canAccess(id)===true)&&previewGate(id,ctx)};
+  const canRoundPuzzle=id=>Number.isInteger(id)&&id>=12&&id<=18&&window.NexusChristmasRounds76?.has(id)===true&&!document.querySelector('#cxTransit[open],#cxOrbit[open],#cx70Sector[open],#christmas59[open]')&&(document.body.classList.contains('match-active')||atHome()&&Returns.has(id));
+  const engine=Puzzles.createPuzzleEngine({storage:store,access,roundAccess:id=>canRoundPuzzle(id),returnAccess:id=>atHome()&&Returns.has(id),arcadeProof:(id,proof)=>window.NexusChristmasGiftUI70?.arcadeProof(id,proof)===true});
+  function recoverRoundReturns(){
+diff --git a/christmas-gifts-ui.js b/christmas-gifts-ui.js
+index bb877bb..6059973 100644
+--- a/christmas-gifts-ui.js
++++ b/christmas-gifts-ui.js
+@@ -5,11 +5,11 @@ const R=NexusChristmasGiftRuntime69,P=NexusChristmasModules69.require('./christm
+ const $=(s,e=document)=>e.querySelector(s),all=(s,e=document)=>[...e.querySelectorAll(s)],esc=V.esc,g=id=>G[id-1],num=id=>String(id).padStart(2,'0'),st=()=>R.inspect();
+ const reduced=()=>!state.settings.animations||matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const clues=[
+- ['Świąteczna Orbita','Błękitny płatek ma trzy szczeliny.','Lewy górny obszar.'],
++ ['Świąteczna Orbita','Błękitny płatek ma trzy szczeliny.','W lodowej powierzchni szukaj niesymetrycznych szczelin.'],
+  ['Ekspedycja','Światło wydobywa to, czego nie widać.','Jedna z latarni ma asymetryczną przesłonę.'],
+- ['Świąteczna Orbita','Barwy kryształu muszą tworzyć jedną smugę.','Prawy górny obszar.'],
++ ['Świąteczna Orbita','Barwy kryształu muszą tworzyć jedną smugę.','Odłamki w pierścieniu różnią się strukturą.'],
+  ['Ekspedycja','Lód ma kilka warstw.','Wśród zamarzniętych kamieni na brzegu szukaj warstw szronu.'],
+- ['Świąteczna Orbita','Pięć promieni wskazuje wzór.','Lewy dolny obszar.'],
++ ['Świąteczna Orbita','Pięć promieni wskazuje wzór.','Wśród skał szukaj odmiennego układu żył mineralnych.'],
+  ['Pięć fragmentów w różnych sektorach','Połącz znalezione symbole. Lokalizacja pozostaje tajemnicą.'],
+  ['Ekspedycja','Jedna deska nie pasuje do reszty.','Mocowanie w przęśle mostu jest przesunięte.'],
+  ['Ekspedycja','Osiem dźwięków. Przypomnij sobie tablicę.','Zbadaj dzwon w otworze wieży.'],
+@@ -44,13 +44,13 @@ function mount(host,zone){if(!host)return;host.dataset.cx70Host=zone;refreshHost
+ function refreshHost(host,zone){
+  if(zone.startsWith('arena-')||zone.startsWith('arcade-')){all('[data-cx70-object]',host).forEach(e=>e.remove());return}
+  const s=st();for(const id of Object.keys(locations).map(Number)){
+-  const [x,y,z]=locations[id];if(z!==zone)continue;
++  const [x,y,z]=locations[id];if(z!==zone)continue;if(zone==='orbit'&&String(id)!==host.dataset.xo78Site)continue;
+   const arena=zone.startsWith('arena-')?host.cx74Arena?.targets[id]:null;
+-  const natural=zone==='expedition'?window.NexusChristmasHiding74?.sites[id]:arena;
++  const orbital=zone==='orbit'?window.NexusChristmasOrbit.inspectionSite(id):null;const natural=orbital||(zone==='expedition'?window.NexusChristmasHiding74?.sites[id]:arena);
+   let el=host.querySelector('[data-cx70-object="'+id+'"]');
+   const claimed=s.claimed.includes(id),visible=id!==6||spawned(6)&&!R.missing(6).length&&finalAligned();
+   if(!visible){el?.remove();continue}
+-  if(!el){el=document.createElement('button');el.type='button';el.className='cx70-object';el.dataset.cx70Object=id;el.dataset.id=id;el.style.left=(arena?arena.x/9.6:x)+'%';el.style.top=(arena?arena.y/5:y)+'%';if(natural){const a=arena?{w:arena.w/9.6,h:arena.h/5}:window.NexusChristmasHiding74.position(id);el.classList.add('cx74-natural');el.style.width=a.w+'%';el.style.height=a.h+'%';el.setAttribute('data-cx74-natural','');el.innerHTML=''}else el.innerHTML=Art.ornament(id);el.onclick=()=>{
++  if(!el){el=document.createElement('button');el.type='button';el.className='cx70-object';el.dataset.cx70Object=id;el.dataset.id=id;el.style.left=(orbital?orbital.x:arena?arena.x/9.6:x)+'%';el.style.top=(orbital?orbital.y:arena?arena.y/5:y)+'%';if(natural){const a=orbital|| (arena?{w:arena.w/9.6,h:arena.h/5}:window.NexusChristmasHiding74.position(id));el.classList.add('cx74-natural');el.style.width=a.w+'%';el.style.height=a.h+'%';el.setAttribute('data-cx74-natural','');el.innerHTML=''}else el.innerHTML=Art.ornament(id);el.onclick=()=>{
+     if(id>6)try{R.discover(id)}catch(e){showError('Nie zapisano odkrycia: '+e.message)}
+     if(id===6&&!st().revealed.includes(6)){try{const r=R.act(6,{type:'inspect-cache'});if(r.ok)R.reveal(6)}catch(e){return showError(e.message)}}
+     openPuzzle(id);
+diff --git a/christmas-orbit-inspection78.css b/christmas-orbit-inspection78.css
+new file mode 100644
+index 0000000..0372142
+--- /dev/null
++++ b/christmas-orbit-inspection78.css
+@@ -0,0 +1,33 @@
++/* P07.8 isolated inspection chrome: existing menu/sector buttons retain identity. */
++#cxOrbit .xo-shell .xo-inspect{width:min(980px,94%);max-height:98%;padding:10px 14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(155px,24%);grid-template-rows:auto minmax(0,1fr) auto;column-gap:13px;row-gap:7px;overflow:auto;background:linear-gradient(145deg,#172e43f9,#071322fc 70%);border-color:#bda27988;box-shadow:0 12px 45px #000b}
++#cxOrbit .xo-shell .xo-inspect h2{grid-column:1/-1;margin:0;letter-spacing:.08em;font-size:clamp(15px,2.2vw,24px)}
++#cxOrbit .xo-shell .xo-inspect p{grid-column:2;grid-row:2;margin:0;align-self:start;padding:10px;border-left:1px solid #a8c9dd32;font-size:clamp(10px,1.3vw,13px)}
++#cxOrbit .xo-shell .xo-inspect .xo-actions{grid-column:2;grid-row:3;align-self:end}
++#cxOrbit .xo78-viewport{grid-column:1;grid-row:2;position:relative;overflow:hidden;isolation:isolate;width:100%;height:min(57vh,450px);min-height:100px;border:1px solid #91aec95a;border-radius:9px;background:radial-gradient(ellipse,#142238,#050a18);touch-action:none;cursor:grab}
++#cxOrbit .xo78-viewport:active{cursor:grabbing}
++#cxOrbit .xo78-world{position:absolute;transform-origin:center;will-change:transform;isolation:isolate}
++#cxOrbit .xo78-world>svg{display:block;width:100%;height:100%;pointer-events:none}
++#cxOrbit .xo78-controls{grid-column:1;grid-row:3;display:flex;align-items:center;justify-content:center;gap:7px;padding:3px 0}
++#cxOrbit .xo-shell .xo78-controls button{width:auto;min-width:34px;padding:5px 10px;min-height:31px}
++#cxOrbit .xo78-controls output{color:#f4d6a1;font-variant-numeric:tabular-nums;min-width:49px;text-align:center;font-size:12px}
++#cxOrbit .xo78-world .cx70-object{min-width:24px!important;min-height:24px!important;padding:0!important;opacity:1!important;filter:none!important;box-shadow:none!important;animation:none!important;cursor:inherit;z-index:4}
++#cxOrbit .xo78-world .cx70-object:focus-visible{outline:2px solid #ffe4a0;outline-offset:1px}
++#cxOrbit .xo78-world .cx70-object[disabled]{pointer-events:none}
++#cxOrbit .xo78-drift{position:absolute;inset:0;pointer-events:none;opacity:.38;background:radial-gradient(ellipse at 30% 25%,#c0deff33,transparent 35%),radial-gradient(ellipse at 75% 65%,#c0deff15,transparent 20%);mix-blend-mode:screen;animation:xo78-ice 9s ease-in-out infinite alternate}
++#cxOrbit .xo78-viewport[data-kind=modes] .xo78-drift{background:linear-gradient(165deg,transparent 40%,#efd4fa2a 50%,transparent 60%);animation:xo78-ring 11s ease-in-out infinite alternate}
++#cxOrbit .xo78-viewport[data-kind=asteroids] .xo78-drift{background:radial-gradient(ellipse at 60% 54%,#edcea827,transparent 20%);animation:xo78-rock 13s ease-in-out infinite alternate}
++#cxOrbit .xo78-viewport[data-quality=low] .xo78-drift,#cxOrbit[data-xo78-static=true] .xo78-drift{animation:none;opacity:.15}
++@keyframes xo78-ice{to{opacity:.65;transform:translate(1%,-1%)}}@keyframes xo78-ring{to{opacity:.72;transform:translate(0,4%)}}@keyframes xo78-rock{to{opacity:.75;transform:translate(-3%,1%)}}
++#cxOrbit .xo78-asteroid{position:absolute;left:8%;top:77%;width:clamp(38px,9vw,100px);height:clamp(33px,7vw,72px);z-index:2;transform:translate(-50%,-50%);padding:0;border:0;background:transparent;color:#e3dded;cursor:pointer;display:grid;place-items:center}
++#cxOrbit .xo78-asteroid svg{width:100%;height:100%;filter:drop-shadow(0 4px 8px #0008)}
++#cxOrbit .xo78-asteroid .xo-label{font-size:clamp(8px,1.1vw,12px);padding:2px 6px;--pc:#b3a5b6}
++@media(max-width:600px) and (orientation:portrait){#cxOrbit .xo-shell .xo-inspect{grid-template-columns:1fr;grid-template-rows:auto auto auto auto auto;gap:6px;padding:10px;width:95%}#cxOrbit .xo-shell .xo-inspect h2,#cxOrbit .xo-shell .xo-inspect p,#cxOrbit .xo-shell .xo-inspect .xo-actions,#cxOrbit .xo78-viewport,#cxOrbit .xo78-controls{grid-column:1;grid-row:auto}#cxOrbit .xo-shell .xo-inspect p{padding:5px 0;border:0}#cxOrbit .xo78-viewport{height:min(43vh,380px)}#cxOrbit .xo-shell .xo-inspect .xo-actions{grid-template-columns:repeat(2,minmax(0,1fr))}#cxOrbit .xo78-asteroid{left:10%;top:82%}}
++@media(max-height:500px) and (orientation:landscape){#cxOrbit .xo-shell .xo-inspect{padding:5px 8px;gap:4px;width:95%;max-height:98%;grid-template-columns:minmax(0,1fr) minmax(140px,24%)}#cxOrbit .xo78-viewport{height:min(52vh,210px)}#cxOrbit .xo-shell .xo78-controls button{min-height:25px;padding:2px 8px}#cxOrbit .xo-shell .xo-inspect p{padding:4px;font-size:10px}#cxOrbit .xo78-asteroid{left:7%;top:76%}}
++@media(prefers-reduced-motion:reduce){#cxOrbit .xo78-drift{animation:none!important}}
++
++#cxOrbit .xo78-viewport[data-kind=arcade] .xo78-drift{background:linear-gradient(90deg,transparent 35%,#b694ff21 50%,transparent 65%);animation:xo78-scan 8s linear infinite}
++#cxOrbit .xo78-viewport[data-kind=rewards] .xo78-drift{background:radial-gradient(ellipse at 42% 38%,#ffda923a,transparent 32%);animation:xo78-reward 6s ease-in-out infinite alternate}
++#cxOrbit .xo78-viewport[data-kind=market] .xo78-drift{background:linear-gradient(165deg,transparent 25%,#a7f3dd20 44%,transparent 64%);animation:xo78-aurora 12s ease-in-out infinite alternate}
++#cxOrbit .xo78-viewport[data-kind=puzzles] .xo78-drift{background:radial-gradient(ellipse at 60% 48%,#b5effb2a,transparent 38%);animation:xo78-reward 9s ease-in-out infinite alternate}
++@keyframes xo78-scan{from{transform:translateX(-40%)}to{transform:translateX(40%)}}@keyframes xo78-reward{to{opacity:.68}}@keyframes xo78-aurora{to{transform:translate(1%,6%);opacity:.65}}
++#cxOrbit .xo78-viewport[data-quality=low] .xo78-drift,#cxOrbit[data-xo78-static=true] .xo78-drift{animation:none!important;opacity:.15}
+diff --git a/christmas-orbit-inspection78.js b/christmas-orbit-inspection78.js
+new file mode 100644
+index 0000000..4bbc679
+--- /dev/null
++++ b/christmas-orbit-inspection78.js
+@@ -0,0 +1,50 @@
++/* P07.8: native inspection layer. Does not own puzzle, wallet or persistence. */
++const OrbitInspection78=(()=>{
++ const W=1000,H=650,sites={campaign:{id:1,x:424,y:287,w:70,h:65,label:'Nacięcia w lodzie'},modes:{id:3,x:739,y:380,w:70,h:64,label:'Skrystalizowany odłamek pierścienia'},asteroids:{id:5,x:598,y:356,w:76,h:64,label:'Wtrącenie w skale'}};
++ const limit=(v,a,b)=>Math.max(a,Math.min(b,v));
++ const R=seed=>()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
++ const esc=s=>String(s).replace(/[&<>"']/g,'');
++ const palette={asteroids:['#a6a0ad','#352c42','#e2c29c']};
++ const cache=new Map(),positions=new Map();let panel=null,viewport=null,world=null,controls=null,active=null,animation=0,camera={x:0,y:0,z:1},target={...camera},pointers=new Map(),gesture=null,scale=1,token=0,resize=null,allowMotion=()=>true,frameTimes=[],serial=0,quality='high',lastFrame=0;
++ function pos(key){return sites[key]||null}
++ function position(id){const e=Object.entries(sites).find(([,v])=>v.id===id);if(!e)return null;const [object,p]=e;return {object,x:p.x/10,y:p.y/6.5,w:p.w/10,h:p.h/6.5,label:p.label}}
++ function randPath(r,x,y,size){let a=[];for(let i=0;i<8;i++){const t=i*Math.PI/4,rr=size*(.55+r()*.45);a.push([x+rr*Math.cos(t),y+rr*Math.sin(t)])}return 'M'+a.map(v=>v.map(n=>n.toFixed(1)).join(',')).join('L')+'Z'}
++ function art(s,src=''){
++  const key=s.id,r=R(s.seed||771),a=key==='asteroids',ring=key==='modes',ice=key==='campaign',colors=palette[key]||[s.light,s.dark,s.color],id='oi'+key+'-'+(++serial);
++  let out=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 650" aria-hidden="true"><defs><radialGradient id="${id}bg"><stop stop-color="${colors[1]}" stop-opacity=".8"/><stop offset="1" stop-color="#050a18"/></radialGradient><radialGradient id="${id}sphere" cx="32%" cy="28%" r="72%"><stop stop-color="${colors[0]}" stop-opacity=".12"/><stop offset=".58" stop-color="#071226" stop-opacity="0"/><stop offset="1" stop-color="#030711" stop-opacity=".82"/></radialGradient><linearGradient id="${id}rock" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c0b9c9"/><stop offset=".35" stop-color="#635a70"/><stop offset="1" stop-color="#262335"/></linearGradient><clipPath id="${id}clip"><circle cx="500" cy="321" r="229"/></clipPath><clipPath id="${id}stone"><path d="M316 201L351 183 378 151 410 132 447 143 473 138 523 150 551 168 603 171 656 196 671 219 699 232 727 282 715 309 724 338 703 367 696 402 662 420 647 451 605 477 566 478 532 495 480 502 455 490 410 482 381 459 355 445 334 410 300 383 284 349 294 318 278 288 286 254 310 234Z"/></clipPath><radialGradient id="${id}haze"><stop stop-color="${colors[2]}" stop-opacity=".18"/><stop offset="1" stop-color="${colors[2]}" stop-opacity="0"/></radialGradient><radialGradient id="${id}pit" cx="38%" cy="30%" r="70%"><stop stop-color="#171523" stop-opacity=".78"/><stop offset=".62" stop-color="#32293e" stop-opacity=".57"/><stop offset=".86" stop-color="#988a9b" stop-opacity=".44"/><stop offset="1" stop-color="#242034" stop-opacity=".28"/></radialGradient></defs><rect width="1000" height="650" fill="url(#${id}bg)"/>`;
++  for(let i=0;i<225;i++){let x=r()*W,y=r()*H,sz=.4+r()*1.5;out+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${sz.toFixed(1)}" fill="#d9ebff" opacity="${(.12+r()*.64).toFixed(2)}"/>`}
++  for(let i=0;i<14;i++){const x=20+i*75,y=360+100*Math.sin(i*.48);out+=`<ellipse cx="${x}" cy="${y}" rx="190" ry="95" transform="rotate(${-21+i*3} ${x} ${y})" fill="url(#${id}haze)" opacity=".29"/>`}for(let i=0;i<9;i++){let x=r()*W,y=r()*H;out+=`<g opacity="${(.28+r()*.3).toFixed(2)}"><circle cx="${x}" cy="${y}" r="10" fill="url(#${id}haze)"/><path d="M${x-4} ${y}h8M${x} ${y-4}v8" stroke="#d5e7fc" stroke-width=".8"/></g>`}
++  if(ring){out+=`<g transform="rotate(12 500 321)">`;for(let i=0;i<48;i++){const rx=250+i*3.1,ry=rx*.27;out+=`<ellipse cx="500" cy="321" rx="${rx}" ry="${ry}" fill="none" stroke="${i%5===0?'#ead6dc':colors[2]}" stroke-width="${i%3===0?2.8:1.2}" opacity="${(.15+r()*.45).toFixed(2)}"/>`}out+='</g>'}
++  if(!a){out+=`<circle cx="500" cy="321" r="234" fill="${colors[2]}" opacity=".17"/><g clip-path="url(#${id}clip)"><circle cx="500" cy="321" r="229" fill="${colors[1]}"/>`;if(src)out+=`<image href="${esc(src)}" x="234" y="55" width="532" height="532"/>`;
++   for(let i=0;i<180;i++){const x=270+r()*460,y=90+r()*462,sz=5+r()*34;out+=`<path d="${randPath(r,x,y,sz)}" fill="${i%3?colors[0]:colors[1]}" opacity="${(.025+r()*.075).toFixed(3)}" stroke="${colors[2]}" stroke-opacity=".12" stroke-width=".7"/>`}
++   for(let i=0;i<34;i++){const x=285+r()*430,y=100+r()*440;out+=`<path d="M${x.toFixed(1)} ${y.toFixed(1)}l${(r()*25-12).toFixed(1)} -${(8+r()*20).toFixed(1)} ${(r()*29-14).toFixed(1)} -${(r()*22).toFixed(1)}" fill="none" stroke="${colors[0]}" opacity=".22" stroke-width="${(1+r()*2).toFixed(1)}"/>`}
++   if(ice){for(const [x,y,t] of [[359,219,28],[559,183,-15],[637,352,43],[388,431,-34],[510,395,10]])out+=`<g transform="translate(${x} ${y}) rotate(${t})" opacity=".56"><path d="M-30 15L-20 -9 -18 -18 -8 -21 3 -25 11 -16 24 -7 18 2 17 20 4 17 -7 24 -14 15Z" fill="#7395b2" fill-opacity=".18" stroke="#c2dcec" stroke-opacity=".44" stroke-width="1.3"/><path d="M-18 -18L-9 -5 -4 0 3 -25M-4 0L5 9 17 20M-4 0L10 -5 24 -7M-4 0L-16 7 -30 15 M-9 -5L-28 -7M5 9L3 24" fill="none" stroke="#d3e6ee" stroke-opacity=".72" stroke-width="1.4"/></g>`;for(let i=0;i<17;i++){const x=315+r()*370,y=140+r()*370;out+=`<path d="M${x} ${y} l-13 -21 -7 2 -10 -15 5 -11 M${x-13} ${y-21}l17 -14 12 3" fill="none" stroke="#cce8f8" stroke-opacity=".32" stroke-width="2"/>`}out+=`<g transform="translate(424 287) rotate(-17)" opacity=".71"><path d="M-30 20L-25 2 -20 -19 -4 -28 4 -20 12 -23 22 -5 28 8 20 15 18 26 6 22 -6 22 -17 14Z" fill="#6c8faa" fill-opacity=".2" stroke="#c0ddea" stroke-opacity=".51" stroke-width="1.5"/><path d="M-20 -19L-12 -7 -5 0 12 -23M-5 0L7 9 18 26M-5 0L-18 10 -30 20M-5 0L13 3 28 8M-12 -7L-29 -6 M7 9L5 22" fill="none" stroke="#d3e7ed" stroke-opacity=".72" stroke-width="1.8"/><path d="M-13 9L-5 0 6 8" fill="none" stroke="#274364" stroke-opacity=".75" stroke-width="2.1"/></g>`}
++   if(s.theme==='grid'){for(let i=0;i<9;i++){let x=280+i*55;out+=`<path d="M${x} 95 Q${x-50} 321 ${x} 560 M270 ${110+i*55}Q500 ${100+i*55} 730 ${110+i*55}" stroke="${colors[2]}" stroke-opacity=".21" stroke-width="1.2" fill="none"/>`}}else if(s.theme==='gold'){for(let i=0;i<12;i++){let y=120+i*36;out+=`<path d="M268 ${y} Q500 ${y+34*Math.sin(i)} 732 ${y}" fill="none" stroke="#e8cb89" stroke-width="${i%3===0?2.3:1.1}" stroke-opacity=".27"/>`}}else if(s.theme==='bands'&&!ring){for(let i=0;i<12;i++){let y=125+i*35;out+=`<path d="M267 ${y}Q420 ${y-30} 535 ${y+12}T735 ${y}" fill="none" stroke="${colors[0]}" stroke-width="${3+i%3*3}" stroke-opacity=".15"/>`}}if(!ice&&!ring){for(let i=0;i<18;i++){let x=300+r()*400,y=120+r()*400;out+=`<ellipse cx="${x}" cy="${y}" rx="${8+r()*20}" ry="${4+r()*12}" transform="rotate(-20 ${x} ${y})" fill="${colors[1]}" opacity=".21" stroke="${colors[0]}" stroke-opacity=".4"/>`}}
++   out+=`<circle cx="500" cy="321" r="229" fill="url(#${id}sphere)"/></g><path d="M315 186A229 229 0 0 1 669 162" fill="none" stroke="${colors[0]}" stroke-opacity=".67" stroke-width="2"/>`;
++  }else{out+=`<path d="M316 201L351 183 378 151 410 132 447 143 473 138 523 150 551 168 603 171 656 196 671 219 699 232 727 282 715 309 724 338 703 367 696 402 662 420 647 451 605 477 566 478 532 495 480 502 455 490 410 482 381 459 355 445 334 410 300 383 284 349 294 318 278 288 286 254 310 234Z" fill="url(#${id}rock)" stroke="#b0a7b6" stroke-width="1.5"/><g clip-path="url(#${id}stone)">`;if(src)out+=`<image href="${esc(src)}" x="212" y="34" width="576" height="576" opacity=".94"/>`;
++   for(let i=0;i<190;i++){const x=270+r()*470,y=130+r()*380,sz=8+r()*48;out+=`<path d="${randPath(r,x,y,sz)}" fill="${['#3a354a','#8e8196','#b0a0a9','#62576c'][i%4]}" fill-opacity="${(.025+r()*.12).toFixed(2)}" stroke="#d4c7cd" stroke-opacity=".09" stroke-width="1"/>`}
++   for(let i=0;i<35;i++){let x=310+r()*400,y=170+r()*300,rx=5+r()*20;out+=`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${rx*.55}" fill="url(#${id}pit)" fill-opacity=".8" stroke="#b4a7b4" stroke-opacity=".23"/>`}
++   for(const [x,y,t] of [[405,236,8],[489,327,-22],[562,435,35],[658,265,14]])out+=`<g transform="translate(${x} ${y}) rotate(${t})" opacity=".62"><path d="M-25 3L-13 -16 3 -10 18 -17 22 4 9 15 -7 20Z" fill="#938278" fill-opacity=".35" stroke="#b7a394" stroke-opacity=".45" stroke-width="1.1"/><path d="M-13 -16L-7 20 3 -10 9 15 18 -17" fill="none" stroke="#c5ac90" stroke-width="1.2"/></g>`;out+=`<path d="M327 290L405 311 430 376 500 402 518 460 M515 162L537 247 600 285 621 326 684 343 M598 356L644 392 672 405" fill="none" stroke="#292438" stroke-width="3.5" stroke-opacity=".48"/><g transform="translate(598 356) rotate(19)" opacity=".8"><path d="M-32 4L-19 -13 -10 -21 3 -14 20 -19 29 -6 20 7 28 17 10 24 -7 12 -22 18Z" fill="#9f897d" fill-opacity=".38" stroke="#c4b198" stroke-opacity=".5" stroke-width="1.5"/><path d="M-19 -13L-7 12 3 -14 10 24 20 -19M-32 4L20 7" fill="none" stroke="#d0b998" stroke-width="2" opacity=".75"/></g></g>`;
++   for(let i=0;i<12;i++){let x=100+r()*800,y=90+r()*470;if(x>250&&x<750&&y>110&&y<520)continue;out+=`<path d="${randPath(r,x,y,7+r()*23)}" fill="#686075" stroke="#a99ba9" stroke-opacity=".4"/>`}
++  }
++  if(ring){out+=`<g transform="rotate(12 500 321)">`;for(let i=0;i<48;i++){const rx=250+i*3.1,ry=rx*.27;out+=`<path d="M${500+rx} 321A${rx} ${ry} 0 0 1 ${500-rx} 321" fill="none" stroke="${i%5===0?'#e6d4ed':colors[2]}" stroke-width="${i%3===0?2.7:1.4}" opacity="${(.28+r()*.45).toFixed(2)}"/>`}out+='</g>';for(let i=0;i<95;i++){let t=r()*Math.PI,rx=257+r()*132,xx=500+rx*Math.cos(t),yy=321+rx*.27*Math.sin(t),x=500+(xx-500)*.978-(yy-321)*.208,y=321+(xx-500)*.208+(yy-321)*.978;out+=`<circle cx="${x}" cy="${y}" r="${.7+r()*2.2}" fill="#dcc4e9" opacity=".58"/>`}for(const [x,y,t] of [[199,347,16],[282,399,-20],[564,427,12],[825,350,28]])out+=`<g transform="translate(${x} ${y}) rotate(${t})" opacity=".65"><path d="M-17 1L-7 -12 8 -14 17 1 4 13 -9 12Z" fill="#90758f" stroke="#bfa4cf" stroke-width="1.2"/><path d="M-7 -12L4 13 8 -14 17 1" stroke="#d7b8e4" stroke-width="1.3" fill="none"/></g>`;out+=`<g transform="translate(739 380) rotate(24)" opacity=".81"><path d="M-28 3L-14 -12 6 -22 26 -6 18 11 -3 23 -19 15Z" fill="#90758f" stroke="#d1b3dc" stroke-width="1.4"/><path d="M-14 -12L-3 23 6 -22 18 11 -28 3M6 -22L26 -6" stroke="#e1c4e7" stroke-width="1.7" opacity=".65" fill="none"/></g>`}
++  return out+'</svg>';
++ }
++ function transform(){if(!viewport||!active)return;const w=viewport.clientWidth,h=viewport.clientHeight;if(!w||!h)return;scale=Math.min(w/W,h/H);const sw=W*scale,sh=H*scale;world.style.width=sw+'px';world.style.height=sh+'px';world.style.left=(w-sw)/2+'px';world.style.top=(h-sh)/2+'px';world.style.transform=`translate(${camera.x*scale}px,${camera.y*scale}px) scale(${camera.z})`;controls.querySelector('output').value=Math.round(camera.z*100)+'%';}
++ function bounded(c){const z=limit(c.z,1,3.8);return {z,x:limit(c.x,-W*(z-1)/2,W*(z-1)/2),y:limit(c.y,-H*(z-1)/2,H*(z-1)/2)}}
++ function render(t){animation=0;if(!active||panel.hidden)return;let d=lastFrame?t-lastFrame:16;lastFrame=t;frameTimes.push(d);if(frameTimes.length>40)frameTimes.shift();if(frameTimes.length===40){const avg=frameTimes.reduce((a,b)=>a+b)/40,next=avg>25?'low':avg<19?'high':quality;if(next!==quality){quality=next;viewport.dataset.quality=quality}}const error=Math.abs(target.z-camera.z)+Math.abs(target.x-camera.x)+Math.abs(target.y-camera.y);const moving=error>.08;if(error>0){const k=allowMotion()&&moving?Math.min(1,d/70):1;camera={x:camera.x+(target.x-camera.x)*k,y:camera.y+(target.y-camera.y)*k,z:camera.z+(target.z-camera.z)*k};transform()}if(moving||allowMotion())animation=requestAnimationFrame(render);}
++ function wake(){if(!animation){lastFrame=0;animation=requestAnimationFrame(render)}}
++ function change(c,immediate=false){target=bounded(c);if(immediate||!allowMotion()){camera={...target};transform()}else wake()}
++ function zoom(z,x=0,y=0,immediate=false){const c=target,n=limit(z,1,3.8),ratio=n/c.z;change({z:n,x:x-(x-c.x)*ratio,y:y-(y-c.y)*ratio},immediate)}
++ function point(e){let b=viewport.getBoundingClientRect();return {x:(e.clientX-b.left-b.width/2)/scale,y:(e.clientY-b.top-b.height/2)/scale}}
++ function pair(){const [a,b]=[...pointers.values()];return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y)}}
++ function resetGesture(){if(pointers.size===2){gesture={...pair(),camera:{...target}}}else if(pointers.size===1){gesture={...[...pointers.values()][0],camera:{...target}}}else gesture=null}
++ function init(el,motion){panel=el;allowMotion=motion;viewport=document.createElement('div');viewport.className='xo78-viewport';viewport.setAttribute('aria-label','Obszar badania obiektu');viewport.tabIndex=0;world=document.createElement('div');world.className='xo78-world';viewport.append(world);controls=document.createElement('div');controls.className='xo78-controls';controls.innerHTML='<button data-xo78-minus aria-label="Oddal">−</button><output aria-live="off">100%</output><button data-xo78-plus aria-label="Przybliż">+</button><button data-xo78-reset>Wyśrodkuj</button>';el.querySelector('h2').after(viewport,controls);controls.querySelector('[data-xo78-minus]').onclick=()=>zoom(target.z/1.3);controls.querySelector('[data-xo78-plus]').onclick=()=>zoom(target.z*1.3);controls.querySelector('[data-xo78-reset]').onclick=()=>change({x:0,y:0,z:1});
++ viewport.addEventListener('wheel',e=>{e.preventDefault();let p=point(e);zoom(target.z*Math.exp(-e.deltaY*.0018),p.x,p.y)},{passive:false});viewport.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;if(e.button!==0&&e.pointerType==='mouse')return;viewport.setPointerCapture(e.pointerId);pointers.set(e.pointerId,point(e));resetGesture()});viewport.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,point(e));if(pointers.size===2){const p=pair(),c=gesture.camera,z=limit(c.z*p.d/Math.max(1,gesture.d),1,3.8),ratio=z/c.z;change({z,x:p.x-(gesture.x-c.x)*ratio,y:p.y-(gesture.y-c.y)*ratio},true)}else if(pointers.size===1){const p=point(e),c=gesture.camera;change({z:c.z,x:c.x+p.x-gesture.x,y:c.y+p.y-gesture.y},true)}});function up(e){pointers.delete(e.pointerId);resetGesture()}viewport.addEventListener('pointerup',up);viewport.addEventListener('pointercancel',up);viewport.addEventListener('lostpointercapture',up);viewport.addEventListener('keydown',e=>{const c=target;if(['+','=','-','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home'].includes(e.key))e.preventDefault();if(e.key==='+'||e.key==='=')zoom(c.z*1.3);if(e.key==='-')zoom(c.z/1.3);if(e.key==='Home')change({x:0,y:0,z:1});if(e.key.startsWith('Arrow'))change({z:c.z,x:c.x+(e.key==='ArrowLeft'?60:e.key==='ArrowRight'?-60:0),y:c.y+(e.key==='ArrowUp'?60:e.key==='ArrowDown'?-60:0)})});resize=new ResizeObserver(transform);resize.observe(viewport);
++ }
++ function close(){if(active){positions.set(active.id,{...target});active=null}token++;pointers.clear();gesture=null;if(animation)cancelAnimationFrame(animation);animation=0;world?.removeAttribute('data-cx70-host');if(world)world.innerHTML=''}
++ function open(s,src,load){close();active=s;const t=++token;quality='high';frameTimes=[];viewport.dataset.quality=quality;viewport.dataset.kind=s.id;camera={x:0,y:0,z:1};target=positions.get(s.id)||{x:0,y:0,z:1.16};const draw=im=>{world.innerHTML=art(s,im)+'<span class="xo78-drift" aria-hidden="true"></span>';const site=pos(s.id);world.dataset.xo78Site=site?String(site.id):'';window.NexusChristmasSecrets.mount(world,'orbit');transform()};draw(cache.get(s.id)||src);if(!cache.has(s.id)&&load)load(()=>t===token&&!!active).then(im=>{if(t!==token||!active)return;cache.set(s.id,im);const svg=world.querySelector('svg');if(svg)svg.outerHTML=art(s,im)}).catch(e=>{if(t===token&&active)console.warn('NEXUS inspection texture',e.message)});if(!allowMotion())camera={...target};wake();requestAnimationFrame(transform)}
++ function hint(s,src){const site=pos(s.id),svg=art(s,src);if(!site)return svg;const x=limit(site.x-(s.id==='campaign'?310:s.id==='modes'?220:115),0,W-480),y=limit(site.y-(s.id==='asteroids'?220:115),0,H-320);return svg.replace('viewBox="0 0 1000 650"',`viewBox="${x} ${y} 480 320"`)}
++ function inspect(){return {active:active?.id||null,camera:{...camera},target:{...target},quality,saved:Object.fromEntries(positions),textures:[...cache.keys()]}}
++ return Object.freeze({init,open,close,pos,position,hint,inspect,art,resume:()=>{if(active)wake()}});
++})();
+diff --git a/christmas-orbit.js b/christmas-orbit.js
+index 0a58cbe..4702060 100644
+--- a/christmas-orbit.js
++++ b/christmas-orbit.js
+@@ -22,13 +22,13 @@ const mix=(a,b,t)=>a+(b-a)*t;
+ const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+ function rnd(seed){return()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)}
+ function circle(c,x,y,r,color){c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=color;c.fill()}
+-async function planetArt(s,alive){
+- const N=256,c=document.createElement('canvas');c.width=c.height=N;const ctx=c.getContext('2d'),im=ctx.createImageData(N,N),d=im.data,R=N*.43,low=rgb(s.dark),hi=rgb(s.light),rim=rgb(s.color);
++async function planetArt(s,alive,N=256){
++ const c=document.createElement('canvas');c.width=c.height=N;const ctx=c.getContext('2d'),im=ctx.createImageData(N,N),d=im.data,R=N*.43,low=rgb(s.dark),hi=rgb(s.light),rim=rgb(s.color);
+  function hash(x,y,z){let a=Math.imul(x,374761393)^Math.imul(y,668265263)^Math.imul(z,1442695041)^s.seed;a=Math.imul(a^(a>>>13),1274126177);return ((a^(a>>>16))>>>0)/4294967295}
+  function noise(x,y,z){let X=Math.floor(x),Y=Math.floor(y),Z=Math.floor(z),u=x-X,v=y-Y,w=z-Z;u=u*u*(3-2*u);v=v*v*(3-2*v);w=w*w*(3-2*w);return mix(mix(mix(hash(X,Y,Z),hash(X+1,Y,Z),u),mix(hash(X,Y+1,Z),hash(X+1,Y+1,Z),u),v),mix(mix(hash(X,Y,Z+1),hash(X+1,Y,Z+1),u),mix(hash(X,Y+1,Z+1),hash(X+1,Y+1,Z+1),u),v),w)}
+  function fb(x,y,z){let a=0,k=.55;for(let i=0;i<4;i++){a+=noise(x,y,z)*k;x*=2.1;y*=2.1;z*=2.1;k*=.48}return a}
+- for(let y=0;y<N;y++){if(y%16===0){await new Promise(r=>requestAnimationFrame(r));if(!alive())throw Error('Anulowano')}for(let x=0;x<N;x++){let nx=(x-N/2)/R,ny=(y-N/2)/R,r=nx*nx+ny*ny;if(r>1)continue;let nz=Math.sqrt(1-r),i=(y*N+x)*4,f=fb(nx*4+10,ny*4+17,nz*4+3),b=fb(nx*13,ny*13,nz*13+2),lat=Math.asin(ny),lon=Math.atan2(nx,nz),v=clamp((f-.25)*2),line=0;
+- if(s.theme==='ice')v=clamp(v+Math.pow(Math.abs(ny),3)*.65+Math.pow(1-Math.abs(b-.48)*2,10)*.24);
++ let sliceStart=performance.now();for(let y=0;y<N;y++){if(N===256?y%16===0:y===0||performance.now()-sliceStart>5){await new Promise(r=>requestAnimationFrame(r));if(!alive())throw Error('Anulowano');sliceStart=performance.now()}for(let x=0;x<N;x++){let nx=(x-N/2)/R,ny=(y-N/2)/R,r=nx*nx+ny*ny;if(r>1)continue;let nz=Math.sqrt(1-r),i=(y*N+x)*4,f=fb(nx*4+10,ny*4+17,nz*4+3),b=fb(nx*13,ny*13,nz*13+2),lat=Math.asin(ny),lon=Math.atan2(nx,nz),v=clamp((f-.25)*2),line=0;
++ if(s.theme==='rock'){const ridges=Math.pow(1-Math.abs(b-.45)*2,9);v=clamp(v*.63+Math.pow(clamp((b-.24)*2.2),1.25)*.37+ridges*.19);line=ridges*.1}if(s.theme==='ice')v=clamp(v+Math.pow(Math.abs(ny),3)*.65+Math.pow(1-Math.abs(b-.48)*2,10)*.24);
+  if(s.theme==='bands'){line=Math.pow(.5+.5*Math.sin(lat*16+f*7+lon*2),5);v=clamp(v*.63+line*.62)}
+  if(s.theme==='gold'){line=Math.pow(1-Math.abs(Math.sin(lat*24+f*3)),10);v=clamp(v*.8+line*.45)}
+  if(s.theme==='grid'){line=Math.max(Math.pow(1-Math.abs(Math.sin(lon*14+f*.7)),25),Math.pow(1-Math.abs(Math.sin(lat*13+f*.6)),25));v=clamp(v*.58+line*.5)}
+@@ -46,6 +46,9 @@ function starSVG(){
+ star.innerHTML=starSVG();
+ const buttons=sectors.map((s,i)=>{const b=document.createElement('button');b.className='xo-planet';b.dataset.xoPlanet=s.id;b.setAttribute('aria-label',s.name);b.setAttribute('aria-pressed','false');b.style.setProperty('--pc',s.color);b.innerHTML='<img alt="" draggable="false"><span class="xo-label">'+s.name+'</span>';b.onclick=()=>select(s.id);stage.append(b);const q=document.createElement('button');q.dataset.xoJump=s.id;q.textContent=s.name;q.onclick=()=>select(s.id);quick.querySelector('.xo-grid').append(q);return b});
+ function reduced(){return !motion||!state.settings.animations||Visual60.prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches}
++const asteroidSector=Object.freeze({id:'asteroids',name:'Pas asteroid',color:'#b8a5ba',dark:'#302a40',light:'#cfc2d3',seed:771,theme:'rock'});
++const asteroid=document.createElement('button');asteroid.type='button';asteroid.className='xo78-asteroid';asteroid.dataset.xoAsteroids='';asteroid.setAttribute('aria-label','Zbadaj pas asteroid');asteroid.innerHTML='<svg viewBox="0 0 100 72" aria-hidden="true"><defs><linearGradient id="xo78MapRock" x2="1" y2="1"><stop stop-color="#c6b8ca"/><stop offset="1" stop-color="#302b40"/></linearGradient></defs><path d="M22 18L41 6 65 12 82 30 74 52 50 65 25 54 12 35Z" fill="url(#xo78MapRock)" stroke="#9f91aa"/><path d="M22 18L41 26 41 6M41 26L65 12 63 36 82 30M41 26L25 54 50 65 63 36 74 52" fill="none" stroke="#d3c5d5" stroke-opacity=".35"/><path d="M24 33l8 -5 7 9 -5 8 -9 -3Z M52 18l6 -3 8 9 -4 5 -8 -2Z M48 47l8 -4 5 7 -6 5Z" fill="#41364c" stroke="#b0a1b7" stroke-opacity=".5"/><path d="M4 13l6 -6 9 2 3 8 -9 5Z M80 59l7 -6 8 6 -4 8 -9 -1Z" fill="#82778b"/></svg><span class="xo-label">Asteroidy</span>';asteroid.onclick=()=>select('asteroids');stage.append(asteroid);
++OrbitInspection78.init(inspector,()=>!reduced());
+ function buildBackdrop(w,h){
+  const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));const z=c.getContext('2d'),R=rnd(712026);z.fillStyle='#06101e';z.fillRect(0,0,w,h);
+  function haze(x,y,r,col){const k=z.createRadialGradient(x*w,y*h,0,x*w,y*h,r*Math.max(w,h));k.addColorStop(0,col);k.addColorStop(1,'#00000000');z.fillStyle=k;z.fillRect(0,0,w,h)}
+@@ -75,16 +78,16 @@ function paint(now){
+  const shape=star.querySelector('.xo-starshape');shape.setAttribute('transform','rotate('+(Math.sin(phase*.38)*7)+' 120 120) scale(1)');
+  star.querySelector('svg').style.opacity=String(.93+.07*Math.sin(phase*1.7));
+  sectors.forEach((s,i)=>{const a=-Math.PI/2+i*Math.PI/3,x=cx+rx*Math.cos(a),y=cy+ry*Math.sin(a),b=buttons[i];b.style.left=x+'px';b.style.top=y+'px';b.style.setProperty('--p',p+'px');
+-  g.beginPath();g.ellipse(x,y,p*.63,p*.30,-.3,0,Math.PI*2);g.strokeStyle=s.color+'48';g.lineWidth=.8;g.stroke();const ma=phase*.55+i;circle(g,x+p*.63*Math.cos(ma),y+p*.3*Math.sin(ma),1.7,s.color);if(s.id===selected){g.beginPath();g.arc(x,y,p*.54,0,Math.PI*2);g.strokeStyle='#f9dd9ab0';g.lineWidth=1.2;g.stroke()}
++  if(s.id==='modes'){for(let j=0;j<7;j++){g.beginPath();g.ellipse(x,y,p*(.56+j*.045),p*(.17+j*.014),.24,0,Math.PI*2);g.strokeStyle=j%2?'#d8c3d56e':'#ac839e70';g.lineWidth=.85;g.stroke()}}g.beginPath();g.ellipse(x,y,p*.63,p*.30,-.3,0,Math.PI*2);g.strokeStyle=s.color+'48';g.lineWidth=.8;g.stroke();const ma=phase*.55+i;circle(g,x+p*.63*Math.cos(ma),y+p*.3*Math.sin(ma),1.7,s.color);if(s.id===selected){g.beginPath();g.arc(x,y,p*.54,0,Math.PI*2);g.strokeStyle='#f9dd9ab0';g.lineWidth=1.2;g.stroke()}
+  });
+  frames++;
+ }
+-function loop(t){raf=0;if(!html.open||renderSuspended)return;paint(t);if(!reduced())raf=requestAnimationFrame(loop)}
++function loop(t){raf=0;if(!html.open||renderSuspended)return;paint(t);if(!reduced()&&inspector.hidden)raf=requestAnimationFrame(loop)}
+ let renderSuspended=false;
+ function setRenderSuspended(value){const next=!!value;if(next===renderSuspended)return;renderSuspended=next;if(next)stop();else wake()}
+-function wake(){if(raf)cancelAnimationFrame(raf);raf=0;last=0;if(html.open&&!renderSuspended){paint(performance.now());if(!reduced())raf=requestAnimationFrame(loop)}}
+-function clearPanels(){quick.hidden=true;inspector.hidden=true;star.setAttribute('aria-expanded','false');selected=null;buttons.forEach(b=>b.setAttribute('aria-pressed','false'));wake()}
+-function select(id){const s=sectors.find(x=>x.id===id);if(!s)return false;quick.hidden=true;star.setAttribute('aria-expanded','false');selected=id;buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.xoPlanet===id)));inspector.hidden=false;inspector.querySelector('h2').textContent=s.name;inspector.querySelector('p').textContent=s.legacy?'Zachowany moduł poprzedniego sezonu. Nowa zawartość tego sektora zostanie ustalona osobno.':'Ten etap obejmuje menu. Szczegóły i rozgrywka sektora zostaną ustalone osobno.';inspector.querySelector('[data-xo-open]').hidden=!s.legacy;wake();return true}
++function wake(){html.dataset.xo78Static=String(reduced());OrbitInspection78.resume();if(raf)cancelAnimationFrame(raf);raf=0;last=0;if(html.open&&!renderSuspended){paint(performance.now());if(!reduced()&&inspector.hidden)raf=requestAnimationFrame(loop)}}
++function clearPanels(){OrbitInspection78.close();quick.hidden=true;inspector.hidden=true;star.setAttribute('aria-expanded','false');selected=null;buttons.forEach(b=>b.setAttribute('aria-pressed','false'));wake()}
++function select(id){const s=id==='asteroids'?asteroidSector:sectors.find(x=>x.id===id);if(!s)return false;quick.hidden=true;star.setAttribute('aria-expanded','false');selected=id;buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.xoPlanet===id)));inspector.hidden=false;inspector.querySelector('h2').textContent=s.name;OrbitInspection78.open(s,buttons.find(b=>b.dataset.xoPlanet===id)?.querySelector('img')?.src||'',alive=>planetArt(s,alive,512));inspector.querySelector('p').textContent=id==='asteroids'?'Pas mineralnych odłamków. Przesuwaj i przybliżaj pole obserwacji, aby zbadać strukturę skał.':s.legacy?'Zachowany moduł poprzedniego sezonu. Nowa zawartość tego sektora zostanie ustalona osobno.':'Ten etap obejmuje menu. Szczegóły i rozgrywka sektora zostaną ustalone osobno.';inspector.querySelector('[data-xo-open]').hidden=!s.legacy;wake();return true}
+ star.onclick=()=>{const show=quick.hidden;clearPanels();quick.hidden=!show;star.setAttribute('aria-expanded',String(show));wake()};
+ html.querySelectorAll('[data-xo-close]').forEach(b=>b.onclick=clearPanels);
+ $('[data-xo-open]').onclick=()=>{const s=sectors.find(x=>x.id===selected);if(s?.legacy&&api){clearPanels();api.openLegacy(s.legacy)}};
+@@ -112,22 +115,8 @@ async function prepare(callbacks,{alive,report}){
+  check();if(document.fonts)await limit(document.fonts.ready,'Czcionki');check();report(8,3,'Grafiki i czcionki gotowe');
+  return html
+ }
+-function show(){if(html.open)return;selected=null;quick.hidden=true;inspector.hidden=true;star.setAttribute('aria-expanded','false');buttons.forEach(b=>b.setAttribute('aria-pressed','false'));html.showModal();window.NexusChristmasSecrets.mount(stage,'orbit');if(!html.querySelector('[data-cw-count]')){const count=document.createElement('span');count.className='cw-secret-count';count.dataset.cwCount='';html.querySelector('.xo-bottom').prepend(count)}window.NexusChristmasSecrets.sync();frames=0;wake()}
++function show(){if(html.open)return;selected=null;quick.hidden=true;inspector.hidden=true;star.setAttribute('aria-expanded','false');buttons.forEach(b=>b.setAttribute('aria-pressed','false'));html.showModal();if(!html.querySelector('[data-cw-count]')){const count=document.createElement('span');count.className='cw-secret-count';count.dataset.cwCount='';html.querySelector('.xo-bottom').prepend(count)}window.NexusChristmasSecrets.sync();frames=0;wake()}
+ // Produce a crop of the actual menu artwork and layout for the secret clue.
+-function clueScene(plan,mark){
+- const old=html.getAttribute('style');
+- if(!html.open){html.style.visibility='hidden';html.style.display='block'}
+- const w=Math.max(320,stage.clientWidth||innerWidth),h=Math.max(220,stage.clientHeight||innerHeight-100),l=geometry(w,h);
+- if(!html.open){if(old==null)html.removeAttribute('style');else html.setAttribute('style',old)}
+- const x=plan.x*w/100,y=plan.y*h/100,cw=Math.min(w,Math.max(240,w*.43)),ch=Math.min(h,cw*330/660),left=clamp(x-cw/2,0,w-cw),top=clamp(y-ch/2,0,h-ch);
+- const bg=buildBackdrop(w,h).toDataURL('image/png'),{cx,cy,rx,ry,p,ss}=l;
+- let art='<svg viewBox="'+[left,top,cw,ch].join(' ')+'" aria-hidden="true"><image href="'+bg+'" width="'+w+'" height="'+h+'"/>';
+- art+='<ellipse cx="'+cx+'" cy="'+cy+'" rx="'+rx+'" ry="'+ry+'" fill="none" stroke="#b8e4ed75" stroke-width="1.2"/>';
+- const starArt=star.querySelector('svg').outerHTML.replace('<svg ','<svg x="'+(cx-ss/2)+'" y="'+(cy-ss/2)+'" width="'+ss+'" height="'+ss+'" ');
+- art+=starArt;
+- sectors.forEach((s,i)=>{const a=-Math.PI/2+i*Math.PI/3,px=cx+rx*Math.cos(a),py=cy+ry*Math.sin(a),src=buttons[i].querySelector('img').getAttribute('src');if(src)art+='<image href="'+src+'" x="'+(px-p/2)+'" y="'+(py-p/2)+'" width="'+p+'" height="'+p+'"/>';art+='<text x="'+px+'" y="'+(py+p*.58)+'" font-size="12" font-weight="650" fill="#eaf3f9" text-anchor="middle">'+s.name+'</text>'});
+- art+='<g transform="translate('+(x-17)+' '+(y-17)+')">'+mark.replace('viewBox="0 0 40 40"','width="34" height="34" viewBox="0 0 40 40"')+'</g><circle cx="'+x+'" cy="'+y+'" r="24" fill="none" stroke="#f6db9d" stroke-width="2" stroke-dasharray="4 3"/></svg>';
+- return art
+-}
+-return Object.freeze({prepare,show,clueScene,setRenderSuspended,inspect:()=>({open:html.open,renderSuspended,selected,quick:!quick.hidden,frames,motion,layout:layout?{...layout}:null,planets:sectors.map(x=>x.id)})});
++function clueScene(plan,mark){const s=plan.id==='o1'?sectors[0]:plan.id==='o2'?sectors[1]:plan.id==='o3'?asteroidSector:null;if(!s)return mark;return OrbitInspection78.hint(s,buttons.find(b=>b.dataset.xoPlanet===s.id)?.querySelector('img')?.src||'')}
++return Object.freeze({prepare,show,clueScene,setRenderSuspended,inspectionSite:OrbitInspection78.position,inspect:()=>({inspection:OrbitInspection78.inspect(),open:html.open,renderSuspended,selected,quick:!quick.hidden,frames,motion,layout:layout?{...layout}:null,planets:sectors.map(x=>x.id)})});
+ })();
+\ No newline at end of file
+diff --git a/christmas-orbit.py b/christmas-orbit.py
+index f68a740..ce62c12 100644
+--- a/christmas-orbit.py
++++ b/christmas-orbit.py
+@@ -8,7 +8,9 @@ def swap(a,b):
+  global s
+  assert s.count(a)==1,'Christmas Orbit anchor: '+a[:120]
+  s=s.replace(a,b,1)
+-module=(root/'christmas-orbit.js').read_text(encoding='utf-8')
++module=(root/'christmas-orbit.js').read_text(encoding='utf-8');module=module.replace("const sectors=Object.freeze([",(root/'christmas-orbit-inspection78.js').read_text(encoding='utf-8')+"\nconst sectors=Object.freeze([",1)
++css=(root/'christmas-orbit-inspection78.css').read_text(encoding='utf-8')
++s=s.replace('</head>','<style id="xo78-css">'+css+'</style></head>',1)
+ assert '</script>' not in module
+ swap('const ChristmasCore59=(()=>{',module+'\nconst ChristmasCore59=(()=>{')
+ swap("function open(){if(document.body.classList.contains('match-active')||dialog.open)return;window.NexusChristmasTransit.enter(prepareEvent,()=>{if(!dialog.open)dialog.showModal()});}", """function openLegacy(id){if(!['path','shop','expedition'].includes(id)||dialog.open)return;tab=id;prepareEvent();dialog.showModal();}
+diff --git a/christmas-secrets.js b/christmas-secrets.js
+index fe76c1e..0cab614 100644
+--- a/christmas-secrets.js
++++ b/christmas-secrets.js
+@@ -2,11 +2,11 @@
+ (function(root){
+ 'use strict';
+ const sites=Object.freeze([
+- {id:'o1',zone:'orbit',x:8,y:25,name:'Lodowy lampion',detail:'Świąteczna Orbita · lewy górny obszar',color:'#9de0eb',kind:0},
++ {id:'o1',zone:'orbit',x:8,y:25,name:'Lodowy lampion',detail:'Świąteczna Orbita · nieregularny lód',color:'#9de0eb',kind:0},
+  {id:'e1',zone:'expedition',x:153/8,y:204/5,name:'Zimowa latarenka',detail:'Ekspedycja · jedna z latarni przy ścieżkach',color:'#ffd28d',kind:1},
+- {id:'o2',zone:'orbit',x:92,y:30,name:'Fioletowy kryształ',detail:'Świąteczna Orbita · prawa górna część',color:'#c6a9ec',kind:2},
++ {id:'o2',zone:'orbit',x:92,y:30,name:'Fioletowy kryształ',detail:'Świąteczna Orbita · struktura odłamków',color:'#c6a9ec',kind:2},
+  {id:'e2',zone:'expedition',x:480/8,y:365/5,name:'Śnieżny kryształ',detail:'Ekspedycja · zamarznięte kamienie na brzegu rzeki',color:'#a7e4f0',kind:2},
+- {id:'o3',zone:'orbit',x:9,y:79,name:'Złota gwiazdka',detail:'Świąteczna Orbita · lewa dolna część',color:'#efcd8a',kind:3},
++ {id:'o3',zone:'orbit',x:9,y:79,name:'Złota gwiazdka',detail:'Świąteczna Orbita · żyły mineralne',color:'#efcd8a',kind:3},
+  {id:'e3',zone:'expedition',x:748/8,y:443/5,name:'Złoty lampion',detail:'Ekspedycja · miejsce pozostaje tajemnicą',color:'#edbc87',kind:1}
+ ].map(Object.freeze)),ids=sites.map(s=>s.id),KEY='bvb.qa.remaster.v35.nexus-test.christmas.workshop.secrets.v1';
+ function clean(raw){raw=raw&&typeof raw==='object'?raw:{};const valid=x=>Array.isArray(x)?[...new Set(x.filter(v=>ids.includes(v)))]:[];const spawned=valid(raw.spawned),found=valid(raw.found).filter(v=>spawned.includes(v));return {spawned,found}}
+diff --git a/tests/christmas-gifts-p070-browser.py b/tests/christmas-gifts-p070-browser.py
+index 46e75dc..0d7306e 100644
+--- a/tests/christmas-gifts-p070-browser.py
++++ b/tests/christmas-gifts-p070-browser.py
+@@ -40,6 +40,10 @@ try:
+    p.locator('#christmas59 [data-c59=close]').click()
+    p.locator('#cxOrbit[open]').wait_for()
+   def click_obj(i):
++   if i in (1,3,5):
++    if p.locator('#cxOrbit .xo-inspect').is_visible():p.locator('#cxOrbit .xo-inspect [data-xo-close]').click()
++    selector={1:'[data-xo-planet=campaign]',3:'[data-xo-planet=modes]',5:'[data-xo-asteroids]'}[i]
++    p.locator('#cxOrbit '+selector).click()
+    p.locator('[data-cx70-object="'+str(i)+'"]').filter(visible=True).click()
+   def open_gift(i):
+    click_obj(i)
+@@ -78,13 +82,17 @@ try:
+    assert len(p.evaluate('NexusChristmasSecrets.inspect().spawned'))==i
+    assert inspect()['claimed']==[]
+    if i<6:leave()
++  assert p.locator('#cxOrbit .xo-stage > [data-cx70-object]').count()==0
++  p.locator('#cxOrbit [data-xo-planet=campaign]').click()
+   assert p.locator('[data-cx70-object="1"]').is_enabled()
++  p.locator('#cxOrbit .xo-inspect [data-xo-close]').click()
+   assert not p.locator('[data-cx70-object="6"]').count()
+   # Real controls, no direct ledger mutation or fabricated unlock.
+   open_gift(1);progress(0,1);action('rotate',0);progress(0,1);close_puzzle()
+   open_gift(1);rotate([0,3,2]);claim(1)
+   open_gift(3);rotate([2,0,1]);claim(3)
+   open_gift(5);rotate([1,3,0,2,1]);claim(5)
++  p.locator('#cxOrbit .xo-inspect [data-xo-close]').click()
+   expedition()
+   scene=p.locator('#cxExpedition .cx-map [data-cx74-landscape]')
+   assert scene.locator('[data-cx74-feature]').count()==8
+diff --git a/tests/christmas-orbit-p078-art.py b/tests/christmas-orbit-p078-art.py
+new file mode 100644
+index 0000000..cd5fc37
+--- /dev/null
++++ b/tests/christmas-orbit-p078-art.py
+@@ -0,0 +1,37 @@
++"""Rasterization of actual P07.8 SVG renderer, not a browser/game screenshot."""
++from pathlib import Path
++import subprocess, json,base64,io
++from PIL import Image
++from lxml import etree
++import cairosvg
++root=Path(__file__).resolve().parent.parent
++out=root/'p078-evidence'/'art';out.mkdir(parents=True,exist_ok=True)
++# Evaluate the original procedural texture generation using a minimal canvas pixel buffer.
++# Only its decorative final arc stroke is skipped; SVG renderer draws its own rim.
++code=r'''
++const fs=require('fs'),vm=require('vm');let raw=fs.readFileSync('christmas-orbit.js','utf8');let start=raw.indexOf('const clamp='),end=raw.indexOf('function starSVG()');let buffer;
++const ctx={createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData:i=>{buffer=Buffer.from(i.data)},save(){},restore(){},translate(){},beginPath(){},arc(){},stroke(){}};
++const document={createElement:()=>({getContext:()=>ctx,toDataURL:()=>buffer.toString('base64')})};
++const env={document,requestAnimationFrame:f=>f(),Math,Uint8ClampedArray,Buffer,performance:require('node:perf_hooks').performance};
++const f=vm.runInNewContext(raw.slice(start,end)+';planetArt',env);const sectors=vm.runInNewContext(raw.slice(raw.indexOf('const sectors=Object.freeze(['),raw.indexOf('const html=document.createElement'))+';sectors');
++(async()=>{for(const s of [...sectors,{id:'asteroids',seed:771,theme:'rock',light:'#cfc2d3',dark:'#302a40',color:'#b8a5ba'}]){let data=await f(s,()=>true,512);fs.writeFileSync('p078-evidence/art/'+s.id+'.rgba',Buffer.from(data,'base64'))}fs.writeFileSync('p078-evidence/art/sectors.json',JSON.stringify(sectors))})().catch(e=>{console.error(e);process.exit(1)});
++'''
++subprocess.run(['node','-e',code],cwd=root,check=True)
++sectors=json.loads((out/'sectors.json').read_text());sectors.append({'id':'asteroids','seed':771,'theme':'rock','light':'#cfc2d3','dark':'#302a40','color':'#b8a5ba'})
++textures={}
++for s in sectors:
++ p=out/(s['id']+'.rgba')
++ if p.exists():
++  raw=p.read_bytes();assert len(raw)==512*512*4
++  im=Image.frombytes('RGBA',(512,512),raw);mem=io.BytesIO();im.save(mem,format='PNG');textures[s['id']]='data:image/png;base64,'+base64.b64encode(mem.getvalue()).decode();p.unlink()
++(out/'textures.json').write_text(json.dumps(textures))
++script=r'''
++const fs=require('fs'),vm=require('vm'),mod=vm.runInNewContext(fs.readFileSync('christmas-orbit-inspection78.js','utf8')+';OrbitInspection78');
++const sectors=JSON.parse(fs.readFileSync('p078-evidence/art/sectors-full.json')),textures=JSON.parse(fs.readFileSync('p078-evidence/art/textures.json'));
++for(const s of sectors){fs.writeFileSync('p078-evidence/art/'+s.id+'.svg',mod.art(s,textures[s.id]||''));if(mod.pos(s.id))fs.writeFileSync('p078-evidence/art/'+s.id+'-clue.svg',mod.hint(s,textures[s.id]||''));}
++'''
++(out/'sectors-full.json').write_text(json.dumps(sectors));subprocess.run(['node','-e',script],cwd=root,check=True)
++for path in sorted(out.glob('*.svg')):
++ tree=etree.parse(str(path));ids=tree.xpath('//@id');assert len(ids)==len(set(ids));
++ data=cairosvg.svg2png(url=str(path),output_width=1000,output_height=650);im=Image.open(io.BytesIO(data)).convert('RGB');assert im.size==(1000,650);assert len(im.getcolors(1000000))>1000;im.save(path.with_suffix('.png'));print('PASS rasterized source SVG',path.name,'unique colors',len(im.getcolors(1000000)),flush=True)
++(out/'textures.json').unlink();print('PASS actual renderer assets: 7 objects, 3 clue crops (not browser screenshots)')
+diff --git a/tests/christmas-orbit-p078-browser.py b/tests/christmas-orbit-p078-browser.py
+new file mode 100644
+index 0000000..62ff02b
+--- /dev/null
++++ b/tests/christmas-orbit-p078-browser.py
+@@ -0,0 +1,67 @@
++from pathlib import Path
++from playwright.sync_api import sync_playwright
++import json,threading,functools,http.server,math,sys
++root=Path(__file__).resolve().parent.parent
++entry=json.loads((root/'current.json').read_text())['entry'];out=root/'p078-evidence';out.mkdir(exist_ok=True)
++class Quiet(http.server.SimpleHTTPRequestHandler):
++ def log_message(self,*args):pass
++server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Quiet,directory=str(root)))
++threading.Thread(target=server.serve_forever,daemon=True).start()
++url=f'http://127.0.0.1:{server.server_port}/{entry}'
++results=[]
++def passed(n,detail=''):
++ results.append({'id':n,'result':'PASS','detail':detail});print('PASS '+n+' '+detail,flush=True)
++def boot(p):
++ p.goto(url,wait_until='load',timeout=120000);p.locator('.nxintro').wait_for(state='hidden',timeout=60000);p.locator('#orbit61 .o61-stage').wait_for(state='visible',timeout=60000);p.locator('#nx57Boot').wait_for(state='hidden',timeout=20000)
++def enter(p):
++ p.locator('#orbit61 [data-planet=event]').click();p.locator('#cxOrbit[open]').wait_for(timeout=25000);assert p.evaluate("NexusChristmasTransit.last.status==='ready' && NexusChristmasTransit.last.ready===true")
++def leave(p):
++ p.locator('#cxOrbit [data-xo-back]').click();p.locator('#cxTransit').wait_for(state='hidden',timeout=15000);p.locator('#orbit61 .o61-stage').wait_for(state='visible')
++def select(p,k):
++ p.locator('#cxOrbit '+('[data-xo-asteroids]' if k=='asteroids' else f'[data-xo-planet={k}]')).click();p.locator('#cxOrbit .xo78-viewport').wait_for();assert p.evaluate('NexusChristmasOrbit.inspect().inspection.active')==k
++def back(p):p.locator('#cxOrbit .xo-inspect [data-xo-close]').click()
++def camera(p):return p.evaluate('NexusChristmasOrbit.inspect().inspection')
++def snap(p,name):p.screenshot(path=str(out/(name+'.png')))
++def solve(p,i,seq):
++ p.locator(f'#cxOrbit .xo78-world [data-cx70-object="{i}"]').click();p.locator('#cx70Puzzle[open]').wait_for()
++ for j,n in enumerate(seq):
++  for _ in range(n):p.locator(f'#cx70Puzzle [data-action=rotate][data-index="{j}"]').click()
++ p.locator(f'#cx70Puzzle [data-claim="{i}"]').click();assert i in p.evaluate('NexusChristmasGifts69.inspect().claimed')
++ if p.locator('#cx70Puzzle [data-skip-open]').count():p.locator('#cx70Puzzle [data-skip-open]').click()
++ p.locator('#cx70Puzzle header [data-close]').click()
++try:
++ with sync_playwright() as pw:
++  b=pw.chromium.launch(executable_path=__import__('os').environ.get('NEXUS_CHROMIUM') or None,args=['--no-sandbox','--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required'])
++  p=b.new_page(viewport={'width':1280,'height':800},reduced_motion='reduce');p.set_default_timeout(12000);errors=[];p.on('pageerror',lambda e:(errors.append(str(e)),print('PAGEERROR',e,flush=True)))
++  boot(p);passed('T01','boot actual accepted game with patch')
++  p.locator('#orbit61 [data-planet=event]').click();p.locator('#cxTransit[open] [data-cancel]').click();p.locator('#cxTransit').wait_for(state='hidden');assert p.evaluate('NexusChristmasSecrets.inspect().spawned')==[];passed('T02','cancel does not spawn')
++  enter(p);assert p.locator('#cxOrbit .xo-stage > [data-cx70-object]').count()==0
++  assert p.locator('#cxOrbit .xo-planet').count()==6;assert p.locator('#cxOrbit [data-xo-asteroids]').is_visible();snap(p,'01-map');passed('T03','six existing sectors and separate asteroid inspection; no floating gift icons')
++  select(p,'modes');assert p.locator('#cxOrbit [data-cx70-object="3"]').is_disabled();back(p);passed('T04','unspawned ring not interactive')
++  select(p,'campaign');assert p.locator('#cxOrbit [data-cx70-object="1"]').is_enabled();assert p.locator('#cxOrbit [data-cx70-object="1"] svg').count()==0
++  p.wait_for_function("NexusChristmasOrbit.inspect().inspection.textures.includes('campaign')",timeout=15000);snap(p,'02-ice')
++  p.locator('#cxOrbit [data-xo78-plus]').click();p.locator('#cxOrbit [data-xo78-plus]').click();c=camera(p)['target'];assert c['z']>1.8
++  v=p.locator('#cxOrbit .xo78-viewport');box=v.bounding_box();p.mouse.move(box['x']+box['width']*.75,box['y']+box['height']*.28);p.mouse.wheel(0,-270);assert camera(p)['target']['z']>c['z']
++  p.mouse.move(box['x']+box['width']*.7,box['y']+box['height']*.15);p.mouse.down();p.mouse.move(box['x']+box['width']*.6,box['y']+box['height']*.32,steps=6);p.mouse.up();c=camera(p)['target'];assert abs(c['x'])+abs(c['y'])>20;back(p);select(p,'campaign');assert camera(p)['target']==c;passed('T05','button, wheel, drag and exact session camera restoration '+json.dumps(c))
++  p.locator('#cxOrbit [data-xo78-reset]').click();assert camera(p)['target']=={'x':0,'y':0,'z':1};solve(p,1,[1,3,2]);assert p.evaluate('NexusChristmasGifts69.stars()')==150;assert p.locator('#cxOrbit [data-cx70-object="1"]').is_disabled();back(p);passed('T06','native secret 01 solved and paid once')
++  # Actual delivery flow: two further entries to spawn the ring, two more for the asteroid.
++  for j in range(2,6):
++   leave(p);enter(p);assert len(p.evaluate('NexusChristmasSecrets.inspect().spawned'))==j
++   if j==3:
++    select(p,'modes');assert p.locator('#cxOrbit [data-cx70-object="3"]').is_enabled();p.wait_for_function("NexusChristmasOrbit.inspect().inspection.textures.includes('modes')",timeout=15000);snap(p,'03-ring');solve(p,3,[2,0,1]);back(p);passed('T07','native ring secret 03 solved')
++   if j==5:
++    select(p,'asteroids');snap(p,'04-asteroid');solve(p,5,[1,3,0,2,1]);back(p);passed('T08','native asteroid secret 05 solved')
++  assert p.evaluate('NexusChristmasGifts69.inspect().claimed')==[1,3,5];assert p.evaluate('NexusChristmasGifts69.stars()')==150;leave(p);boot(p);assert p.evaluate('NexusChristmasGifts69.inspect().claimed')==[1,3,5];assert p.evaluate('NexusChristmasGifts69.stars()')==150;passed('T09','reload persistent claims and no double stars')
++  assert not errors,errors;p.close()
++  # Native touch interaction in portrait and navigation in compact landscape.
++  for name,w,h in [('portrait',390,844),('landscape',802,360)]:
++   p=b.new_page(viewport={'width':w,'height':h},has_touch=True,is_mobile=True,reduced_motion='reduce');p.set_default_timeout(12000);errors=[];p.on('pageerror',lambda e:errors.append(str(e)));boot(p);enter(p);select(p,'campaign');v=p.locator('#cxOrbit .xo78-viewport');box=v.bounding_box();assert box['width']>180 and box['height']>90,(name,box)
++   assert p.locator('#cxOrbit .xo-inspect [data-xo-close]').is_visible();
++   if name=='portrait':
++    cdp=p.context.new_cdp_session(p);x=box['x']+box['width']*.5;y=box['y']+box['height']*.5
++    def touches(t,d):cdp.send('Input.dispatchTouchEvent',{'type':t,'touchPoints':[{'x':x-d,'y':y,'id':1},{'x':x+d,'y':y,'id':2}] if t!='touchEnd' else []})
++    touches('touchStart',25);touches('touchMove',70);touches('touchEnd',0);assert camera(p)['target']['z']>1.7,camera(p);passed('T10','native multitouch pinch')
++   p.locator('#cxOrbit [data-xo78-reset]').tap();snap(p,'05-'+name);back(p);select(p,'puzzles');p.locator('#cxOrbit [data-xo-open]').tap();p.locator('#christmas59[open] #cxExpedition .cx-map').wait_for();p.locator('#christmas59 [data-c59=close]').tap();p.locator('#cxOrbit[open]').wait_for();assert not errors,errors;passed('T11-'+name,'compact layout + original expedition route');p.close()
++  b.close()
++finally:
++ server.shutdown();(out/'results.json').write_text(json.dumps(results,indent=2))
+diff --git a/tests/christmas-orbit-p078-bundle.py b/tests/christmas-orbit-p078-bundle.py
+new file mode 100644
+index 0000000..ac93903
+--- /dev/null
++++ b/tests/christmas-orbit-p078-bundle.py
+@@ -0,0 +1,13 @@
++from pathlib import Path
++import re, tempfile, subprocess, json, hashlib
++root=Path(__file__).resolve().parent.parent
++entry=json.loads((root/'current.json').read_text())['entry'];p=root/entry
++info=json.loads((root/'build-info.json').read_text());assert hashlib.sha256(p.read_bytes()).hexdigest()==info['sha256']
++s=p.read_text();n=bad=skip=0
++with tempfile.TemporaryDirectory() as d:
++ for m in re.finditer(r'<script\b([^>]*)>(.*?)</script\s*>',s,re.I|re.S):
++  attrs=m.group(1);body=m.group(2);typ=re.search(r'\btype\s*=\s*["\']([^"\']+)["\']',attrs,re.I);kind=typ.group(1).lower() if typ else ''
++  if kind not in ('','module','text/javascript','application/javascript','text/ecmascript','application/ecmascript') or not body.strip():skip+=1;continue
++  n+=1;q=Path(d)/f'{n}.{ "mjs" if kind=="module" else "js"}';q.write_text(body);r=subprocess.run(['node','--check',str(q)],capture_output=True,text=True); print(f'inline JS {n}: exit={r.returncode} bytes={q.stat().st_size}');
++  if r.returncode:bad+=1;print(r.stderr[:1000])
++ print(f'CHECKED {n}; FAILED {bad}; NON-JS OR EMPTY {skip}');assert n>0 and bad==0
+diff --git a/tests/christmas-orbit-p078-film.py b/tests/christmas-orbit-p078-film.py
+new file mode 100644
+index 0000000..e6ece5b
+--- /dev/null
++++ b/tests/christmas-orbit-p078-film.py
+@@ -0,0 +1,77 @@
++"""Capture real UI actions at native 30 Hz; no generated gameplay frames or audio."""
++from pathlib import Path
++from playwright.sync_api import sync_playwright
++import json,subprocess,threading,functools,http.server,time,os,signal,re,statistics,math
++root=Path(__file__).resolve().parent.parent;os.chdir(root)
++out=root/'p078-evidence'/'film';out.mkdir(parents=True,exist_ok=True)
++entry=json.loads((root/'current.json').read_text())['entry'];server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(http.server.SimpleHTTPRequestHandler,directory=str(root)));threading.Thread(target=server.serve_forever,daemon=True).start()
++url=f'http://127.0.0.1:{server.server_port}/{entry}'
++cpus=sorted(os.sched_getaffinity(0));prefix=[]
++if len(cpus)>=4:os.sched_setaffinity(0,set(cpus[:-1]));prefix=['taskset','-c',str(cpus[-1])]
++rec=None;audio=None;silence=None;captions=[];errors=[];started=None
++
++def stop(proc):
++ if proc is not None and proc.poll() is None:
++  try:proc.send_signal(signal.SIGINT);proc.wait(timeout=15)
++  except subprocess.TimeoutExpired:proc.kill();proc.wait()
++
++def caption(s):captions.append((time.monotonic()-started,s))
++def stamp(sec):
++ n=max(0,round(sec*1000));return f'{n//3600000:02}:{n//60000%60:02}:{n//1000%60:02},{n%1000:03}'
++try:
++ with sync_playwright() as pw:
++  b=pw.chromium.launch(headless=False,args=['--no-sandbox','--disable-dev-shm-usage','--start-fullscreen','--window-position=0,0','--window-size=1280,720','--autoplay-policy=no-user-gesture-required']);ctx=b.new_context(no_viewport=True,locale='pl-PL');p=ctx.new_page();p.on('pageerror',lambda e:errors.append(str(e)));p.set_default_timeout(15000)
++  p.goto(url,wait_until='load',timeout=120000);p.locator('.nxintro').wait_for(state='hidden',timeout=60000);p.locator('#orbit61 .o61-stage').wait_for(state='visible',timeout=60000);p.locator('#nx57Boot').wait_for(state='hidden',timeout=15000)
++  p.bring_to_front();p.wait_for_timeout(500)
++  if p.evaluate('innerHeight')<700:subprocess.run(['xdotool','key','F11'],check=True);p.wait_for_timeout(1000)
++  assert p.evaluate('innerWidth')>=1260 and p.evaluate('innerHeight')>=700
++  def click(q):
++   loc=p.locator(q);box=loc.bounding_box();assert box,q;p.mouse.move(box['x']+box['width']/2,box['y']+box['height']/2,steps=9);p.wait_for_timeout(150);loc.click();p.wait_for_timeout(130)
++  def enter():
++   click('#orbit61 [data-planet=event]');p.locator('#cxTransit[open] [data-skip]').wait_for(timeout=15000);click('#cxTransit [data-skip]');p.locator('#cxOrbit[open]').wait_for(timeout=20000)
++  def leave():click('#cxOrbit [data-xo-back]');p.locator('#cxTransit').wait_for(state='hidden',timeout=15000)
++  # Spawn sites only through native arrival/return flow, never by setting localStorage.
++  for n in range(1,6):
++   enter();assert len(p.evaluate('NexusChristmasSecrets.inspect().spawned'))==n
++   if n<5:leave()
++  assert p.evaluate('NexusChristmasGifts69.inspect().claimed')==[]
++  silence=subprocess.Popen(['ffmpeg','-nostdin','-hide_banner','-loglevel','error','-re','-f','lavfi','-i','anullsrc=r=48000:cl=stereo','-f','pulse','matter_capture'],stdout=subprocess.DEVNULL,stderr=open(out/'silence.log','w'))
++  audio=subprocess.Popen(['ffmpeg','-y','-hide_banner','-loglevel','info','-debug_ts','-f','pulse','-wallclock','1','-i','matter_capture.monitor','-af','aresample=async=1000:first_pts=0','-c:a','pcm_s16le',str(out/'capture-audio.wav')],stdin=subprocess.PIPE,stderr=open(out/'capture-audio.log','w'))
++  time.sleep(2.2);assert audio.poll() is None
++  rec=subprocess.Popen(prefix+['ffmpeg','-y','-hide_banner','-loglevel','info','-debug_ts','-thread_queue_size','64','-f','x11grab','-draw_mouse','1','-framerate','30','-video_size','1280x720','-i',os.environ['DISPLAY'],'-an','-c:v','libx264','-preset','ultrafast','-threads','1','-crf','18','-enc_time_base','1:90000','-fps_mode','passthrough','-pix_fmt','yuv420p',str(out/'capture.mp4')],stdin=subprocess.PIPE,stderr=open(out/'capture.log','w'));started=time.monotonic();time.sleep(.6)
++  caption('P07.8 | Zachowane sektory ORBIT, pierścień i pas asteroid');p.wait_for_timeout(2400)
++  caption('Planeta lodowa | Kamuflaż w strukturze lodu');click('#cxOrbit [data-xo-planet=campaign]');p.wait_for_function("NexusChristmasOrbit.inspect().inspection.textures.includes('campaign')",timeout=20000);p.wait_for_timeout(1500)
++  caption('Płynny zoom, przewijanie i przesuwanie kamery');click('#cxOrbit [data-xo78-plus]');click('#cxOrbit [data-xo78-plus]');box=p.locator('#cxOrbit .xo78-viewport').bounding_box();p.mouse.move(box['x']+box['width']*.75,box['y']+box['height']*.2);p.mouse.wheel(0,-220);p.wait_for_timeout(450);p.mouse.down();p.mouse.move(box['x']+box['width']*.62,box['y']+box['height']*.32,steps=12);p.mouse.up();p.wait_for_timeout(700)
++  saved=p.evaluate('NexusChristmasOrbit.inspect().inspection.target');click('#cxOrbit .xo-inspect [data-xo-close]');click('#cxOrbit [data-xo-planet=campaign]');p.wait_for_timeout(800);assert p.evaluate('NexusChristmasOrbit.inspect().inspection.target')==saved
++  caption('Powrót do zapisanej kamery; prawdziwa skrytka 01');click('#cxOrbit [data-xo78-reset]');p.wait_for_timeout(600);click('#cxOrbit [data-cx70-object="1"]');p.wait_for_timeout(500)
++  for j,n in enumerate([1,3,2]):
++   for _ in range(n):click(f'#cx70Puzzle [data-action=rotate][data-index="{j}"]')
++  caption('Odbiór istniejącej nagrody po rozwiązaniu zagadki');click('#cx70Puzzle [data-claim="1"]');p.wait_for_timeout(3000);assert p.evaluate('NexusChristmasGifts69.stars()')==150
++  if p.locator('#cx70Puzzle [data-skip-open]').is_visible():click('#cx70Puzzle [data-skip-open]')
++  click('#cx70Puzzle header [data-close]');click('#cxOrbit .xo-inspect [data-xo-close]')
++  caption('Pierścienie | Warstwy pyłu, kryształy i naturalna skrytka');click('#cxOrbit [data-xo-planet=modes]');p.wait_for_function("NexusChristmasOrbit.inspect().inspection.textures.includes('modes')",timeout=20000);p.wait_for_timeout(1400);click('#cxOrbit [data-xo78-plus]');p.wait_for_timeout(500);click('#cxOrbit [data-xo78-reset]');p.wait_for_timeout(500);click('#cxOrbit [data-cx70-object="3"]');p.wait_for_timeout(1700);click('#cx70Puzzle header [data-close]');click('#cxOrbit .xo-inspect [data-xo-close]')
++  caption('Asteroidy | Szczegółowa skała, kratery i żyły mineralne');click('#cxOrbit [data-xo-asteroids]');p.wait_for_function("NexusChristmasOrbit.inspect().inspection.textures.includes('asteroids')",timeout=20000);p.wait_for_timeout(1500);click('#cxOrbit [data-xo78-plus]');p.wait_for_timeout(500);click('#cxOrbit [data-xo78-reset]');p.wait_for_timeout(500);click('#cxOrbit [data-cx70-object="5"]');p.wait_for_timeout(1700);click('#cx70Puzzle header [data-close]');click('#cxOrbit .xo-inspect [data-xo-close]')
++  caption('Zachowana nawigacja do pozostałych sektorów i zapis postępu');click('#cxOrbit [data-xo-star]');p.wait_for_timeout(1100);click('#cxOrbit .xo-quick [data-xo-close]');p.wait_for_timeout(700);assert p.evaluate('NexusChristmasGifts69.inspect().claimed')==[1];assert not errors,errors
++  stop(rec);rec=None;time.sleep(.5);stop(audio);audio=None;stop(silence);silence=None;b.close()
++finally:
++ stop(rec);stop(audio);stop(silence);server.shutdown()
++
++def probe(path,*args):return json.loads(subprocess.check_output(['ffprobe','-v','error',*args,'-of','json',str(path)]))
++pts=[float(f['best_effort_timestamp_time']) for f in probe(out/'capture.mp4','-select_streams','v:0','-show_frames','-show_entries','frame=best_effort_timestamp_time')['frames']];assert len(pts)>300
++intervals=[b-a for a,b in zip(pts,pts[1:])];rate=(len(pts)-1)/(pts[-1]-pts[0]);p99=sorted(intervals)[math.ceil(len(intervals)*.99)-1];duration=len(pts)/30
++log=(out/'capture.log').read_text();dup=max([int(n) for n in re.findall(r'dup=\s*(\d+)',log)] or [0]);drop=max([int(n) for n in re.findall(r'drop=\s*(\d+)',log)] or [0]);info={'frames':len(pts),'fps':rate,'p99_gap_ms':p99*1000,'max_gap_ms':max(intervals)*1000,'duplicated':dup,'dropped':drop,'duration':duration};(out/'native-capture-quality.json').write_text(json.dumps(info,indent=2));assert 29.85<=rate<=30.15 and min(intervals)>=.016 and p99<=.045 and max(intervals)<=.055 and dup==0 and drop==0,info
++# Original input packet clocks, same alignment method as accepted historical film.
++def first(path,kind):
++ m=re.search(r'demuxer ->[^\n]*type:'+kind+r'\b[^\n]*?\bpkt_pts:(-?\d+)',path.read_text());assert m,path;return int(m.group(1))/1000000
++lead=first(out/'capture.log','video')-first(out/'capture-audio.log','audio');assert .3<=lead<=15,lead
++srt='';
++for i,(t,text) in enumerate(captions):
++ end=captions[i+1][0]-.05 if i+1<len(captions) else duration
++ if end>t:srt+=f'{i+1}\n{stamp(t)} --> {stamp(min(end,duration))}\n{text}\n\n'
++(out/'captions.srt').write_text(srt)
++# Preserve every captured frame; bitrate derives from actual duration, not a guessed duration.
++maxrate=max(800,min(3400,int((19_300_000*8/duration-128_000)/1000*.95)));final=out/'NEXUS_P078_ORBIT.mp4'
++subprocess.run(['ffmpeg','-y','-v','error','-i',str(out/'capture.mp4'),'-ss',str(lead),'-i',str(out/'capture-audio.wav'),'-map','0:v:0','-map','1:a:0','-vf',f"setpts=N/(30*TB),subtitles={out/'captions.srt'}:force_style='FontName=DejaVu Sans,FontSize=14,OutlineColour=&H00081220,BorderStyle=3,Outline=1,Alignment=2,MarginV=5'",'-c:v','libx264','-preset','fast','-crf','19','-maxrate',f'{maxrate}k','-bufsize',f'{maxrate*2}k','-enc_time_base','1:30','-fps_mode','passthrough','-pix_fmt','yuv420p','-c:a','aac','-b:a','112k','-t',str(duration),'-movflags','+faststart',str(final)],check=True)
++f=probe(final,'-show_entries','stream=codec_type,codec_name,width,height,avg_frame_rate,nb_frames,duration:format=duration,size');(out/'film-info.json').write_text(json.dumps(f,indent=2));v=next(s for s in f['streams'] if s['codec_type']=='video');a=next(s for s in f['streams'] if s['codec_type']=='audio');assert int(v['nb_frames'])==len(pts) and v['avg_frame_rate']=='30/1' and (v['width'],v['height'])==(1280,720) and a['codec_name']=='aac' and abs(float(v['duration'])-float(a['duration']))<.35 and int(f['format']['size'])<=20_000_000,f
++vol=subprocess.run(['ffmpeg','-hide_banner','-i',str(final),'-af','volumedetect','-vn','-f','null','-'],capture_output=True,text=True,check=True).stderr;(out/'audio-info.txt').write_text(vol);m=re.search(r'max_volume:\s*(-?[\d.]+)\s*dB',vol);assert m and float(m.group(1))>-60
++print('PASS native 30 FPS, all real captured frames, audible original audio, <=20 MB',f,flush=True)
+diff --git a/tests/christmas-orbit-p078-integrity.py b/tests/christmas-orbit-p078-integrity.py
+new file mode 100644
+index 0000000..3961741
+--- /dev/null
++++ b/tests/christmas-orbit-p078-integrity.py
+@@ -0,0 +1,18 @@
++from pathlib import Path
++import hashlib,sys,zipfile
++root=Path(__file__).resolve().parent.parent
++base=Path(sys.argv[1])
++expected={'christmas-gifts-runtime.js','christmas-gifts-ui.js','christmas-orbit.js','christmas-orbit.py','christmas-secrets.js','tests/christmas-gifts-p070-browser.py'}
++new={'christmas-orbit-inspection78.css','christmas-orbit-inspection78.js','tests/christmas-orbit-p078-art.py','tests/christmas-orbit-p078-browser.py','tests/christmas-orbit-p078-film.py','tests/christmas-orbit-p078.cjs','tests/christmas-orbit-p078-bundle.py','tests/christmas-orbit-p078-integrity.py'}
++assert hashlib.sha256(base.read_bytes()).hexdigest()=='a80c5acd143bb6bfaf952120cef473bd7ad4c04f59126d10d7cf5084f61950f8'
++with zipfile.ZipFile(base) as z:
++ names={i.filename for i in z.infolist() if not i.is_dir()};changed=set();missing=set()
++ for n in sorted(names):
++  p=root/n
++  if not p.is_file():missing.add(n);continue
++  if hashlib.sha256(z.read(n)).digest()!=hashlib.sha256(p.read_bytes()).digest():changed.add(n)
++ print('ORIGINAL FILES',len(names),'UNCHANGED',len(names)-len(changed)-len(missing),'CHANGED',len(changed),'MISSING',len(missing))
++ for n in sorted(changed):print('CHANGED',n)
++ assert changed==expected and not missing
++ for n in sorted(new):assert n not in names and (root/n).is_file();print('NEW',n)
++ print('PASS exact scope and original assets, rewards, puzzle core, save and unrelated modules unchanged by SHA-256')
+diff --git a/tests/christmas-orbit-p078.cjs b/tests/christmas-orbit-p078.cjs
+new file mode 100644
+index 0000000..897a473
+--- /dev/null
++++ b/tests/christmas-orbit-p078.cjs
+@@ -0,0 +1,15 @@
++'use strict';
++const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
++const source=fs.readFileSync(require('node:path').join(__dirname,'../christmas-orbit-inspection78.js'),'utf8');
++const s={id:'campaign',seed:71,theme:'ice',light:'#e6f4ff',dark:'#203f71',color:'#baddff'},r={id:'modes',seed:19,theme:'bands',light:'#ffe3c3',dark:'#6d253e',color:'#ffad9a'},a={id:'asteroids',seed:771,theme:'rock',light:'#cfc2d3',dark:'#302a40',color:'#b8a5ba'};
++function harness(){let rafs=new Map(),seq=0,time=0,motion=true,mounts=[];class E{constructor(){this.style={};this.dataset={};this.children=[];this.handlers={};this.map={};this.hidden=false;this.clientWidth=1000;this.clientHeight=650;this._html=''}setAttribute(k,v){this[k]=v}removeAttribute(k){if(k==='data-cx70-host')delete this.dataset.cx70Host;delete this[k]}append(...c){this.children.push(...c)}after(...c){this.afterNodes=c}get innerHTML(){return this._html}set innerHTML(v){this._html=v;this.map={};if(v.includes('<svg'))this.map.svg={outerHTML:v};if(v.includes('<output'))for(const k of ['output','[data-xo78-minus]','[data-xo78-plus]','[data-xo78-reset]'])this.map[k]=new E()}querySelector(k){return this.map[k]||null}addEventListener(k,f){(this.handlers[k]??=[]).push(f)}emit(k,p){for(const f of this.handlers[k]||[])f({preventDefault(){},target:{closest(){return null}},button:0,pointerType:'mouse',...p})}getBoundingClientRect(){return {left:0,top:0,width:this.clientWidth,height:this.clientHeight}}setPointerCapture(){} }
++ const panel=new E(),h=new E();panel.map.h2=h;const c={document:{createElement:()=>new E()},window:{NexusChristmasSecrets:{mount:(el,zone)=>{el.dataset.cx70Host=zone;mounts.push([el.dataset.xo78Site,zone])}}},requestAnimationFrame:f=>{rafs.set(++seq,f);return seq},cancelAnimationFrame:i=>rafs.delete(i),ResizeObserver:class{observe(){}},console};const mod=vm.runInNewContext(source+'\n;OrbitInspection78',c);mod.init(panel,()=>motion);const [view,controls]=h.afterNodes,world=view.children[0];function tick(n=1,ms=16){for(let j=0;j<n;j++){time+=ms;let pending=[...rafs];rafs.clear();for(const [,f]of pending)f(time)}}return {mod,view,world,controls,tick,mounts,raf:()=>rafs.size,motion:v=>motion=v};}
++const obj=x=>JSON.parse(JSON.stringify(x));
++test('P07.8 unique authentic inspection coordinates and unknown ID',()=>{let {mod}=harness();for(const [id,key]of [[1,'campaign'],[3,'modes'],[5,'asteroids']]){let p=mod.position(id),q=mod.pos(key);assert.equal(q.id,id);assert.equal(p.x,q.x/10);assert.equal(p.y,q.y/6.5);assert(p.x-p.w/2>0&&p.x+p.w/2<100&&p.y-p.h/2>0&&p.y+p.h/2<100)}assert.equal(mod.position(2),null);assert.equal(mod.pos('unknown'),null)});
++test('P07.8 scene renderer creates differentiated layered vector art and no solution marker',()=>{let {mod}=harness();let all=[s,r,a].map(v=>mod.art(v));assert.equal(new Set(all).size,3);for(let v of all){assert(v.startsWith('<svg'));assert(v.endsWith('</svg>'));assert((v.match(/<path/g)||[]).length>180);assert(!/data-cx70-object|<button|<text|stroke-dasharray|<script/.test(v));assert((v.match(/<circle/g)||[]).length>200)}assert(all[0].includes('translate(424 287)'));assert(all[1].includes('translate(739 380)'));assert(all[2].includes('translate(598 356)'));assert(all[1].includes('A250 67.5'));assert(all[2].includes('clip-path'));let one=mod.art(s),two=mod.art(s);assert.notEqual(one.match(/id="([^"]+)"/)[1],two.match(/id="([^"]+)"/)[1]);});
++test('P07.8 clue is actual off-centre scene crop without highlight, no name or solution',()=>{let {mod}=harness();for(let x of [s,r,a]){let str=mod.hint(x,'');let [,left,top,w,h]=str.match(/viewBox="(\d+) (\d+) (\d+) (\d+)"/).map(Number);let p=mod.pos(x.id);assert.equal(w,480);assert.equal(h,320);assert(left>=0&&top>=0&&left+w<=1000&&top+h<=650);assert(p.x>left&&p.x<left+w&&p.y>top&&p.y<top+h);assert(Math.abs(p.x-(left+w/2))+Math.abs(p.y-(top+h/2))>20);assert(!/stroke-dasharray|data-cx70-object|<text/.test(str));}});
++test('P07.8 auto zoom, bounded manual zoom, exact camera restore, independent objects and reset',()=>{let h=harness();h.mod.open(s,'');h.tick(60);assert.equal(h.mod.inspect().camera.z,1.16);assert.equal(h.mounts.at(-1)[0],'1');for(let i=0;i<30;i++)h.controls.querySelector('[data-xo78-plus]').onclick();h.tick(70);assert.equal(h.mod.inspect().camera.z,3.8);h.view.emit('pointerdown',{pointerId:1,clientX:700,clientY:300});h.view.emit('pointermove',{pointerId:1,clientX:500,clientY:410});h.view.emit('pointerup',{pointerId:1});let saved=obj(h.mod.inspect().target);assert(saved.x<0&&saved.y>0);h.mod.close();assert.equal(h.raf(),0);assert(!h.world.dataset.cx70Host);h.mod.open(r,'');h.tick(60);assert.equal(h.mod.inspect().camera.z,1.16);assert.equal(h.mounts.at(-1)[0],'3');h.mod.open(s,'');h.tick(60);assert.deepEqual(obj(h.mod.inspect().camera),saved);h.controls.querySelector('[data-xo78-reset]').onclick();h.tick(60);assert.deepEqual(obj(h.mod.inspect().camera),{x:0,y:0,z:1});for(let i=0;i<30;i++)h.controls.querySelector('[data-xo78-minus]').onclick();assert.equal(h.mod.inspect().target.z,1);});
++test('P07.8 wheel anchor, two-pointer pinch and cancellation use the real event handlers',()=>{let h=harness();h.motion(false);h.mod.open(s,'');h.tick();let z=h.mod.inspect().camera.z;h.view.emit('wheel',{clientX:800,clientY:400,deltaY:-300});assert(h.mod.inspect().camera.z>z);assert(h.mod.inspect().camera.x<0);h.controls.querySelector('[data-xo78-reset]').onclick();h.view.emit('pointerdown',{pointerId:1,pointerType:'touch',clientX:450,clientY:320});h.view.emit('pointerdown',{pointerId:2,pointerType:'touch',clientX:550,clientY:320});h.view.emit('pointermove',{pointerId:1,pointerType:'touch',clientX:350,clientY:320});h.view.emit('pointermove',{pointerId:2,pointerType:'touch',clientX:650,clientY:320});assert.equal(h.mod.inspect().camera.z,3);h.view.emit('pointercancel',{pointerId:1});h.view.emit('pointercancel',{pointerId:2});let c=obj(h.mod.inspect().target);h.view.emit('pointermove',{pointerId:1,clientX:10,clientY:10});assert.deepEqual(obj(h.mod.inspect().target),c);});
++test('P07.8 adaptive animation lowers quality on slow frames, recovers on fast frames, reduced motion stops RAF',()=>{let h=harness();h.mod.open(s,'');h.tick(55,33);assert.equal(h.mod.inspect().quality,'low');h.tick(60,16);assert.equal(h.mod.inspect().quality,'high');h.motion(false);h.tick(5);assert.equal(h.raf(),0);h.mod.close();assert.equal(h.mod.inspect().active,null);});
++test('P07.8 async texture cancellation never overwrites a different active object',async()=>{let h=harness(),finish;h.mod.open(s,'',()=>new Promise(r=>finish=r));h.mod.open(a,'');finish('data:image/png;base64,AAA');await Promise.resolve();assert.equal(h.mod.inspect().active,'asteroids');assert.equal(h.mod.inspect().textures.length,0);assert(!h.world.innerHTML.includes('base64,AAA'));h.mod.close();});
++test('P07.8 actual access gate rejects absent and wrong inspection and preserves other gates',()=>{const src=fs.readFileSync(require('node:path').join(__dirname,'../christmas-gifts-runtime.js'),'utf8');const gate=src.slice(src.indexOf(' const access='),src.indexOf(' const canRoundPuzzle='));let active=null,preview=true,sector=false;const map={1:'campaign',3:'modes',5:'asteroids'};const access=vm.runInNewContext(gate+'\naccess',{window:{NexusChristmasOrbit:{inspectionSite:id=>map[id]?{object:map[id]}:null,inspect:()=>({inspection:{active}})},NexusChristmasSectors70:{canAccess:()=>sector}},previewGate:()=>preview});for(const id of [1,3,5]){active=null;assert.equal(access(id,{}),false);active='rewards';assert.equal(access(id,{}),false);active=map[id];assert.equal(access(id,{}),true)}preview=false;assert.equal(access(5,{}),false);preview=true;assert.equal(access(2,{}),true);for(let id=12;id<=18;id++)assert.equal(access(id,{}),false);assert.equal(access(19,{}),false);sector=true;assert.equal(access(19,{}),true)});
