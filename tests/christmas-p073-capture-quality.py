@@ -38,18 +38,21 @@ sync={'audio_start':audio_start,'video_start':video_start,'audio_lead_seconds':o
 Path('capture-offset.json').write_text(json.dumps(sync,indent=2))
 print(sync,flush=True)
 assert 0.3<=offset<=15 and sync['audio_tail_seconds']>=0.05,sync
-encode=['ffmpeg','-y','-v','error','-i','capture.mp4','-ss',str(offset),'-i','capture-audio.wav','-map','0:v:0','-map','1:a:0','-vf',('setpts=N/(30*TB),' if native30 else '')+"subtitles=captions.srt:force_style='FontName=DejaVu Sans,FontSize=15,PrimaryColour=&H00F3F4F7,OutlineColour=&H00081220,BackColour=&H00121B29,BorderStyle=3,Outline=1,Shadow=0,Alignment=2,MarginV=8'",'-c:v','libx264','-preset','fast','-crf','16','-maxrate','4500k','-bufsize','9000k','-enc_time_base','1:30' if native30 else '1:90000','-fps_mode','passthrough','-pix_fmt','yuv420p','-c:a','aac','-b:a','112k','-t',str(len(pts)/30 if native30 else duration+statistics.median(dt)),'-movflags','+faststart','NEXUS_P073_Weryfikacja.mp4']
+encode=['ffmpeg','-y','-v','error','-i','capture.mp4','-ss',str(offset),'-i','capture-audio.wav','-map','0:v:0','-map','1:a:0','-vf',('setpts=N/(30*TB),' if native30 else '')+"subtitles=captions.srt:force_style='FontName=DejaVu Sans,FontSize=18,PrimaryColour=&H00F3F4F7,OutlineColour=&H00081220,BackColour=&H00121B29,BorderStyle=3,Outline=1,Shadow=0,Alignment=2,MarginV=5'",'-c:v','libx264','-preset','fast','-crf','14','-maxrate','4500k','-bufsize','9000k','-enc_time_base','1:30' if native30 else '1:90000','-fps_mode','passthrough','-pix_fmt','yuv420p','-c:a','aac','-b:a','112k','-t',str(len(pts)/30 if native30 else duration+statistics.median(dt)),'-movflags','+faststart','NEXUS_P073_Film_Poprawiony.mp4']
 subprocess.run(encode,check=True)
-if Path('NEXUS_P073_Weryfikacja.mp4').stat().st_size>19_800_000:
+if Path('NEXUS_P073_Film_Poprawiony.mp4').stat().st_size>19_800_000:
     seconds=len(pts)/30 if native30 else duration+statistics.median(dt)
-    target=max(300,int(19_000_000*8/seconds/1000)-112)
+    target=max(300,int(19_100_000*8/seconds/1000)-112)
     i=encode.index('-crf')
     encode[i:i+2]=['-b:v',str(target)+'k']
-    encode[encode.index('-maxrate')+1]=str(int(target*1.6))+'k'
-    encode[encode.index('-bufsize')+1]=str(target*3)+'k'
-    subprocess.run(encode,check=True)
+    encode[encode.index('-maxrate')+1]=str(int(target*3))+'k'
+    encode[encode.index('-bufsize')+1]=str(target*6)+'k'
+    # Two-pass allocation preserves detail on moving frames and spends fewer bits on static text.
+    pass1=encode[:-1]+['-pass','1','-passlogfile','p073-film-pass','-an','-f','null','/dev/null']
+    subprocess.run(pass1,check=True)
+    subprocess.run(encode[:-1]+['-pass','2','-passlogfile','p073-film-pass',encode[-1]],check=True)
 
-final=probe('NEXUS_P073_Weryfikacja.mp4','-show_entries','stream=codec_type,codec_name,width,height,avg_frame_rate,nb_frames,duration:format=duration,size')
+final=probe('NEXUS_P073_Film_Poprawiony.mp4','-show_entries','stream=codec_type,codec_name,width,height,avg_frame_rate,nb_frames,duration:format=duration,size')
 Path('christmas-film-info.json').write_text(json.dumps(final,indent=2))
 video=next(v for v in final['streams'] if v['codec_type']=='video')
 audio=next(v for v in final['streams'] if v['codec_type']=='audio')

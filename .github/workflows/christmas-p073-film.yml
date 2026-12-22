@@ -8,7 +8,7 @@ permissions:
 jobs:
   film:
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 22
     steps:
       - uses: actions/checkout@v4
       - run: |
@@ -31,7 +31,7 @@ jobs:
           python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/matter-http.log 2>&1 &
           python3 tests/christmas-p073-film.py
           python3 tests/christmas-p073-capture-quality.py
-          ffmpeg -hide_banner -i NEXUS_P073_Weryfikacja.mp4 -af volumedetect -vn -f null - 2>matter-audio-info.txt
+          ffmpeg -hide_banner -i NEXUS_P073_Film_Poprawiony.mp4 -af volumedetect -vn -f null - 2>matter-audio-info.txt
           python3 - <<'PY'
           import pathlib,re
           m=re.search(r'max_volume:\s*(-?[\d.]+)\s*dB',pathlib.Path('matter-audio-info.txt').read_text())
@@ -42,7 +42,7 @@ jobs:
         with:
           name: NEXUS-P073-film
           path: |
-            NEXUS_P073_Weryfikacja.mp4
+            NEXUS_P073_Film_Poprawiony.mp4
             native-capture-quality.json
             christmas-film-info.json
             matter-audio-info.txt
