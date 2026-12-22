@@ -104,3 +104,14 @@
 @media(max-width:500px){#orbit61 .o61-bar #cx71ReturnGifts{gap:4px;padding:3px 4px}#cx71ReturnGifts .cx71-return-title{font-size:9px}#cx71ReturnGifts .cx71-return-art{width:34px;height:34px}}
 @media(max-height:500px) and (orientation:landscape){#orbit61 .o61-bar #cx71ReturnGifts{padding:1px 5px}#orbit61 .o61-bar #cx71ReturnGifts .cx71-return-parcel{min-height:32px}#cx71ReturnGifts .cx71-return-art{width:32px;height:30px}#cx71ReturnGifts [data-return-archive]{min-height:29px!important}}
 @media(prefers-reduced-motion:reduce){#cx71ReturnGifts .cx71-return-art svg{transition:none}}
+
+/* Read-only puzzle references reuse the actual board and already unlocked clues. */
+.cx71-readonly{border:1px solid #6c91a66b;border-radius:9px;padding:10px 12px;margin:0 0 12px;background:#0d2435}
+.cx71-readonly summary{cursor:pointer;color:#f0d7a4;font-weight:700;font-size:13px;line-height:1.5}
+.cx71-readonly summary:focus-visible{outline:2px solid #f4d396;outline-offset:3px;border-radius:4px}
+.cx71-readonly h3{margin:0 0 6px;font-size:13px;color:#f0d7a4}
+.cx71-readonly-body{display:grid;gap:8px;padding-top:10px}
+.cx71-readonly-body .cx70-controls button:disabled{opacity:.64!important;cursor:default}
+.cx71-readonly-body .cx70-board{min-height:96px}
+.cx71-readonly-body .cx70-board svg{max-height:150px}
+@media(max-height:500px){.cx71-readonly-body .cx70-board svg{max-height:100px}}

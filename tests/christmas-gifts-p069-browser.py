@@ -41,6 +41,9 @@ try:
    assert p.locator('#cx70Puzzle .cx70-task-count').inner_text()=='0/1'
    assert p.locator('#cx70Puzzle [data-claim-locked]').is_disabled()
    assert 'Dopasuj trzy segmenty' in p.locator('#cx70Puzzle .cx70-task-list').inner_text()
+   assert p.locator('#cx70Puzzle .cx71-readonly .cx70-reference').is_visible()
+   assert p.locator('#cx70Puzzle [data-action]').count()==0
+   assert p.locator('#cx70Puzzle .cx71-readonly button:not([disabled])').count()==0
    p.locator('#cx70Puzzle header [data-close]').click()
    assert p.evaluate("JSON.stringify(NexusChristmasGifts69.inspect())")==before
    assert not errors,errors

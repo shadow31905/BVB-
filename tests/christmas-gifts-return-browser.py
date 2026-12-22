@@ -56,6 +56,8 @@ try:
   assert p.locator('#cx70Puzzle [data-claim-locked]').is_disabled()
   assert 'Odszukaj ujawniony' in p.locator('#cx70Puzzle .cx70-task-list').inner_text()
   assert float(p.locator('#cx70Puzzle .cx70-progress-preview svg').evaluate("(e)=>getComputedStyle(e).opacity"))>.22
+  assert p.locator('#cx70Puzzle .cx71-readonly .cx70-board').is_visible()
+  assert p.locator('#cx70Puzzle .cx71-readonly button:not([disabled])').count()==0
   p.screenshot(path=str(out/'returned-partial-puzzle.png'));close()
   boot();detail(2);progress('1/2');close()
   enter();expedition()
@@ -75,6 +77,19 @@ try:
   p.locator('#cx70Archive [data-archive-replay="2"]').click();close()
   assert p.evaluate('NexusChristmasGifts69.stars()')==100
   assert p.evaluate('NexusChristmasGifts69.inspect().claimed')==[2]
+  # The bell clue must not be leaked, but once found it remains readable on home orbit.
+  enter();expedition()
+  p.locator('#cxExpedition [data-cx70-object="8"]').click();close()
+  close_expedition();leave();detail(8)
+  assert 'Najpierw zbadaj tablicę' in p.locator('#cx70Puzzle .cx71-readonly').inner_text()
+  assert 'Wzór:' not in p.locator('#cx70Puzzle .cx71-readonly').inner_text();close()
+  enter();expedition();p.locator('#cxExpedition [data-cx="clue:bells"]').click()
+  close_expedition();leave();detail(8)
+  assert 'Wzór:' in p.locator('#cx70Puzzle .cx71-readonly').inner_text()
+  assert p.locator('#cx70Puzzle [data-action]').count()==0
+  p.screenshot(path=str(out/'returned-discovered-clue.png'));close()
+  assert p.evaluate('NexusChristmasGifts69.stars()')==100
+  print('PASS discovered bell clue retained on main orbit; hidden answer not leaked before discovery',flush=True)
   assert not errors,errors
   print('PASS returned parcels: cancellation, genuine departure, no premature display, partial progress, reload, remote claim and replay without duplicate rewards',flush=True)
   p.close();b.close()

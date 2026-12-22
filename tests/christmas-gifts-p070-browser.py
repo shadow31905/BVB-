@@ -170,6 +170,17 @@ try:
   close_puzzle();close_expedition();leave()
   boot()
   assert len(inspect()['claimed'])==20
+  # Every collected parcel retains readable native puzzle content without active controls.
+  for i in range(1,21):
+   p.locator('#cx71ReturnGifts [data-return-archive]').click()
+   p.locator('#cx70Archive [data-details="'+str(i)+'"]').click()
+   section=p.locator('#cx70Puzzle .cx71-readonly')
+   section.locator('summary').click()
+   assert section.locator('.cx71-readonly-body').is_visible(),i
+   assert p.locator('#cx70Puzzle [data-action],#cx70Puzzle [data-wipe]').count()==0,i
+   assert section.locator('button:not([disabled])').count()==0,i
+   close_puzzle()
+  print('PASS all twenty native puzzle descriptions retained in main-orbit archive',flush=True)
   assert p.evaluate('NexusChristmasGifts69.stars()')==1575
   after=profile()
   assert after['coins']==final['coins'] and after['gems']==final['gems']

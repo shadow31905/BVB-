@@ -94,9 +94,24 @@ function refreshProgress(id){
  const t=document.createElement('template');t.innerHTML=progressMarkup(id);el.replaceWith(t.content.firstElementChild);
 }
 
+
+function readOnlyContent(id,p,s){
+ if(!spawned(id))return V.note('Zagadka nie została jeszcze dostarczona.');
+ const missing=R.missing(id);
+ if(missing.length)return '<section class="cx71-readonly"><h3>Treść zagadki</h3><p class="cx70-note">Brakuje '+missing.length+' fragmentów. Po ich zdobyciu pojawi się pełna wskazówka; lokalizacja finału pozostanie tajemnicą.</p></section>';
+ const template=document.createElement('template');template.innerHTML=V.content(id,p,{});
+ for(const b of template.content.querySelectorAll('button')){
+  if(b.hasAttribute('data-close')){b.remove();continue}
+  b.disabled=true;b.setAttribute('aria-disabled','true');
+  // Keep the original label and visual state, but no second interactive puzzle.
+  for(const name of ['data-action','data-index','data-wipe','data-claim','data-replay'])b.removeAttribute(name);
+ }
+ return '<details class="cx71-readonly" '+(s.revealed.includes(id)||s.claimed.includes(id)?'':'open')+'><summary>Pełna treść zagadki i odkryte wskazówki</summary><div class="cx71-readonly-body">'+template.innerHTML+'</div></details>';
+}
+
 function draw(message='',error=false){
  if(!current||opening)return;const id=current.id,s=st(),gift=g(id),p=R.progress(id);
- let html=head(gift.name,'NEXUS · sekretny prezent '+num(id))+'<div class="cx70-shell-body">'+progressMarkup(id,{preview:!current.readOnly||current.onOrbit});
+ let html=head(gift.name,'NEXUS · sekretny prezent '+num(id))+'<div class="cx70-shell-body">'+progressMarkup(id,{preview:!current.readOnly||current.onOrbit})+(current.readOnly?readOnlyContent(id,p,s):'');
  if(s.claimed.includes(id))html+=V.note('Nagroda już odebrana.')+'<button data-replay="'+id+'">Obejrzyj ponownie</button>';
  else if(s.revealed.includes(id)&&(!current.readOnly||current.onOrbit))html+='<div class="cx70-reveal"><div class="cx70-emerge">'+Art.gift(id)+'</div></div><p class="cx70-note">Skrytka otwarta. Nagrody zostaną zapisane przed rozpoczęciem animacji.</p><div class="cx70-controls"><button data-claim="'+id+'">Otwórz prezent</button></div>';
  else if(current.readOnly){const q=P.taskSummary(id,p,s.claimed);html+=V.note('Treść i postęp są dostępne tutaj. Zadania wykonujesz w ich właściwych sektorach.')+'<div class="cx70-controls"><button data-claim-locked disabled>Otwórz prezent ('+q.completed+'/'+q.total+')</button></div>'}
@@ -149,7 +164,7 @@ function startOpening(id,r,isReplay){clearTimers();const items=rewards(r),durati
 function finishOpening(){if(!opening)return;clearTimers();const o=opening;opening=null;const grid=$('[data-reward-grid]',puzzle);if(grid){grid.replaceChildren(...o.items.map(rewardCard));const status=$('.cx70-status',puzzle);status.textContent=o.isReplay?'Powtórka · bez ponownego przyznawania nagród':'Wszystkie nagrody zapisane w profilu NEXUS.';const b=$('[data-skip-open]',puzzle);if(b){b.removeAttribute('data-skip-open');b.dataset.close='';b.textContent='Zakończ'}}all('.cx70-count-flight',puzzle).forEach(e=>e.remove());sync()}
 function claim(id){try{const r=current?.onOrbit?R.claimReturned(id):R.claim(id);if(!r.ok||r.reason!=='claimed'){draw('Nie udało się odebrać nagrody.',true);return}sync();startOpening(id,r.reward,false)}catch(e){showError(e.message)}}
 function replay(id){try{const r=R.replay(id);if(r.ok)startOpening(id,r.reward,true)}catch(e){showError(e.message)}}
-function showArchive(){const s=st();archive.innerHTML='<div class="cx70-shell">'+head('Archiwum odkryć','NEXUS · '+s.claimed.length+'/20 · ★ '+R.stars())+'<div class="cx70-archive">'+G.map(gift=>{const id=gift.id,claimed=s.claimed.includes(id),hint=s.hints[id]||0,missing=R.missing(id),p=P.taskSummary(id,R.progress(id),s.claimed);return '<article class="cx70-record"><b>'+num(id)+' · '+esc(claimed?gift.name:'Nieodkryty prezent')+'</b><small>'+esc(claimed?rewards(gift.reward).map(x=>x.name).join(' + '):hint?clues[id-1].slice(0,hint).join(' · '):'Sekret pozostaje ukryty')+'</small>'+(claimed?'<button data-archive-replay="'+id+'">Obejrzyj ponownie</button>':'<button data-hint="'+id+'" '+(hint>=gift.hintLimit?'disabled':'')+'>Wskazówka '+hint+'/'+gift.hintLimit+'</button>')+(spawned(id)?'<button data-details="'+id+'">Zagadki '+p.completed+'/'+p.total+'</button>':'')+(id===6&&!claimed&&missing.length===0&&spawned(6)?'<button data-final>Połącz fragmenty</button>':'')+'</article>'}).join('')+'</div></div>';if(!archive.open)archive.showModal()}
+function showArchive(){const s=st(),home=R.atHome();archive.innerHTML='<div class="cx70-shell">'+head('Archiwum odkryć','NEXUS · '+s.claimed.length+'/20 · ★ '+R.stars())+'<div class="cx70-archive">'+G.map(gift=>{const id=gift.id,claimed=s.claimed.includes(id),eligible=home?R.hasReturned(id):spawned(id),hint=eligible?s.hints[id]||0:0,missing=R.missing(id),p=P.taskSummary(id,R.progress(id),s.claimed);return '<article class="cx70-record"><b>'+num(id)+' · '+esc(claimed?gift.name:'Nieodkryty prezent')+'</b><small>'+esc(claimed?rewards(gift.reward).map(x=>x.name).join(' + '):hint?clues[id-1].slice(0,hint).join(' · '):'Sekret pozostaje ukryty')+'</small>'+(claimed?'<button data-archive-replay="'+id+'">Obejrzyj ponownie</button>':eligible?'<button data-hint="'+id+'" '+(hint>=gift.hintLimit?'disabled':'')+'>Wskazówka '+hint+'/'+gift.hintLimit+'</button>':'')+((eligible||claimed)?'<button data-details="'+id+'">Zagadki '+p.completed+'/'+p.total+'</button>':'')+(id===6&&!claimed&&missing.length===0&&eligible&&!home?'<button data-final>Połącz fragmenty</button>':'')+'</article>'}).join('')+'</div></div>';if(!archive.open)archive.showModal()}
 archive.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-close'))archive.close();else if(b.dataset.hint){try{R.hint(Number(b.dataset.hint));showArchive()}catch(err){showError(err.message)}}else if(b.dataset.archiveReplay){archive.close();replay(Number(b.dataset.archiveReplay))}else if(b.dataset.details){archive.close();const id=Number(b.dataset.details);if(R.atHome()&&R.hasReturned(id))openReturned(id);else openPuzzle(id,true)}else if(b.hasAttribute('data-final')){const map=$('#christmas59[open] #cxExpedition .cx-map');if(!map){b.textContent='Przejdź do Ekspedycji';return}archive.close();openPuzzle(6)}});
 return Object.freeze({mount,sync,onReturn,counter,showArchive,openPuzzle,head,showError,tone,finalAligned,arcadeProof:(id,proof)=>window.NexusChristmasSectors70?.proof(id,proof)===true,inspect:()=>({opening:opening?.id??null,current:current?.id??null})});
 })();
