@@ -1,0 +1,29 @@
+name: NEXUS P07.0 — Christmas assets and gifts
+on:
+  push:
+    branches: [christmas-gifts-p070]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: christmas-p070
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --check christmas-assets.js
+          node --check christmas-assets-binding.js
+          node --test tests/christmas-assets-p070.cjs tests/christmas-gifts-p069.cjs
+          node tests/christmas-workshop-core.cjs
+          python3 build_current.py
+      - run: |
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - run: python3 tests/christmas-gifts-p069-browser.py
