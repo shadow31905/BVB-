@@ -7,7 +7,7 @@ test('P07.5 complete landscape is deterministic, cached and has all original ins
  assert.equal((s.match(/data-cx74-feature=/g)||[]).length,8);
  assert((s.match(/<path/g)||[]).length>2000);assert((s.match(/<linearGradient/g)||[]).length>=15);
  assert(!/<script|<image|<foreignObject|<button|NaN|Infinity|https?:/i.test(s));
- assert(s.length<2500000);
+ assert(s.length<500000);assert.equal((s.match(/<use href="#wvPine/g)||[]).length,105);
 });
 test('P07.5 materials and lighting include non-flat roof, masonry, water, snow and wood grain',()=>{
  const s=A.render();for(const id of ['wvRoofTile','wvMasonry','wvWoodgrain','wvRiver','wvSky','wvDrift','wvVignette','wvLight'])assert(s.includes('id="'+id+'"')&&s.includes('url(#'+id+')'));

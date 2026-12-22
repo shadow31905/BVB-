@@ -143,7 +143,7 @@ function fence(x,y,scale,count){
  return transform(x,y,scale,out);
 }
 function scene(){
- const r=rng(7502026);let s='<svg viewBox="0 0 800 500" preserveAspectRatio="xMidYMid meet" aria-hidden="true" data-cx75-art="winter-valley">'+defs()+'<g clip-path="url(#wvBounds)" stroke-linejoin="round" stroke-linecap="round">';
+ const r=rng(7502026);const forest='<defs>'+Array.from({length:9},(_,i)=>'<g id="wvPine'+i+'">'+pine(0,0,1,1000+i,true)+'</g>').join('')+'</defs>';let s='<svg viewBox="0 0 800 500" preserveAspectRatio="xMidYMid meet" aria-hidden="true" data-cx75-art="winter-valley">'+defs()+forest+'<g clip-path="url(#wvBounds)" stroke-linejoin="round" stroke-linecap="round">';
  s+='<rect width="800" height="500" fill="url(#wvSky)"/>';
  s+=ellipse(650,48,98,87,'url(#wvMoon)')+ellipse(650,48,20,20,'#ede6d3',.96)+ellipse(656,45,4,3,'#b6b7b9',.15)+ellipse(642,53,5,4,'#b6b7b9',.16);
  for(let i=0;i<150;i++){let x=r()*800,y=r()*112;s+=ellipse(x,y,.2+r()*.65,.2+r()*.55,'#f4e8d2',.13+r()*.47)}
@@ -152,7 +152,7 @@ function scene(){
  s+=path('M0 165Q132 126 237 169T475 158T800 160V500H0Z','url(#wvGround)');
  for(let i=0;i<105;i++){
   let x=-12+i*8,y=155+r()*30;
-  s+=pine(x,y,.15+r()*.18,1000+i,true);
+  const size=.15+r()*.18;s+='<use href="#wvPine'+(i%9)+'" transform="translate('+pt(x,y)+') scale('+n(size)+')"/>';
  }
  s+=path('M0 188Q154 171 284 205T566 204T800 172V500H0Z','url(#wvGround)');
  for(let i=0;i<18;i++){
