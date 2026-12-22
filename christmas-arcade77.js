@@ -43,6 +43,8 @@ const api=Object.freeze({KEY,clean,createStore,stackSite,flowSite});
 if(typeof module==='object'&&module.exports){module.exports=api;return}
 root.NexusChristmasArcadeCore77=api;
 if(typeof document==='undefined'||document.documentElement.dataset.cx77!=='season')return;
+const scope=Number(document.documentElement.dataset.cx77Id);
+if(!known(scope))return;
 const store=createStore(localStorage),S={attempt:0,score:0,site:null,target:null,frameTimes:[],last:null},F={attempt:0,level:null,cell:null,available:false,x:0,y:0};
 let pending=null;
 const found=id=>{try{return parent.NexusChristmasSectors70?.canAccess(id)===true}catch{return store.has(id)}};
@@ -50,13 +52,14 @@ function report(id,proof){
  const event=Object.freeze({id,...proof});pending=event;
  try{return parent.NexusChristmasSectors70?.report(root,event)===true}finally{pending=null}
 }
-function startStack(){S.attempt=store.next(19);S.score=0;S.site=null;S.target=null;S.last=null;S.frameTimes=[]}
-function stackFrame(score,cv){
+function startStack(){if(scope!==19)return;S.attempt=store.next(19);S.score=0;S.site=null;S.target=null;S.last=null;S.frameTimes=[]}
+function stackFrame(score,cv,active){
+ if(scope!==19)return;
  S.score=score;S.site=stackSite(score,S.attempt);S.target=null;
- const now=performance.now();if(S.last!==null&&now-S.last<250){S.frameTimes.push(now-S.last);if(S.frameTimes.length>600)S.frameTimes.shift()}S.last=now;
+ const now=performance.now();if(!active||document.hidden){S.last=null;return}if(S.last!==null){S.frameTimes.push(now-S.last);if(S.frameTimes.length>600)S.frameTimes.shift()}S.last=now;
 }
 function stackBlock(ctx,b,faces,placed){
- if(!placed||!integer(b.tone))return;
+ if(scope!==19||!placed||!integer(b.tone))return;
  for(let face=0;face<2;face++){
   const p=faces[face],point=(u,v)=>[p[0][0]+(p[1][0]-p[0][0])*u+(p[3][0]-p[0][0])*v,p[0][1]+(p[1][1]-p[0][1])*u+(p[3][1]-p[0][1])*v];
   const mark=S.site?.block===b.tone&&S.site.face===face,center=point(.5,.52);
@@ -68,17 +71,19 @@ function stackBlock(ctx,b,faces,placed){
  }
 }
 function stackHit(e,cv,allowed){
- if(!allowed||!e.isTrusted||!S.target||S.score<5)return false;
+ if(scope!==19||!allowed||!e.isTrusted||!S.target||S.score<5)return false;
  const r=cv.getBoundingClientRect(),t=S.target;
  if(Math.hypot(e.clientX-r.left-t.x,e.clientY-r.top-t.y)>t.radius)return false;
  return report(19,{attempt:S.attempt,slot:t.block*2+t.face,level:'stack'});
 }
 function flowStart(game){
+ if(scope!==20)return;
  F.attempt=store.next(20);F.level=game.level.id;F.available=false;
  const g=game.g,exclude=[...g.blocked,...g.bridges,...g.ports.flat(),...game.level.pairs.flat().map(v=>g.nodes[v]?.cell)];
  F.cell=flowSite(g.n,F.level,exclude,F.attempt);
 }
 function flowMarkup(game){
+ if(scope!==20)return '';
  const g=game.g,n=g.n,cell=F.cell;
  F.available=Number.isInteger(cell)&&game.linked>=Math.min(2,game.paths.length)&&game.coverage>=.25&&(g.cells[cell]||[]).some(v=>{const c=game.owner(v);return c>=0&&game.connected(c)});
  let markup='';
@@ -91,9 +96,9 @@ function flowMarkup(game){
  }
  return markup;
 }
-function inspectFlow(game){if(!F.available||game.active)return false;return report(20,{attempt:F.attempt,slot:F.cell,level:F.level})}
+function inspectFlow(game){if(scope!==20||!F.available||game.active)return false;return report(20,{attempt:F.attempt,slot:F.cell,level:F.level})}
 function flowHit(e,board,game,allowed){
- if(!allowed||!e.isTrusted||!F.available||!game||game.active)return false;
+ if(scope!==20||!allowed||!e.isTrusted||!F.available||!game||game.active)return false;
  const m=board.getScreenCTM();if(!m)return false;
  const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());
  return Math.hypot(p.x-F.x,p.y-F.y)<=3.4&&inspectFlow(game);
@@ -101,7 +106,7 @@ function flowHit(e,board,game,allowed){
 function flowKey(e,game,cell,allowed){return allowed&&e.isTrusted&&e.key==='Enter'&&cell===F.cell&&inspectFlow(game)}
 function inspect(){
  const a=S.frameTimes,sum=a.reduce((n,x)=>n+x,0),ordered=[...a].sort((a,b)=>a-b);
- return {stack:{attempt:S.attempt,score:S.score,site:S.site?{...S.site}:null,target:S.target?{...S.target}:null,frames:a.length,fps:sum>0?1000*a.length/sum:null,p95ms:a.length?ordered[Math.ceil(a.length*.95)-1]:null},flow:{...F},saved:store.inspect()};
+ return {stack:{attempt:S.attempt,score:S.score,site:S.site?{...S.site}:null,target:S.target?{...S.target}:null,frames:a.length,fps:sum>0?1000*a.length/sum:null,p95ms:a.length?ordered[Math.ceil(a.length*.95)-1]:null,maxMs:a.length?ordered.at(-1):null},flow:{...F},saved:store.inspect()};
 }
 root.NexusChristmasArcade77=Object.freeze({startStack,stackFrame,stackBlock,stackHit,flowStart,flowMarkup,flowHit,flowKey,found,inspect,consume:event=>pending===event&&!!pending});
 })(typeof globalThis==='object'?globalThis:this);

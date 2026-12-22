@@ -65,7 +65,7 @@ function tick(){
 function openArcade(id){stop();arcadeId=id;token=Object.freeze({id,session:performance.now()});const host=$('.cx70-scene',sector),im=document.createElement('iframe');frame=im;im.title=id===19?'Świąteczny Stack Tower':'Świąteczny Flow Free';
  let html=new TextDecoder().decode(Uint8Array.from(atob(NEXUS_ARCADE585_SOURCE),c=>c.charCodeAt(0)));
  const festive='<style>body{background:radial-gradient(ellipse at top,#2d536a,#101b30)!important;color:#eff8ff!important}header, .f-head{border-color:#d6bb81!important}button{border-color:#b3cfe0!important}#host{color:#f3d89e!important}</style>';
- html=html.replace('<html lang="pl">','<html lang="pl" data-cx77="season">').replace('</head>',festive+'</head>');im.srcdoc=html;
+ html=html.replace('<html lang="pl">','<html lang="pl" data-cx77="season" data-cx77-id="'+id+'">').replace('</head>',festive+'</head>');im.srcdoc=html;
  im.onload=()=>{if(frame!==im)return;try{const api=im.contentWindow.arcade;api.setHostActive(true,'training');api.start(id===19?'stack':'flow');update()}catch(e){UI.showError(e.message)}};
  host.prepend(im);poll=setInterval(tick,250);
 }

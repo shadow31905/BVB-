@@ -27,7 +27,7 @@ jobs:
           node --check christmas-round-panel76.js
           node --check christmas-replay76.js
           node --check christmas-arcade77.js
-          python3 -m py_compile tests/christmas-gifts-p070-browser.py tests/christmas-rounds-p076-browser.py tests/christmas-rounds-p076-recovery.py tests/christmas-replay-p076-browser.py tests/christmas-p076-profile.py
+          python3 -m py_compile tests/christmas-gifts-p070-browser.py tests/christmas-rounds-p076-browser.py tests/christmas-rounds-p076-recovery.py tests/christmas-replay-p076-browser.py tests/christmas-p076-profile.py tests/christmas-arcade-p077-browser.py
           node --test tests/christmas-assets-p070.cjs tests/christmas-gifts-p069.cjs tests/christmas-hiding-p074.cjs tests/christmas-hiding-arena.cjs tests/christmas-art-p075.cjs tests/christmas-rounds-p076.cjs tests/christmas-replay-p076.cjs tests/christmas-arcade-p077.cjs
           node tests/christmas-workshop-core.cjs
           python3 build_current.py
@@ -40,6 +40,7 @@ jobs:
       - run: python3 tests/christmas-rounds-p076-browser.py
       - run: python3 tests/christmas-rounds-p076-recovery.py
       - run: python3 tests/christmas-replay-p076-browser.py
+      - run: python3 tests/christmas-arcade-p077-browser.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
