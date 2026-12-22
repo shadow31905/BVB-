@@ -28,13 +28,15 @@ jobs:
           mkdir -p p078-evidence
           node --test tests/*.cjs | tee p078-evidence/ci-node.log
           python3 tests/christmas-orbit-p078-bundle.py | tee p078-evidence/ci-bundle.log
-          python3 -m pip install cairoSVG Pillow
+          python3 -m pip install cairoSVG Pillow lxml
           python3 tests/christmas-orbit-p078-art.py | tee p078-evidence/ci-art.log
       - name: Browser prerequisites
+        if: success() || failure()
         run: |
           python3 -m pip install playwright
           python3 -m playwright install --with-deps chromium
       - name: Native P07.8 browser acceptance
+        if: success() || failure()
         run: |
           set -o pipefail
           python3 tests/christmas-orbit-p078-browser.py | tee p078-evidence/ci-browser.log
