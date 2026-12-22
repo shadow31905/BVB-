@@ -1,5 +1,4 @@
 /* P07.0 native game binding; executed before Collection06 builds its roster map. */
-NexusChristmasAssets70.installRoster(BVB.roster,BALL_SPRITES,SKINS);
 NexusChristmasAssets70.installCombat(BVB.World.prototype);
 const ChristmasCombatArt70=(()=>{
  const A=NexusChristmasAssets70,oldProfile=combatProfile;

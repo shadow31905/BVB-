@@ -35,4 +35,5 @@ jobs:
           path: |
             test-results/
             tests/output/
+            christmas-p070-evidence/
           if-no-files-found: ignore

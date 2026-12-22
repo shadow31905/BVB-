@@ -11,7 +11,14 @@ def swap(a,b):
 a=(root/'christmas-assets.js').read_text(encoding='utf-8')
 b=(root/'christmas-assets-binding.js').read_text(encoding='utf-8')
 assert '</script' not in (a+b).lower()
-swap('const Collection06=(()=>{',a+'\n'+b+'\nconst Collection06=(()=>{')
+# The native startup sanitizes saved ball IDs before the collection is initialized.
+# Register the real event catalog first so the same sanitizer preserves all valid rewards.
+anchor='state.balls=[...new Set(state.balls.filter(id=>BVB.roster.some(p=>p.id===id)))];levelUnlocks();'
+swap(anchor,a+'\nNexusChristmasAssets70.installBalls(BVB.roster,BALL_SPRITES);\n'+anchor)
+# Native skins are initialized later, but before any profile/collection controls.
+skin_anchor="let extras={dupes:{},upgrades:{},evolved:[],skins:[],equipped:{},puzzle:null,solved:[]};"
+swap(skin_anchor,'NexusChristmasAssets70.installSkins(SKINS);\n'+skin_anchor)
+swap('const Collection06=(()=>{',b+'\nconst Collection06=(()=>{')
 # Do not offer the event-exclusive skins in the standard shop.
 # Keep original SKINS indices while hiding all event-only entries from the ordinary shop.
 swap("SKINS.map((k,i)=>`<button class=\"action\" data-skin03=", "SKINS.map((k,i)=>NexusChristmasAssets70.skinByName(k[0])?'':`<button class=\"action\" data-skin03=")

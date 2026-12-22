@@ -159,7 +159,9 @@ try:
   assert p.evaluate('NexusChristmasGifts69.stars()')==1575
   after=profile()
   assert after['coins']==final['coins'] and after['gems']==final['gems']
-  assert set(after['balls'])==set(final['balls']) and set(after['extras']['skins'])==set(final['extras']['skins'])
+  assert set(after['balls'])==set(final['balls']),{'lost_balls':sorted(set(final['balls'])-set(after['balls'])),'unexpected_balls':sorted(set(after['balls'])-set(final['balls']))}
+  assert set(after['extras']['skins'])==set(final['extras']['skins']),{'lost_skins':sorted(set(final['extras']['skins'])-set(after['extras']['skins'])),'unexpected_skins':sorted(set(after['extras']['skins'])-set(final['extras']['skins']))}
+  print('PASS reload: all owned balls and skins preserved',flush=True)
   assert not errors,errors
   print('PASS all twenty native gift interactions, actual Stack and Flow, exact rewards, replay and reload',flush=True)
   (out/'results.json').write_text(json.dumps({'claimed':inspect()['claimed'],'coins':7800,'crystals':1350,'stars':1575,'newBalls':9,'newSkins':8,'errors':errors},indent=2))

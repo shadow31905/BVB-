@@ -61,16 +61,23 @@ function skinOverlay(g,x,y,r,t,name,low=false){
  if(s.pattern==='winter'||s.pattern==='crystal'){g.save();g.globalAlpha=.85;radial(low?4:8,(i,z)=>{let x1=x+Math.cos(z)*r*1.12,y1=y+Math.sin(z)*r*1.12;g.beginPath();g.moveTo(x1,y1-r*.14);g.lineTo(x1+r*.075,y1);g.lineTo(x1,y1+r*.14);g.lineTo(x1-r*.075,y1);g.closePath();g.fillStyle=c;g.fill();});g.restore()}
  return true;
 }
-function installRoster(roster,sprites,skinList){
- if(!Array.isArray(roster)||!sprites||!Array.isArray(skinList))throw TypeError('Brak katalogu NEXUS');
+function installBalls(roster,sprites){
+ if(!Array.isArray(roster)||!sprites)throw TypeError('Brak katalogu kulek NEXUS');
  for(const b of balls){
   let existing=roster.find(p=>p.id===b.id||p.name===b.name);
   if(existing){if(b.model!=='snowman'&&!existing.event70)throw Error('Kolizja identyfikatora '+b.id);if(b.model==='snowman'&&!existing.event70){existing.rarity='Eventowa';continue}}
   else roster.push({...b});
   sprites[b.id+'1']=ballUri(b.id);
  }
- for(const s of skins)if(!skinList.some(k=>k[0]===s.name))skinList.push([s.name,s.color]);
  return roster.filter(p=>p.rarity==='Eventowa').length;
+}
+function installSkins(skinList){
+ if(!Array.isArray(skinList))throw TypeError('Brak katalogu skinów NEXUS');
+ for(const s of skins)if(!skinList.some(k=>k[0]===s.name))skinList.push([s.name,s.color]);
+}
+function installRoster(roster,sprites,skinList){
+ if(!Array.isArray(skinList))throw TypeError('Brak katalogu skinów NEXUS');
+ const count=installBalls(roster,sprites);installSkins(skinList);return count;
 }
 const nearest=(w,b)=>w.balls.filter(q=>q!==b&&q.hp>0&&(b.team==null||q.team==null||b.team!==q.team)).sort((a,z)=>Math.hypot(a.x-b.x,a.y-b.y)-Math.hypot(z.x-b.x,z.y-b.y))[0];
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -136,5 +143,5 @@ function paintEffects(g,w){const t=w.t;for(const e of w.cx70Effects||[]){if(t<e.
  else if(e.kind==='snow'){g.fillStyle='#e7faff';circle(e.x,e.y,8,true)}
  else if(e.kind==='shatter'){g.globalAlpha=1-a;for(let i=0;i<8;i++){let z=i*TAU/8,x=e.x+Math.cos(z)*(24+a*58),y=e.y+Math.sin(z)*(24+a*58);g.beginPath();g.moveTo(x,y-7);g.lineTo(x+4,y);g.lineTo(x,y+7);g.lineTo(x-4,y);g.closePath();g.fill()}}
  g.restore()}}
-return Object.freeze({balls,skins,byId,byName,skinByName,ballSvg,ballUri,skinOverlay,installRoster,installCombat,paintEffects,segmentDistance});
+return Object.freeze({balls,skins,byId,byName,skinByName,ballSvg,ballUri,skinOverlay,installBalls,installSkins,installRoster,installCombat,paintEffects,segmentDistance});
 });
