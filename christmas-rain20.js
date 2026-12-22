@@ -22,10 +22,24 @@ function store(storage){
  return {read:()=>clean(s),commit(game){if(!game?.ended||last===game)return {save:clean(s),newGoals:[]};let v=record(s,game.result());storage.setItem(KEY,JSON.stringify(v.save));s=v.save;last=game;return v},rewardEvents:()=>goals.filter(g=>s.earned.includes(g.id)).map(g=>({id:'rain:'+g.id,xp:g.xp}))};
 }
 class Rain{
- constructor(mode='normal',seed=1){if(!Object.hasOwn(modes,mode))throw RangeError('Nieznany poziom');this.mode=mode;this.cfg=modes[mode];this.seed=seed>>>0;this.x=W/2;this.target=this.x;this.t=0;this.acc=0;this.spawnIn=.25;this.items=[];this.events=[];this.score=0;this.combo=0;this.maxCombo=0;this.gold=0;this.traps=0;this.caught=0;this.lives=this.cfg.lives;this.ended=false;this.finished=false}
+ constructor(mode='normal',seed=1){if(!Object.hasOwn(modes,mode))throw RangeError('Nieznany poziom');this.mode=mode;this.cfg=modes[mode];this.seed=seed>>>0;this.x=W/2;this.target=this.x;this.t=0;this.acc=0;this.spawnIn=.25;this.lastSafeX=W/2;this.lastTrapX=null;this.items=[];this.events=[];this.score=0;this.combo=0;this.maxCombo=0;this.gold=0;this.traps=0;this.caught=0;this.lives=this.cfg.lives;this.ended=false;this.finished=false}
  rand(){this.seed=(Math.imul(this.seed,1664525)+1013904223)>>>0;return this.seed/4294967296}
  aim(x){if(Number.isFinite(x))this.target=clamp(x,this.cfg.width/2,W-this.cfg.width/2)}
- spawn(){let z=this.rand(),kind=z<.12?'trap':z<.26?'gold':z<.38?'star':'gift';this.items.push({x:28+this.rand()*(W-56),y:-28,size:26+this.rand()*10,v:this.cfg.speed*(.85+this.rand()*.3)*(1+this.t*.012),kind,tone:Math.floor(this.rand()*5),spin:this.rand()*6.28})}
+ spawn(){
+ const z=this.rand(),kind=z<.12?'trap':z<.26?'gold':z<.38?'star':'gift',size=26+this.rand()*10;
+ const gap=this.cfg.rate*(1-this.t*.005),lo=this.cfg.width/2,hi=W-lo,travel=(H-62+28)/(this.cfg.speed);
+ // Arrival times follow spawn order. Reachable safe targets retain a movement
+ // margin at the fastest difficulty, while traps occupy a separate corridor.
+ let x;
+ if(kind==='trap'){x=this.lastSafeX<W/2?hi:lo;this.lastTrapX=x}
+ else{
+  const reach=640*gap*.62;
+  x=clamp(this.lastSafeX+(this.rand()*2-1)*reach,lo,hi);
+  if(this.lastTrapX!==null&&Math.abs(x-this.lastTrapX)<this.cfg.width+36)x=clamp(this.lastTrapX<W/2?this.lastTrapX+this.cfg.width+36:this.lastTrapX-this.cfg.width-36,lo,hi);
+  this.lastSafeX=x;this.lastTrapX=null;
+ }
+ this.items.push({x,y:-28,size,v:(H-62+28-size/2)/travel,kind,tone:Math.floor(this.rand()*5),spin:this.rand()*6.28})
+ }
  advance(dt){if(!Number.isFinite(dt)||dt<=0||this.ended)return;this.acc+=Math.min(.25,dt);while(this.acc>=1/120&&!this.ended){this.step(1/120);this.acc-=1/120}}
  step(dt){this.t=Math.min(DURATION,this.t+dt);this.x+=clamp(this.target-this.x,-640*dt,640*dt);this.spawnIn-=dt;if(this.spawnIn<=0){this.spawn();this.spawnIn+=this.cfg.rate*(1-this.t*.005)}
  const next=[];for(const it of this.items){let old=it.y;it.y+=it.v*dt;it.spin+=dt;const line=H-62;
