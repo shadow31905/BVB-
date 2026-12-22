@@ -2,7 +2,7 @@
 NexusChristmasAssets70.installRoster(BVB.roster,BALL_SPRITES,SKINS);
 NexusChristmasAssets70.installCombat(BVB.World.prototype);
 const ChristmasCombatArt70=(()=>{
- const A=NexusChristmasAssets70,oldDraw=drawBall,oldAbility=abilityPaint,oldProfile=combatProfile;
+ const A=NexusChristmasAssets70,oldProfile=combatProfile;
  combatProfile=function(id,v,bot=false,progress=true,scale=1){
   const cfg=BVB.roster.find(p=>p.id===id);
   const event=cfg?.rarity==='Eventowa';
@@ -11,9 +11,9 @@ const ChristmasCombatArt70=(()=>{
   p.cx70Skin=!bot&&progress?A.skinByName(state.extras.equipped[id])?.name:null;
   return p;
  };
- drawBall=function(b){
+ function drawEventBall(ctx,b,world,spriteImages,textAt){
   const entry=A.byId(b.kind);
-  if(!entry||!b.event70||b.fusionAppearance04){oldDraw(b)}
+  if(!entry||!b.event70||b.fusionAppearance04)return false;
   else{
    // Use actual new roster sprite in the same game canvas and simulation.
    const r=b.r,c=b.color,t=world.t;
@@ -27,7 +27,7 @@ const ChristmasCombatArt70=(()=>{
    ctx.restore();textAt(b.id===0?'A':'B',b.x,b.y-r-12,13,c);
   }
   if(b.cx70Skin&&!(world.v53Boss&&b===world.balls[1])&&!(b.camouflage5>world.t))A.skinOverlay(ctx,b.x,b.y,b.r,world.t,b.cx70Skin,state.settings.quality==='low');
- };
- abilityPaint=function(){oldAbility();A.paintEffects(ctx,world)};
- return true;
+  return true;
+ }
+ return Object.freeze({drawEventBall});
 })();
