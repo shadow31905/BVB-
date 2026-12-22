@@ -1,17 +1,17 @@
 name: NEXUS P07.0 — Christmas assets and gifts
 on:
   push:
-    branches: [christmas-gifts-p070, christmas-hiding-p074, christmas-art-p075, christmas-rounds-p076]
+    branches: [christmas-gifts-p070, christmas-hiding-p074, christmas-art-p075, christmas-rounds-p076, christmas-rounds-p076-final]
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: christmas-p070
+  group: christmas-p070-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 28
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

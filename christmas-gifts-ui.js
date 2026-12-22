@@ -42,6 +42,7 @@ function spawned(id){const site=locations[id][3];return !site||window.NexusChris
 function finalAligned(){const p=R.progress(6);return p.slots.every((v,i)=>v===P.specs[6].target[i])}
 function mount(host,zone){if(!host)return;host.dataset.cx70Host=zone;refreshHost(host,zone)}
 function refreshHost(host,zone){
+ if(zone.startsWith('arena-')){host.querySelectorAll('[data-cx70-object]').forEach(e=>e.remove());return}
  const s=st();for(const id of Object.keys(locations).map(Number)){
   const [x,y,z]=locations[id];if(z!==zone)continue;
   const arena=zone.startsWith('arena-')?host.cx74Arena?.targets[id]:null;
@@ -123,7 +124,7 @@ function draw(message='',error=false){
  else html+=V.content(id,p,selection);
  puzzle.innerHTML='<div class="cx70-shell">'+html+'</div><div class="cx70-status" role="status" data-error="'+error+'">'+esc(message)+'</div></div>';
 }
-function openPuzzle(id,readOnly=false,onOrbit=false){if(opening||!g(id)||onOrbit&&(!R.atHome()||!R.hasReturned(id)))return;current={id,readOnly:!!readOnly,onOrbit:!!onOrbit};selection={};if(!readOnly&&id>6)try{R.discover(id)}catch(e){showError('Nie zapisano odkrycia: '+e.message)}try{if(!current.readOnly&&!st().revealed.includes(id)&&P.solved(id,R.progress(id)))R.reveal(id)}catch(e){if(!puzzle.open)puzzle.showModal();draw(e.message,true);return}draw();if(!puzzle.open)puzzle.showModal();tone('inspect',id)}
+function openPuzzle(id,readOnly=false,onOrbit=false){if(opening||!g(id)||onOrbit&&(!R.atHome()||!R.hasReturned(id)))return;if(id>=12&&id<=18&&!readOnly){if(R.canRoundPuzzle(id))window.NexusChristmasRoundPanel76?.open(id);return}current={id,readOnly:!!readOnly,onOrbit:!!onOrbit};selection={};if(!readOnly&&id>6)try{R.discover(id)}catch(e){showError('Nie zapisano odkrycia: '+e.message)}try{if(!current.readOnly&&!st().revealed.includes(id)&&P.solved(id,R.progress(id)))R.reveal(id)}catch(e){if(!puzzle.open)puzzle.showModal();draw(e.message,true);return}draw();if(!puzzle.open)puzzle.showModal();tone('inspect',id)}
 function perform(action,{redraw=true}={}){
  if(!current||current.readOnly||opening)return false;const id=current.id;
  try{const r=R.act(id,action);if(!r.ok){if(redraw)draw(r.reason==='incorrect'?'To nie jest właściwy element. Spróbuj ponownie.':'Sprawdź kolejność i dostęp do zagadki.',true);tone('error',id);return false}

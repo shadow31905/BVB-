@@ -62,28 +62,33 @@ function targetAt(targets,ids,p){if(!p||!Number.isFinite(p.x)||!Number.isFinite(
 const core=Object.freeze({rules,maps,KEY,known,signals,active,pickLayout,clean,createStore,acceptGesture,targetAt});
 if(typeof module==='object'&&module.exports){module.exports=core;return}
 const R=NexusChristmasGiftRuntime69,H=root.NexusChristmasArenaHiding74,UI=root.NexusChristmasGiftUI70;
-const store=createStore(localStorage),sessions=new WeakMap(),attached=new WeakSet();let latest=null;
-const entered=()=>R.returned().returned.length>0;
+const store=createStore(localStorage),sessions=new WeakMap(),eligibility=new WeakMap(),attached=new WeakSet();let latest=null;
+const entered=w=>{if(!w)return false;if(!eligibility.has(w))eligibility.set(w,R.returned().returned.length>0);return eligibility.get(w)};
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const live=()=>document.body.classList.contains('match-active')&&!document.querySelector('#cxOrbit[open],#cxTransit[open]');
 function session(w,round){
  let s=sessions.get(w);
- if(!s){s={world:w,round,found:new Set(),geometry:null,signature:'',layer:null,layerKey:'',down:null,taps:{},published:false,frame:null,active:[],camera:null};sessions.set(w,s)}
+ if(!s){s={world:w,round,found:new Set(),geometry:null,signature:'',layer:null,layerKey:'',down:null,taps:{},published:false,frame:null,active:[],camera:null,paintSamples:[],lastPaint:null,geometryError:null};sessions.set(w,s)}
  return s;
 }
 function frame(w,phase,countdown,paused){return {map:w.mapId,t:finite(w.t),status:w.status,phase,countdown,paused:!!paused,signals:signals(w)}}
 function paint(c,w,poly,phase,round,countdown,paused,camera){
- if(!live()||!entered()||!maps.includes(w.mapId))return;
+ if(!live()||!entered(w)||!maps.includes(w.mapId))return;
  const s=session(w,round),f=frame(w,phase,countdown,paused),index=maps.indexOf(w.mapId);
  s.frame=f;s.camera={...camera};latest=s;
+ const running=f.phase==='fight'&&f.status==='fight'&&!f.paused&&f.countdown<=0;
+ const now=performance.now();if(running){if(s.lastPaint!==null){const dt=now-s.lastPaint;if(dt>1){s.paintSamples.push(dt);if(s.paintSamples.length>600)s.paintSamples.shift()}}s.lastPaint=now}else s.lastPaint=null;
  // Cache a transparent hardware layer, so the battle loop does not rebuild every plate each frame.
  const signature=poly.map(p=>p.map(x=>Math.round(x/2)*2).join(',')).join(';');
- if(signature!==s.signature){s.signature=signature;s.geometry=pickLayout(H,index,poly,w.seed,round);s.layerKey=''}
+ if(signature!==s.signature){try{s.geometry=pickLayout(H,index,poly,w.seed,round);s.geometryError=null;s.signature=signature;s.layerKey=''}catch(e){s.geometryError=String(e.message);s.geometry=null;s.active=[];return}}
+ if(!s.geometry)return;
  s.active=Object.keys(s.geometry.targets).map(Number).filter(id=>active(id,f));
- const key=s.active.join(',')+':'+Math.floor(f.t*8)+':'+signature;
+ const reduced=reducedMotion.matches||!state.settings.animations;
+ const key=s.active.join(',')+':'+(reduced?0:Math.floor(f.t*8))+':'+signature;
  if(key!==s.layerKey){
   if(!s.layer){s.layer=document.createElement('canvas');s.layer.width=960;s.layer.height=500}
   const a=s.layer.getContext('2d');a.clearRect(0,0,960,500);
-  H.paint(a,{...s.geometry,slots:s.geometry.slots.map(slot=>({...slot,id:s.active.includes(slot.id)?slot.id:null}))},f.t,matchMedia('(prefers-reduced-motion: reduce)').matches||!state.settings.animations);
+  H.paint(a,{...s.geometry,slots:s.geometry.slots.map(slot=>({...slot,id:s.active.includes(slot.id)?slot.id:null}))},f.t,reduced);
   s.layerKey=key;
  }
  c.save();c.drawImage(s.layer,0,0);c.restore();
@@ -113,7 +118,7 @@ function feedback(id){
 }
 function attach(canvas,getWorld,getPhase,getRound,getCountdown,getPaused,point){
  if(attached.has(canvas))return;attached.add(canvas);
- const get=()=>{if(!live()||!entered())return null;const w=getWorld(),s=sessions.get(w);if(!s||!s.geometry)return null;s.frame=frame(w,getPhase(),getCountdown(),getPaused());return s};
+ const get=()=>{if(!live())return null;const w=getWorld();if(!entered(w))return null;const s=sessions.get(w);if(!s||!s.geometry)return null;s.frame=frame(w,getPhase(),getCountdown(),getPaused());return s};
  const hit=(s,e)=>targetAt(s.geometry.targets,Object.keys(s.geometry.targets).map(Number).filter(id=>s.active.includes(id)&&active(id,s.frame)),point(e));
  canvas.addEventListener('pointerdown',e=>{if(e.button!==0||!e.isPrimary)return;const s=get();if(!s)return;const id=hit(s,e);s.down=id===null?null:{id,pointer:e.pointerId,time:performance.now()}});
  canvas.addEventListener('pointercancel',()=>{const s=get();if(s)s.down=null});
@@ -142,6 +147,7 @@ function refreshLinks(){
 }
 let wasLive=live();
 new MutationObserver(()=>{const now=live();if(now===wasLive)return;wasLive=now;if(!now){if(latest)finish(latest.world);root.NexusChristmasRoundPanel76?.close();UI.sync()}dock()}).observe(document.body,{attributes:true,attributeFilter:['class']});
-function inspect(){const s=latest;return {saved:store.inspect(),current:s?{frame:{...s.frame,signals:{...s.frame?.signals}},round:s.round,active:[...s.active],targets:s.geometry?JSON.parse(JSON.stringify(s.geometry.targets)):{},camera:s.camera?{...s.camera}:null,found:[...s.found],published:s.published}:null}}
+function paintStats(s){if(!s||!s.paintSamples.length)return null;const a=s.paintSamples.slice().sort((x,y)=>x-y),sum=a.reduce((n,x)=>n+x,0);return {samples:a.length,fps:1000*a.length/sum,p95Ms:a[Math.ceil(a.length*.95)-1],maxMs:a.at(-1),elapsedMs:sum}}
+function inspect(){const s=latest;return {saved:store.inspect(),current:s?{frame:{...s.frame,signals:{...s.frame?.signals}},round:s.round,active:[...s.active],targets:s.geometry?JSON.parse(JSON.stringify(s.geometry.targets)):{},camera:s.camera?{...s.camera}:null,found:[...s.found],published:s.published,render:paintStats(s),geometryError:s.geometryError}:null}}
 root.NexusChristmasRounds76=Object.freeze({paint,attach,finish,summary,dock,refreshLinks,has:store.has,inspect,refresh:()=>requestAnimationFrame(()=>UI.sync())});
 })(typeof globalThis==='object'?globalThis:this);
