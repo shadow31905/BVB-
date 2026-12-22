@@ -68,7 +68,7 @@ function draw(message='',error=false){
  else html+=V.content(id,p,selection);
  puzzle.innerHTML='<div class="cx70-shell">'+html+'</div><div class="cx70-status" role="status" data-error="'+error+'">'+esc(message)+'</div></div>';
 }
-function openPuzzle(id){if(opening||!g(id))return;current={id};selection={};draw();if(!puzzle.open)puzzle.showModal();tone('inspect',id)}
+function openPuzzle(id){if(opening||!g(id))return;current={id};selection={};try{if(!st().revealed.includes(id)&&P.solved(id,R.progress(id)))R.reveal(id)}catch(e){if(!puzzle.open)puzzle.showModal();draw(e.message,true);return}draw();if(!puzzle.open)puzzle.showModal();tone('inspect',id)}
 function perform(action,{redraw=true}={}){
  if(!current||opening)return false;const id=current.id;
  try{const r=R.act(id,action);if(!r.ok){if(redraw)draw(r.reason==='incorrect'?'To nie jest właściwy element. Spróbuj ponownie.':'Sprawdź kolejność i dostęp do zagadki.',true);tone('error',id);return false}
