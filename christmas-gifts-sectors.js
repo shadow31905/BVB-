@@ -1,0 +1,29 @@
+/* P07.0 — actual arena previews and the native Arcade bundle. */
+window.NexusChristmasSectors70=(()=>{
+'use strict';
+const UI=window.NexusChristmasGiftUI70,R=NexusChristmasGiftRuntime69,V=window.NexusChristmasPuzzleViews70,esc=V.esc;
+const $=(s,e=document)=>e.querySelector(s),sector=document.createElement('dialog');sector.id='cx70Sector';sector.setAttribute('aria-label','Świąteczne sektory NEXUS');document.body.append(sector);
+let frame=null,poll=0,arcadeId=0,token=null,zone=null;
+const maps=[2,5,3,8],names=['Lodowa Cytadela','Zapomniana Świątynia','Anomalia Kosmiczna','Fabryka Mechaniczna'];
+function paintArena(cv,index){const mapId=maps[index],w=new BVB.World(2026+index,{mapId,manual:true});const c=cv.getContext('2d');cv.width=960;cv.height=500;renderMap(c,mapId,w.polygon(),0,w.mapFields(),w.blocks(),w);c.save();c.strokeStyle='#c6ebf0';c.lineWidth=3;c.globalAlpha=.72;const pts=w.polygon();c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.stroke();for(let i=0;i<24;i++){let x=30+(i*137)%900,y=20+(i*67)%460;c.fillStyle='#e2f4ff';c.globalAlpha=.32;c.beginPath();c.arc(x,y,1+i%3,0,Math.PI*2);c.fill()}c.restore()}
+function stop(){if(poll)clearInterval(poll);poll=0;if(frame){try{frame.contentWindow.arcade?.setHostActive(false,'training')}catch{}frame.remove()}frame=null;arcadeId=0;token=null}
+function snapshot(){try{return frame?.contentWindow?.arcade?.snapshot()??null}catch{return null}}
+function proof(id,p){if(!frame||arcadeId!==id||p!==token||!sector.open)return false;const s=snapshot();return id===19?s?.running===true&&s.score>=5:s?.flow?.open===true&&s.flow.finished===true&&s.flow.score>=1}
+function update(){const e=$('[data-cx70-sector-status]',sector);if(!e||!arcadeId)return;const p=R.progress(arcadeId),s=snapshot();if(arcadeId===19)e.textContent=!p.symbol?'Odszukaj sekretny symbol na obramowaniu świątecznej minigry.':p.completed?'Wyzwanie ukończone. Odbierz odkryty prezent.':'Ustaw pięć bloków w Stack Tower · '+Math.min(5,s?.score||0)+'/5';else e.textContent=p.completed?'Sieć połączona. Zbadaj symbol przy krawędzi.':'Ukończ poziom Flow Free w tej sesji.';const btn=$('[data-cx70-arcade-reward]',sector);if(btn)btn.disabled=!p.completed||R.inspect().claimed.includes(arcadeId)}
+function tick(){if(!sector.open||!arcadeId)return;try{const p=R.progress(arcadeId);if(!p.completed&&(arcadeId===20||p.symbol)&&proof(arcadeId,token)){const id=arcadeId,r=R.act(id,{type:id===19?'complete-task':'complete-challenge',proof:token});if(r.ok){if(id===19)R.reveal(id);UI.tone('win',id);UI.sync()}}update()}catch(e){UI.showError(e.message)}}
+function openArcade(id){stop();arcadeId=id;token=Object.freeze({id,session:performance.now()});const host=$('.cx70-scene',sector),im=document.createElement('iframe');frame=im;im.title=id===19?'Świąteczny Stack Tower':'Świąteczny Flow Free';
+ let html=new TextDecoder().decode(Uint8Array.from(atob(NEXUS_ARCADE585_SOURCE),c=>c.charCodeAt(0)));
+ const festive='<style>body{background:radial-gradient(ellipse at top,#2d536a,#101b30)!important;color:#eff8ff!important}header, .f-head{border-color:#d6bb81!important}button{border-color:#b3cfe0!important}#host{color:#f3d89e!important}</style>';
+ html=html.replace('</head>',festive+'</head>');im.srcdoc=html;
+ im.onload=()=>{if(frame!==im)return;try{const api=im.contentWindow.arcade;api.setHostActive(true,'training');api.start(id===19?'stack':'flow');update()}catch(e){UI.showError(e.message)}};
+ host.prepend(im);poll=setInterval(tick,250);
+}
+function open(kind,index=0){if(!['arena','arcade'].includes(kind))return;stop();zone=kind+'-'+(index+1);let arc=kind==='arcade';
+ sector.innerHTML='<div class="cx70-shell">'+UI.head(arc?'Świąteczne Arcade':'Świąteczne areny','NEXUS · EKSPLORACJA PRZED RUNDĄ')+'<div class="cx70-sector-tabs">'+Array.from({length:arc?2:4},(_,j)=>'<button data-sector-index="'+j+'" aria-current="'+(j===index)+'">'+esc(arc?['I · Stack Tower','II · Flow Free'][j]:['I · Lód','II · Świątynia','III · Kosmos','IV · Fabryka'][j])+'</button>').join('')+'</div><div class="cx70-scene '+(arc?'cx70-arcade-scene':'')+'" data-cx70-zone="'+zone+'">'+(arc?'':'<canvas></canvas>')+'</div><div class="cx70-note" data-cx70-sector-status>'+esc(arc?'Zadanie sezonowe':names[index]+' · podgląd rzeczywistej areny NEXUS; interakcje nie zmieniają przebiegu rundy.')+'</div>'+(arc?'<button data-cx70-arcade-reward disabled>Zbadaj nagrodę</button>':'')+'<div class="cx70-counter" data-cx70-sector-counter></div></div>';
+ sector.dataset.kind=kind;if(!sector.open)sector.showModal();const host=$('.cx70-scene',sector);if(arc)openArcade(index===0?19:20);else{try{paintArena($('canvas',host),index)}catch(e){UI.showError('Nie udało się wyrenderować areny: '+e.message)}}
+ UI.mount(host,zone);UI.counter($('[data-cx70-sector-counter]',sector));UI.sync();
+}
+sector.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-close'))sector.close();else if(b.dataset.sectorIndex!==undefined)open(sector.dataset.kind,Number(b.dataset.sectorIndex));else if(b.hasAttribute('data-cx70-arcade-reward')&&arcadeId)UI.openPuzzle(arcadeId)});
+sector.addEventListener('close',()=>{stop();zone=null});sector.addEventListener('cancel',e=>{e.preventDefault();sector.close()});
+return Object.freeze({open,update,proof,inspect:()=>({zone,arcadeId,arcade:snapshot()})});
+})();
