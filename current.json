@@ -1,6 +1,6 @@
 {
-  "version": "P06.9-dev-christmas-gifts-core",
-  "label": "NEXUS V61 — Christmas Gifts Core (development)",
+  "version": "P07.0-dev-christmas-gifts",
+  "label": "NEXUS V61 — Christmas Gifts (development)",
   "entry": "BVB_NEXUS_V61_WEB_P06_1_PROFILE.html",
   "steps": [
     "build.py",
@@ -13,7 +13,8 @@
     "sector-loading.py",
     "christmas-expedition.py",
     "christmas-orbit.py",
-    "christmas-gifts-integration.py"
+    "christmas-gifts-integration.py",
+    "christmas-assets.py"
   ],
   "releaseReady": false
 }
