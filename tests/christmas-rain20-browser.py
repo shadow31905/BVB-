@@ -17,6 +17,8 @@ try:
   p.locator('#orbit61 [data-planet=event]').click()
   p.locator('#cxOrbit[open]').wait_for(timeout=30000)
   p.evaluate("NexusChristmasSectors70.open('arcade',2)")
+  assert p.evaluate('NexusChristmasOrbit.inspect().renderSuspended') is True
+  frames=p.evaluate('NexusChristmasOrbit.inspect().frames');p.wait_for_timeout(200);assert p.evaluate('NexusChristmasOrbit.inspect().frames')==frames
   f=p.frame_locator('#cx70Sector iframe')
   f.locator('#start').click(timeout=30000)
   cv=f.locator('#board');box=cv.bounding_box()
@@ -53,6 +55,7 @@ try:
   s=h.evaluate('NexusRain20.snapshot()');assert s['game']['ended'] and s['save']['games']==1,s
   f.locator('#start').click();assert h.evaluate('NexusRain20.snapshot().save.games')==1
   p.locator('#cx70Sector [data-sector-index="0"]').click()
+  assert p.evaluate('NexusChristmasOrbit.inspect().renderSuspended') is False
   h=p.locator('#cx70Sector iframe').element_handle().content_frame()
   h.wait_for_function('window.arcade?.snapshot()?.running===true',timeout=30000)
   p.locator('#cx70Sector [data-sector-index="2"]').click()

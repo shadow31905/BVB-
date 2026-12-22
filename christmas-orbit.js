@@ -79,8 +79,10 @@ function paint(now){
  });
  frames++;
 }
-function loop(t){raf=0;if(!html.open)return;paint(t);if(!reduced())raf=requestAnimationFrame(loop)}
-function wake(){if(raf)cancelAnimationFrame(raf);raf=0;last=0;if(html.open){paint(performance.now());if(!reduced())raf=requestAnimationFrame(loop)}}
+function loop(t){raf=0;if(!html.open||renderSuspended)return;paint(t);if(!reduced())raf=requestAnimationFrame(loop)}
+let renderSuspended=false;
+function setRenderSuspended(value){const next=!!value;if(next===renderSuspended)return;renderSuspended=next;if(next)stop();else wake()}
+function wake(){if(raf)cancelAnimationFrame(raf);raf=0;last=0;if(html.open&&!renderSuspended){paint(performance.now());if(!reduced())raf=requestAnimationFrame(loop)}}
 function clearPanels(){quick.hidden=true;inspector.hidden=true;star.setAttribute('aria-expanded','false');selected=null;buttons.forEach(b=>b.setAttribute('aria-pressed','false'));wake()}
 function select(id){const s=sectors.find(x=>x.id===id);if(!s)return false;quick.hidden=true;star.setAttribute('aria-expanded','false');selected=id;buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.xoPlanet===id)));inspector.hidden=false;inspector.querySelector('h2').textContent=s.name;inspector.querySelector('p').textContent=s.legacy?'Zachowany moduł poprzedniego sezonu. Nowa zawartość tego sektora zostanie ustalona osobno.':'Ten etap obejmuje menu. Szczegóły i rozgrywka sektora zostaną ustalone osobno.';inspector.querySelector('[data-xo-open]').hidden=!s.legacy;wake();return true}
 star.onclick=()=>{const show=quick.hidden;clearPanels();quick.hidden=!show;star.setAttribute('aria-expanded',String(show));wake()};
@@ -127,5 +129,5 @@ function clueScene(plan,mark){
  art+='<g transform="translate('+(x-17)+' '+(y-17)+')">'+mark.replace('viewBox="0 0 40 40"','width="34" height="34" viewBox="0 0 40 40"')+'</g><circle cx="'+x+'" cy="'+y+'" r="24" fill="none" stroke="#f6db9d" stroke-width="2" stroke-dasharray="4 3"/></svg>';
  return art
 }
-return Object.freeze({prepare,show,clueScene,inspect:()=>({open:html.open,selected,quick:!quick.hidden,frames,motion,layout:layout?{...layout}:null,planets:sectors.map(x=>x.id)})});
+return Object.freeze({prepare,show,clueScene,setRenderSuspended,inspect:()=>({open:html.open,renderSuspended,selected,quick:!quick.hidden,frames,motion,layout:layout?{...layout}:null,planets:sectors.map(x=>x.id)})});
 })();

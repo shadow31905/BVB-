@@ -165,3 +165,9 @@
 #cx76RoundPanel .cx76-status[data-error=true]{color:#ffb8a5}
 #cx76RoundPanel .cx76-resize{position:absolute;right:2px;bottom:2px;width:22px;height:22px;min-height:22px;padding:0;background:linear-gradient(135deg,transparent 52%,#6e91a666 53%,#adc2cf 60%,transparent 61%,transparent 70%,#adc2cf 71%,#adc2cf 78%,transparent 79%);border:0;cursor:nwse-resize;touch-action:none}
 #cx76RoundPanel[data-minimized=true] .cx76-body,#cx76RoundPanel[data-minimized=true] .cx76-resize{display:none}
+
+/* Rain uses an opaque static backdrop, not a repeatedly blurred animated orbit. */
+#cx70Sector[data-rain-active=true]::backdrop{background:#071321;backdrop-filter:none}
+#cx70Sector[data-rain-active=true] .cx70-shell{gap:7px;padding:10px}
+#cx70Sector[data-rain-active=true] .cx70-arcade-scene{height:clamp(280px,calc(94dvh - 180px),720px);aspect-ratio:auto;min-height:0}
+@media(max-width:500px){#cx70Sector[data-rain-active=true] .cx70-arcade-scene{height:clamp(280px,calc(94dvh - 210px),720px)}}
