@@ -1,7 +1,7 @@
 name: NEXUS P07.0 — Christmas assets and gifts
 on:
   push:
-    branches: [christmas-gifts-p070, christmas-hiding-p074]
+    branches: [christmas-gifts-p070, christmas-hiding-p074, christmas-art-p075]
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,7 +22,8 @@ jobs:
           node --check christmas-assets-binding.js
           node --check christmas-hiding-expedition.js
           node --check christmas-hiding-arena.js
-          node --test tests/christmas-assets-p070.cjs tests/christmas-gifts-p069.cjs tests/christmas-hiding-p074.cjs tests/christmas-hiding-arena.cjs
+          node --check christmas-expedition-art75.js
+          node --test tests/christmas-assets-p070.cjs tests/christmas-gifts-p069.cjs tests/christmas-hiding-p074.cjs tests/christmas-hiding-arena.cjs tests/christmas-art-p075.cjs
           node tests/christmas-workshop-core.cjs
           python3 build_current.py
       - run: |

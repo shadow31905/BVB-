@@ -126,3 +126,8 @@
 #cx70Sector .cx70-scene .cx74-natural:not([disabled]):hover{filter:none!important;box-shadow:none!important;cursor:default}
 #cx70Sector .cx70-scene .cx74-natural:focus-visible{outline:2px solid #f0d7a4;outline-offset:1px}
 #cx70Sector .cx70-scene .cx74-natural[disabled]{pointer-events:none}
+
+/* Native scene is a full environmental illustration, not a diagram with boxed map pins. */
+#cxExpedition .cx-map:has([data-cx75-art]){border-color:#7994a5;box-shadow:inset 0 0 24px #08182780,0 6px 20px #0004}
+#cxExpedition .cx-map:has([data-cx75-art]) .cx-point{min-width:24px;min-height:24px;border:0!important;box-shadow:none!important;background:transparent!important;color:transparent!important;padding:0!important;width:7%;height:8%;overflow:hidden;cursor:default}
+#cxExpedition .cx-map:has([data-cx75-art]) .cx-point:focus-visible{outline:2px solid #f0d7a4;outline-offset:1px;color:#fff4db!important;background:#112b41e8!important;min-width:100px;height:auto;padding:5px!important;z-index:5}

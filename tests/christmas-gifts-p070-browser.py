@@ -89,6 +89,10 @@ try:
   scene=p.locator('#cxExpedition .cx-map [data-cx74-landscape]')
   assert scene.locator('[data-cx74-feature]').count()==8
   assert scene.locator('path').count()>170
+  assert p.locator('#cxExpedition [data-cx75-art="winter-valley"]').count()==1
+  assert p.locator('#cxExpedition [data-cx75-art] path').count()>2000
+  assert p.locator('#cxExpedition .cx-map .cx-point').first.evaluate('(e)=>getComputedStyle(e).color')=='rgba(0, 0, 0, 0)'
+  p.locator('#cxExpedition .cx-map').screenshot(path=str(out/'p075-winter-valley.png'))
   assert p.locator('#cxExpedition .cx-map [data-cx74-natural] svg').count()==0
   p.locator('#cxExpedition .cx-map').screenshot(path=str(out/'p074-expedition-before.png'))
   scenery=scene.inner_html()
