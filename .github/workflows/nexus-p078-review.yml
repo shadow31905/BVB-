@@ -1,0 +1,143 @@
+name: NEXUS P07.8 — isolated candidate acceptance
+on:
+  push:
+    branches: [nexus-p078-orbit-review-20261222]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Apply exact reviewed candidate and verify build
+        run: |
+          set -euo pipefail
+          echo '8925bf0695f986bfdb6f1a2aa9f97bfec616027fd77d7b2a99641fd04257cf63  qa/p078-reviewed.patch' | sha256sum -c -
+          git apply --check qa/p078-reviewed.patch
+          git apply qa/p078-reviewed.patch
+          python3 build_current.py
+          echo '69a19798db5d19483166a88542c18bbcf0cba7256a7fa5dfd3d0d6d5a0a7cd8a  BVB_NEXUS_V61_WEB_P06_1_PROFILE.html' | sha256sum -c -
+      - name: Re-run node regression and renderer checks
+        run: |
+          set -euo pipefail
+          mkdir -p p078-evidence
+          node --test tests/*.cjs | tee p078-evidence/ci-node.log
+          python3 tests/christmas-orbit-p078-bundle.py | tee p078-evidence/ci-bundle.log
+          python3 -m pip install cairoSVG Pillow
+          python3 tests/christmas-orbit-p078-art.py | tee p078-evidence/ci-art.log
+      - name: Browser prerequisites
+        run: |
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - name: Native P07.8 browser acceptance
+        run: |
+          set -o pipefail
+          python3 tests/christmas-orbit-p078-browser.py | tee p078-evidence/ci-browser.log
+      - name: Native frame pacing
+        if: success() || failure()
+        run: |
+          set -o pipefail
+          python3 qa/p078-fps.py | tee p078-evidence/ci-fps.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: P078-candidate-acceptance
+          path: |
+            p078-evidence/
+            build-info.json
+          retention-days: 7
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [orbit, gifts, rounds, arcade]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply exact patch and build
+        run: |
+          set -euo pipefail
+          echo '8925bf0695f986bfdb6f1a2aa9f97bfec616027fd77d7b2a99641fd04257cf63  qa/p078-reviewed.patch' | sha256sum -c -
+          git apply qa/p078-reviewed.patch
+          python3 build_current.py
+          echo '69a19798db5d19483166a88542c18bbcf0cba7256a7fa5dfd3d0d6d5a0a7cd8a  BVB_NEXUS_V61_WEB_P06_1_PROFILE.html' | sha256sum -c -
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - name: Existing native game regression
+        env:
+          GROUP: ${{ matrix.group }}
+        run: |
+          set -o pipefail
+          mkdir -p p078-evidence
+          case "$GROUP" in
+            orbit) scripts="christmas-orbit-browser.py christmas-expedition-browser.py sector-loading-expansion.py sector-loading-route.py";;
+            gifts) scripts="christmas-gifts-p069-browser.py christmas-gifts-p070-browser.py christmas-gifts-return-browser.py";;
+            rounds) scripts="christmas-rounds-p076-browser.py christmas-rounds-p076-recovery.py christmas-replay-p076-browser.py christmas-p076-profile.py";;
+            arcade) scripts="christmas-rain20-browser.py";;
+            *) exit 2;;
+          esac
+          failed=0
+          for script in $scripts; do
+            python3 "tests/$script" 2>&1 | tee "p078-evidence/$script.log"
+            rc=${PIPESTATUS[0]}
+            echo "$script exit=$rc"
+            if [ "$rc" -ne 0 ]; then failed=1; fi
+          done
+          exit "$failed"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: P078-regression-${{ matrix.group }}
+          path: |
+            p078-evidence/
+            christmas-orbit-evidence/
+            christmas-p070-evidence/
+            test-results/
+            tests/output/
+          if-no-files-found: warn
+          retention-days: 7
+  film:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply exact patch and build
+        run: |
+          set -euo pipefail
+          echo '8925bf0695f986bfdb6f1a2aa9f97bfec616027fd77d7b2a99641fd04257cf63  qa/p078-reviewed.patch' | sha256sum -c -
+          git apply qa/p078-reviewed.patch
+          python3 build_current.py
+          echo '69a19798db5d19483166a88542c18bbcf0cba7256a7fa5dfd3d0d6d5a0a7cd8a  BVB_NEXUS_V61_WEB_P06_1_PROFILE.html' | sha256sum -c -
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb ffmpeg openbox xdotool wmctrl pulseaudio pulseaudio-utils fonts-dejavu-core
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - name: Capture actual game audio and frames
+        run: |
+          set -e
+          Xvfb :99 -screen 0 1280x720x24 &
+          export DISPLAY=:99
+          sleep 1
+          openbox >/tmp/openbox.log 2>&1 &
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=matter_capture
+          pactl set-default-sink matter_capture
+          export PULSE_SINK=matter_capture
+          python3 tests/christmas-orbit-p078-film.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: P078-native-film
+          path: |
+            p078-evidence/film/NEXUS_P078_ORBIT.mp4
+            p078-evidence/film/*.json
+            p078-evidence/film/*.srt
+            p078-evidence/film/*.log
+          if-no-files-found: warn
+          retention-days: 7
