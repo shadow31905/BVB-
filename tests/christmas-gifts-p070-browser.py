@@ -10,7 +10,7 @@ key='bvb.qa.remaster.v35.nexus-test'
 try:
  with sync_playwright() as pw:
   b=pw.chromium.launch(args=['--no-sandbox','--autoplay-policy=no-user-gesture-required'])
-  p=b.new_page(viewport={'width':1280,'height':800},reduced_motion='reduce')
+  p=b.new_page(viewport={'width':1280,'height':800},reduced_motion='reduce',has_touch=True)
   p.set_default_timeout(12000)
   errors=[]
   p.on('pageerror',lambda e:(errors.append(str(e)),print('PAGEERROR',str(e),flush=True)))
@@ -184,11 +184,19 @@ try:
   assert all(m['samples']>0 and m['fps']>0 for m in perf)
   enter()
   open_sector('arcade')
-  click_obj(19)
+  assert not p.locator('#cx70Sector [data-cx70-object]').count()
   f=p.locator('#cx70Sector iframe').element_handle().content_frame()
   f.wait_for_function("window.arcade?.snapshot()?.running===true",timeout=30000)
   result=f.evaluate("""async()=>{for(let i=0;i<5;i++){let deadline=performance.now()+12000;await new Promise((ok,fail)=>{function loop(){let s=arcade.snapshot();if(s.ended)return fail(Error('Stack ended'));if(Math.abs(s.moving.offset)<.10){document.getElementById('drop').click();return ok()}if(performance.now()>deadline)return fail(Error('Stack time'));requestAnimationFrame(loop)}loop()})}return arcade.snapshot().score}""")
   assert result>=5,result
+  assert not p.evaluate('NexusChristmasSectors70.canAccess(19)')
+  assert p.locator('#cx70Sector [data-cx70-arcade-reward]').is_disabled()
+  f.wait_for_function('NexusChristmasArcade77.inspect().stack.target!==null')
+  site=f.evaluate('NexusChristmasArcade77.inspect().stack.target')
+  f.locator('#canvas').tap(position={'x':site['x'],'y':site['y']})
+  p.wait_for_function('NexusChristmasSectors70.canAccess(19)')
+  f.locator('#canvas').screenshot(path=str(out/'p077-stack-native.png'))
+  print('PASS P07.7 native Stack Tower touch discovery '+json.dumps(site),flush=True)
   p.locator('#cx70Sector [data-cx70-arcade-reward]').wait_for()
   p.wait_for_function("!document.querySelector('#cx70Sector [data-cx70-arcade-reward]').disabled")
   p.locator('#cx70Sector [data-cx70-arcade-reward]').click();claim(19)
@@ -205,6 +213,16 @@ try:
    for x,y in pts[1:]:p.mouse.move(box['x']+x,box['y']+y,steps=6)
    p.mouse.up()
   assert f.evaluate('arcade.snapshot().flow.finished') is True
+  assert not p.evaluate('NexusChristmasSectors70.canAccess(20)')
+  assert p.locator('#cx70Sector [data-cx70-arcade-reward]').is_disabled()
+  f.locator('#cx77-flow-review').click()
+  site=f.evaluate('NexusChristmasArcade77.inspect().flow')
+  assert site['available'],site
+  q=f.evaluate('()=>{const s=NexusChristmasArcade77.inspect().flow;const p=new DOMPoint(s.x,s.y).matrixTransform(document.querySelector("#f-board").getScreenCTM());return [p.x,p.y]}')
+  box=p.locator('#cx70Sector iframe').bounding_box();p.mouse.click(box['x']+q[0],box['y']+q[1])
+  p.wait_for_function('NexusChristmasSectors70.canAccess(20)')
+  f.locator('#f-board').screenshot(path=str(out/'p077-flow-native.png'))
+  print('PASS P07.7 native Flow Free board discovery '+json.dumps(site),flush=True)
   p.wait_for_function("!document.querySelector('#cx70Sector [data-cx70-arcade-reward]').disabled")
   p.locator('#cx70Sector [data-cx70-arcade-reward]').click();rotate([2,1,0]);claim(20)
   p.locator('#cx70Sector header [data-close]').click()

@@ -21,7 +21,7 @@ const NexusChristmasGiftRuntime69=(()=>{
   resolveSkin:name=>SKINS.find(k=>k[0]===name)?.[0]??null});
  const previewGate=Gate.createEntryGate({getTransit:()=>({active:window.NexusChristmasTransit.inspect(),last:window.NexusChristmasTransit.last}),getSpawned:()=>window.NexusChristmasSecrets.inspect().spawned,getVisibleZone:visibleZone});
  // Arena previews are information only; native round authorization is separate.
- const access=(id,ctx)=>!(id>=12&&id<=18)&&previewGate(id,ctx);
+ const access=(id,ctx)=>!(id>=12&&id<=18)&&(!(id===19||id===20)||window.NexusChristmasSectors70?.canAccess(id)===true)&&previewGate(id,ctx);
  const canRoundPuzzle=id=>Number.isInteger(id)&&id>=12&&id<=18&&window.NexusChristmasRounds76?.has(id)===true&&!document.querySelector('#cxTransit[open],#cxOrbit[open],#cx70Sector[open],#christmas59[open]')&&(document.body.classList.contains('match-active')||atHome()&&Returns.has(id));
  const engine=Puzzles.createPuzzleEngine({storage:store,access,roundAccess:id=>canRoundPuzzle(id),returnAccess:id=>atHome()&&Returns.has(id),arcadeProof:(id,proof)=>window.NexusChristmasGiftUI70?.arcadeProof(id,proof)===true});
  function recoverRoundReturns(){
@@ -29,7 +29,9 @@ const NexusChristmasGiftRuntime69=(()=>{
   const round=window.NexusChristmasRounds76;
   if(!round)return;
   const delivered=Returns.inspect().returned;
-  const missing=Object.keys(round.inspect().saved.found).map(Number).filter(id=>id>=12&&id<=18&&!delivered.includes(id)&&round.has(id));
+  const roundIds=Object.keys(round.inspect().saved.found).map(Number).filter(id=>id>=12&&id<=18&&round.has(id));
+  const arcadeIds=window.NexusChristmasSectors70?.foundIds()||[];
+  const missing=[...roundIds,...arcadeIds].filter(id=>!delivered.includes(id));
   if(!missing.length)return;
   for(const id of missing)Returns.discover(id);
   Returns.finish(window.NexusChristmasSecrets.inspect().spawned,engine.snapshot());

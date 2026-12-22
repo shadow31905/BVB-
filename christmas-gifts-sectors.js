@@ -21,13 +21,51 @@ function mountArena(host,index){
 }
 function stop(){if(borderRaf)cancelAnimationFrame(borderRaf);borderRaf=0;if(poll)clearInterval(poll);poll=0;if(frame){try{frame.contentWindow.arcade?.setHostActive(false,'training')}catch{}frame.remove()}frame=null;arcadeId=0;token=null}
 function snapshot(){try{return frame?.contentWindow?.arcade?.snapshot()??null}catch{return null}}
-function proof(id,p){if(!frame||arcadeId!==id||p!==token||!sector.open)return false;const s=snapshot();return id===19?s?.running===true&&s.score>=5:s?.flow?.open===true&&s.flow.finished===true&&s.flow.score>=1}
-function update(){const e=$('[data-cx70-sector-status]',sector);if(!e||!arcadeId)return;const p=R.progress(arcadeId),s=snapshot();if(arcadeId===19)e.textContent=!p.symbol?'Odszukaj sekretny symbol na obramowaniu świątecznej minigry.':p.completed?'Wyzwanie ukończone. Odbierz odkryty prezent.':'Ustaw pięć bloków w Stack Tower · '+Math.min(5,s?.score||0)+'/5';else e.textContent=p.completed?'Sieć połączona. Zbadaj symbol przy krawędzi.':'Ukończ poziom Flow Free w tej sesji.';const btn=$('[data-cx70-arcade-reward]',sector);if(btn)btn.disabled=!p.completed||R.inspect().claimed.includes(arcadeId)}
-function tick(){if(!sector.open||!arcadeId)return;try{const p=R.progress(arcadeId);if(!p.completed&&(arcadeId===20||p.symbol)&&proof(arcadeId,token)){const id=arcadeId,r=R.act(id,{type:id===19?'complete-task':'complete-challenge',proof:token});if(r.ok){if(id===19)R.reveal(id);UI.tone('win',id);UI.sync()}}update()}catch(e){UI.showError(e.message)}}
+const arcStore=window.NexusChristmasArcadeCore77.createStore(localStorage);
+function foundIds(){return [19,20].filter(id=>arcStore.has(id))}
+function canAccess(id){
+ if(id!==19&&id!==20)return false;
+ // Prior valid progress remains valid after migration; no previously earned reward is lost.
+ const p=R.progress(id);return arcStore.has(id)||R.returned().seen.includes(id)||R.hasReturned(id)||(id===19?p.symbol:p.completed);
+}
+function proof(id,p){if(!frame||arcadeId!==id||p!==token||!sector.open||!canAccess(id))return false;const s=snapshot();return id===19?s?.running===true&&s.score>=5:s?.flow?.open===true&&s.flow.finished===true&&s.flow.score>=1}
+function report(source,event){
+ if(!frame||source!==frame.contentWindow||!sector.open||event?.id!==arcadeId||source.NexusChristmasArcade77?.consume(event)!==true)return false;
+ const s=snapshot(),child=source.NexusChristmasArcade77.inspect();
+ const allowed=arcadeId===19?s?.running===true&&s.active===true&&!s.paused&&!s.ended&&s.score>=5&&child.stack.attempt===event.attempt&&child.stack.target?.block*2+child.stack.target?.face===event.slot:s?.flow?.open===true&&s.flow.active===true&&!s.flow.paused&&child.flow.available&&child.flow.attempt===event.attempt&&child.flow.cell===event.slot&&child.flow.level===event.level;
+ if(!allowed)return false;
+ try{
+  const fresh=!canAccess(arcadeId);
+  if(!arcStore.discover(arcadeId,event))return false;
+  R.discover(arcadeId);if(fresh)UI.tone('inspect',arcadeId);tick();UI.sync();return true;
+ }catch(e){UI.showError('Nie zapisano wskazówki: '+e.message);return false}
+}
+function update(){
+ const e=$('[data-cx70-sector-status]',sector);if(!e||!arcadeId)return;
+ const p=R.progress(arcadeId),s=snapshot(),known=canAccess(arcadeId),claimed=R.inspect().claimed.includes(arcadeId);
+ const msg=claimed?'Nagroda została już odebrana. Możesz nadal grać.':p.completed?(arcadeId===19?'Wyzwanie ukończone. Otwórz prezent.':'Sieć połączona. Rozwiąż odsłoniętą zagadkę.'):arcadeId===19?(known?'Zapisano wskazówkę. Ustaw pięć bloków.':'Ustaw pięć bloków i porównaj detale ich powierzchni.')+' · '+Math.min(5,s?.score||0)+'/5':known?'Zapisano wskazówkę. Ukończ poziom Flow Free.':'Połącz sieć. Niektóre detale połączonych pól zmieniają wzór.';
+ if(e.textContent!==msg)e.textContent=msg;
+ const btn=$('[data-cx70-arcade-reward]',sector);if(btn)btn.disabled=!p.completed||claimed;
+}
+function tick(){
+ if(!sector.open||!arcadeId)return;
+ try{
+  const id=arcadeId;
+  if(canAccess(id)){
+   R.discover(id);let p=R.progress(id);
+   if(id===19&&!p.symbol&&!R.inspect().claimed.includes(id)){R.act(id,{type:'discover-symbol'});p=R.progress(id)}
+   if(!p.completed&&proof(id,token)){
+    const r=R.act(id,{type:id===19?'complete-task':'complete-challenge',proof:token});
+    if(r.ok){if(id===19)R.reveal(id);UI.tone('win',id);UI.sync()}
+   }
+  }
+  update()
+ }catch(e){UI.showError(e.message)}
+}
 function openArcade(id){stop();arcadeId=id;token=Object.freeze({id,session:performance.now()});const host=$('.cx70-scene',sector),im=document.createElement('iframe');frame=im;im.title=id===19?'Świąteczny Stack Tower':'Świąteczny Flow Free';
  let html=new TextDecoder().decode(Uint8Array.from(atob(NEXUS_ARCADE585_SOURCE),c=>c.charCodeAt(0)));
  const festive='<style>body{background:radial-gradient(ellipse at top,#2d536a,#101b30)!important;color:#eff8ff!important}header, .f-head{border-color:#d6bb81!important}button{border-color:#b3cfe0!important}#host{color:#f3d89e!important}</style>';
- html=html.replace('</head>',festive+'</head>');im.srcdoc=html;
+ html=html.replace('<html lang="pl">','<html lang="pl" data-cx77="season">').replace('</head>',festive+'</head>');im.srcdoc=html;
  im.onload=()=>{if(frame!==im)return;try{const api=im.contentWindow.arcade;api.setHostActive(true,'training');api.start(id===19?'stack':'flow');update()}catch(e){UI.showError(e.message)}};
  host.prepend(im);poll=setInterval(tick,250);
 }
@@ -38,5 +76,5 @@ function open(kind,index=0){if(!['arena','arcade'].includes(kind))return;stop();
 }
 sector.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-close'))sector.close();else if(b.dataset.sectorIndex!==undefined)open(sector.dataset.kind,Number(b.dataset.sectorIndex));else if(b.hasAttribute('data-cx70-arcade-reward')&&arcadeId)UI.openPuzzle(arcadeId)});
 sector.addEventListener('close',()=>{stop();zone=null});sector.addEventListener('cancel',e=>{e.preventDefault();sector.close()});
-return Object.freeze({open,update,proof,inspect:()=>({zone,arcadeId,arcade:snapshot()})});
+return Object.freeze({open,update,proof,report,canAccess,foundIds,inspect:()=>({zone,arcadeId,arcade:snapshot(),secrets:arcStore.inspect()})});
 })();

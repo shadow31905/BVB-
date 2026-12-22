@@ -3,7 +3,7 @@ import base64,hashlib,re,json
 root=Path(__file__).resolve().parent
 p=root/'BVB_NEXUS_V61_WEB_P06_1_PROFILE.html'
 s=p.read_bytes().decode('utf-8')
-shell=(root/'arcade-stage1.html').read_text(encoding='utf-8').replace('/*CORE*/',(root/'stack-tower.js').read_text(encoding='utf-8')).replace('/*COOKIEUI*/',(root/'cookie-ui.html').read_text(encoding='utf-8')).replace('/*COOKIECORE*/',(root/'cookie-works.js').read_text(encoding='utf-8'))
+shell=(root/'arcade-stage1.html').read_text(encoding='utf-8').replace('/*CX77*/',(root/'christmas-arcade77.js').read_text(encoding='utf-8')).replace('/*CORE*/',(root/'stack-tower.js').read_text(encoding='utf-8')).replace('/*COOKIEUI*/',(root/'cookie-ui.html').read_text(encoding='utf-8')).replace('/*COOKIECORE*/',(root/'cookie-works.js').read_text(encoding='utf-8'))
 levels=[]
 for pack in ('classic','obstacles','bridges','portals'):
     group=json.loads((root/f'flow-levels-{pack}.json').read_text(encoding='utf-8'))
