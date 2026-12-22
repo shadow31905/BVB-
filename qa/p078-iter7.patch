@@ -1,0 +1,45 @@
+--- a/christmas-orbit.py
++++ b/christmas-orbit.py
+@@ -16,5 +16,10 @@
+ swap("function open(){if(document.body.classList.contains('match-active')||dialog.open)return;window.NexusChristmasTransit.enter(prepareEvent,()=>{if(!dialog.open)dialog.showModal()});}", """function openLegacy(id){if(!['path','shop','expedition'].includes(id)||dialog.open)return;tab=id;prepareEvent();dialog.showModal();}
+  function open(){if(document.body.classList.contains('match-active')||dialog.open||window.NexusChristmasOrbit.inspect().open)return;window.NexusChristmasTransit.enter(context=>window.NexusChristmasOrbit.prepare({openLegacy},context),()=>window.NexusChristmasOrbit.show());}""")
+ swap("dialog.addEventListener('close',()=>{if(!hub.hidden)window.NexusChristmasTransit.leave()});","dialog.addEventListener('close',()=>{});")
++# Both seasonal dialogs are opaque, fullscreen, and own their rendering loops.
++# Leave the underlying hub state untouched; skip invisible canvas work only.
++covered="(document.getElementById('cxOrbit')?.open||document.getElementById('cxTransit')?.open)"
++swap("if(panel.hidden||hub.hidden||!stage.clientWidth||!g)return;", "if(panel.hidden||hub.hidden||"+covered+"||!stage.clientWidth||!g)return;")
++swap("if($('#hub').hidden||document.documentElement.dataset.quality==='low'||now-last<32)return;", "if($('#hub').hidden||"+covered+"||document.documentElement.dataset.quality==='low'||now-last<32)return;")
+ target.write_text(s,encoding='utf-8')
+ print('Christmas 2.0 orbital menu integrated; existing seasonal content retained.')
+--- /dev/null
++++ b/tests/christmas-orbit-p078-occlusion.py
+@@ -0,0 +1,29 @@
++"""Check real full-game canvas occlusion and resumption, no gameplay mocks."""
++from pathlib import Path
++import functools,http.server,json,threading,os
++from playwright.sync_api import sync_playwright
++root=Path(__file__).resolve().parents[1]
++entry=json.loads((root/'current.json').read_text())['entry'];out=root/'p078-evidence';out.mkdir(exist_ok=True)
++class Quiet(http.server.SimpleHTTPRequestHandler):
++ def log_message(self,*args):pass
++server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Quiet,directory=str(root)))
++threading.Thread(target=server.serve_forever,daemon=True).start()
++results={}
++try:
++ with sync_playwright() as pw:
++  b=pw.chromium.launch(args=['--no-sandbox','--disable-dev-shm-usage']);p=b.new_page(viewport={'width':1280,'height':720});p.set_default_timeout(20000)
++  p.add_init_script('''()=>{const counters={main:0,hub:0};window.__occlusionTest=counters;for(const name of ['drawImage','putImageData']){const fn=CanvasRenderingContext2D.prototype[name];CanvasRenderingContext2D.prototype[name]=function(...args){const c=this.canvas;if(c.closest('#orbit61'))counters.main++;else if(c.classList.contains('v22canvas'))counters.hub++;return fn.apply(this,args)}}}''')
++  p.goto(f'http://127.0.0.1:{server.server_port}/{entry}',wait_until='load',timeout=120000);p.locator('.nxintro').wait_for(state='hidden',timeout=60000);p.locator('#orbit61 .o61-stage').wait_for(state='visible',timeout=60000);p.locator('#nx57Boot').wait_for(state='hidden',timeout=20000)
++  def sample(name):
++   p.evaluate('Object.assign(window.__occlusionTest,{main:0,hub:0})');p.wait_for_timeout(650);x=p.evaluate('({...window.__occlusionTest})');results[name]=x;print(name,x,flush=True);return x
++  assert sample('main-visible')['main']>0
++  p.locator('#orbit61 [data-planet=event]').click();p.locator('#cxOrbit[open]').wait_for(timeout=25000)
++  assert sample('event-map-covered')=={'main':0,'hub':0}
++  p.locator('#cxOrbit [data-xo-planet=campaign]').click();p.locator('#cxOrbit .xo78-viewport[data-asset=raster]').wait_for(timeout=20000)
++  assert sample('event-inspection-covered')=={'main':0,'hub':0}
++  p.set_viewport_size({'width':1100,'height':700});p.wait_for_timeout(300);assert sample('event-resize-covered')=={'main':0,'hub':0}
++  p.locator('#cxOrbit .xo-inspect [data-xo-close]').click();p.locator('#cxOrbit [data-xo-back]').click();p.locator('#cxOrbit[open]').wait_for(state='hidden');p.locator('#cxTransit[open]').wait_for(state='hidden',timeout=25000)
++  assert sample('main-resumed')['main']>0
++  print('PASS 5/5 native background render guard checks',flush=True);b.close()
++finally:
++ server.shutdown();(out/'occlusion.json').write_text(json.dumps(results,indent=2))
