@@ -1,0 +1,26 @@
+name: Export exact P07.20 filmed build
+on:
+  push:
+    branches: [export-p0720-film-exact]
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 2de93deb0085b32d4491dadd3b91559176fc6396
+      - run: |
+          python3 build_current.py
+          echo 'e3b81a898e5de79b6452838cd46136551abb59af303fe0dfde96e011ffefdd2f  BVB_NEXUS_V61_WEB_P06_1_PROFILE.html' | sha256sum -c -
+          mkdir -p export
+          cp BVB_NEXUS_V61_WEB_P06_1_PROFILE.html export/NEXUS_P0720_Christmas.html
+          cp build-info.json export/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NEXUS-P0720-exact-filmed-build
+          path: export/
+          compression-level: 6
+          if-no-files-found: error
+          retention-days: 7
