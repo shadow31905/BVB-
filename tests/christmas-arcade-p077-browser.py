@@ -142,5 +142,23 @@ try:
   assert p.evaluate('NexusChristmasSectors70.canAccess(19)&&NexusChristmasSectors70.canAccess(20)')
   assert not errors,errors
   print('PASS P07.7 actual Flow board progress, touch discovery before completion, reset changes contact, persisted clue, full solve and no duplicate on reload',flush=True)
+  # The ordinary Arcade uses the same native bundle without the seasonal opt-in.
+  attempts=saved()['attempts']
+  p.locator('#orbit61 [data-planet=arcade]').click(timeout=15000)
+  normal=p.frame_locator('.ngarcframe')
+  normal.locator('[data-game=stack]').click(timeout=15000)
+  normal.locator('#canvas').wait_for()
+  assert normal.locator('#canvas').evaluate("()=>typeof NexusChristmasArcade77==='undefined'")
+  normal.locator('#menu').click()
+  normal.locator('[data-game=flow]').click(timeout=15000)
+  normal.locator('[data-flevel="classic-001"]').click()
+  normal.locator('#f-board').wait_for()
+  assert normal.locator('#f-board').evaluate("()=>typeof NexusChristmasArcade77==='undefined'")
+  assert not normal.locator('#cx77-flow-review').is_visible()
+  assert not normal.locator('#cx77-flow-result').is_visible()
+  assert saved()['attempts']==attempts
+  assert p.evaluate('NexusChristmasGifts69.inspect().claimed')==[19,20]
+  assert not errors,errors
+  print('PASS P07.7 ordinary native Arcade remains non-seasonal; no hidden markers, altered attempts or duplicate rewards',flush=True)
   b.close()
 finally:server.shutdown()
