@@ -1,0 +1,25 @@
+name: NEXUS P07.6 performance diagnosis
+on:
+  push:
+    branches: [christmas-p076-performance-qa]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 -m py_compile tests/christmas-p076-profile.py
+          python3 build_current.py
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - run: python3 tests/christmas-p076-profile.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: p076-performance-profile
+          path: christmas-p070-evidence/
+          if-no-files-found: ignore
