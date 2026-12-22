@@ -5,12 +5,18 @@ const UI=window.NexusChristmasGiftUI70,R=NexusChristmasGiftRuntime69,V=window.Ne
 const $=(s,e=document)=>e.querySelector(s),sector=document.createElement('dialog');sector.id='cx70Sector';sector.setAttribute('aria-label','Świąteczne sektory NEXUS');document.body.append(sector);
 let frame=null,poll=0,arcadeId=0,token=null,zone=null,borderRaf=0;
 const maps=[2,5,3,8],names=['Lodowa Cytadela','Zapomniana Świątynia','Anomalia Kosmiczna','Fabryka Mechaniczna'];
+const hints=[
+ ['Gdy lodowa osłona oddaje energię, jeden wzór przestaje być symetryczny.','Trzy kreski zapamiętują rytm zdolności. Zatrzymaj na nich palec lub kursor.'],
+ ['Czas wyciera kamień, lecz nie wszystkie ślady jednakowo.','Dwa krótkie dotknięcia budzą ornament po starciu kulek.'],
+ ['Nie każdy błysk pierścienia należy do tej samej melodii.','Energia zdolności może ujawnić przerwany obwód. Przytrzymaj jego detal.'],
+ ['Po zderzeniu dwie połowy szwu stają się jednym znakiem. Zbadaj go dwukrotnie.']
+];
 function paintArena(cv,index){const mapId=maps[index],w=new BVB.World(2026+index,{mapId,manual:true});const c=cv.getContext('2d');cv.width=960;cv.height=500;renderMap(c,mapId,w.polygon(),0,w.mapFields(),w.blocks(),w);c.save();c.strokeStyle='#c6ebf0';c.lineWidth=3;c.globalAlpha=.72;const pts=w.polygon();c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.stroke();for(let i=0;i<24;i++){let x=30+(i*137)%900,y=20+(i*67)%460;c.fillStyle='#e2f4ff';c.globalAlpha=.32;c.beginPath();c.arc(x,y,1+i%3,0,Math.PI*2);c.fill()}c.restore();return w.polygon()}
 function mountArena(host,index){
  const poly=paintArena($('canvas',host),index),H=window.NexusChristmasArenaHiding74,geometry=H.layout(index,poly);
  host.cx74Arena=geometry;const layer=document.createElement('canvas');layer.width=960;layer.height=500;layer.dataset.cx74Border='';layer.setAttribute('aria-hidden','true');layer.style.pointerEvents='none';host.append(layer);
  const c=layer.getContext('2d');let last=-Infinity;const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches||!state.settings.animations;
- function paint(now){if(!sector.open||!layer.isConnected)return;if(now-last>=66){c.clearRect(0,0,960,500);H.paint(c,geometry,now/1000,reduced);last=now}if(!reduced)borderRaf=requestAnimationFrame(paint)}
+ function paint(now){if(!sector.open||!layer.isConnected)return;if(now-last>=66){c.clearRect(0,0,960,500);H.paint(c,{...geometry,slots:geometry.slots.map(slot=>({...slot,id:null}))},now/1000,reduced);last=now}if(!reduced)borderRaf=requestAnimationFrame(paint)}
  paint(performance.now());
 }
 function stop(){if(borderRaf)cancelAnimationFrame(borderRaf);borderRaf=0;if(poll)clearInterval(poll);poll=0;if(frame){try{frame.contentWindow.arcade?.setHostActive(false,'training')}catch{}frame.remove()}frame=null;arcadeId=0;token=null}
@@ -26,7 +32,7 @@ function openArcade(id){stop();arcadeId=id;token=Object.freeze({id,session:perfo
  host.prepend(im);poll=setInterval(tick,250);
 }
 function open(kind,index=0){if(!['arena','arcade'].includes(kind))return;stop();zone=kind+'-'+(index+1);let arc=kind==='arcade';
- sector.innerHTML='<div class="cx70-shell">'+UI.head(arc?'Świąteczne Arcade':'Świąteczne areny','NEXUS · EKSPLORACJA PRZED RUNDĄ')+'<div class="cx70-sector-tabs">'+Array.from({length:arc?2:4},(_,j)=>'<button data-sector-index="'+j+'" aria-current="'+(j===index)+'">'+esc(arc?['I · Stack Tower','II · Flow Free'][j]:['I · Lód','II · Świątynia','III · Kosmos','IV · Fabryka'][j])+'</button>').join('')+'</div><div class="cx70-scene '+(arc?'cx70-arcade-scene':'')+'" data-cx70-zone="'+zone+'">'+(arc?'':'<canvas></canvas>')+'</div><div class="cx70-note" data-cx70-sector-status>'+esc(arc?'Zadanie sezonowe':names[index]+' · podgląd rzeczywistej areny NEXUS; zbadaj elementy jej konstrukcji.')+'</div>'+(arc?'<button data-cx70-arcade-reward disabled>Zbadaj nagrodę</button>':'')+'<div class="cx70-counter" data-cx70-sector-counter></div></div>';
+ sector.innerHTML='<div class="cx70-shell">'+UI.head(arc?'Świąteczne Arcade':'Świąteczne areny','NEXUS · EKSPLORACJA PRZED RUNDĄ')+'<div class="cx70-sector-tabs">'+Array.from({length:arc?2:4},(_,j)=>'<button data-sector-index="'+j+'" aria-current="'+(j===index)+'">'+esc(arc?['I · Stack Tower','II · Flow Free'][j]:['I · Lód','II · Świątynia','III · Kosmos','IV · Fabryka'][j])+'</button>').join('')+'</div><div class="cx70-scene '+(arc?'cx70-arcade-scene':'')+'" data-cx70-zone="'+zone+'">'+(arc?'':'<canvas></canvas>')+'</div><div class="cx70-note" data-cx70-sector-status>'+esc(arc?'Zadanie sezonowe':names[index]+' · podgląd konstrukcji. Odkrywanie sekretów odbywa się wyłącznie w rzeczywistych rundach.')+'</div>'+(arc?'<button data-cx70-arcade-reward disabled>Zbadaj nagrodę</button>':'<section class="cx70-note" data-cx76-preview-hints><b>Wskazówki z areny</b><ul>'+hints[index].map(h=>'<li>'+esc(h)+'</li>').join('')+'</ul></section>')+'<div class="cx70-counter" data-cx70-sector-counter></div></div>';
  sector.dataset.kind=kind;if(!sector.open)sector.showModal();const host=$('.cx70-scene',sector);if(arc)openArcade(index===0?19:20);else{try{mountArena(host,index)}catch(e){UI.showError('Nie udało się wyrenderować areny: '+e.message)}}
  UI.mount(host,zone);UI.counter($('[data-cx70-sector-counter]',sector));UI.sync();
 }

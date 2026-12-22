@@ -24,6 +24,8 @@ jobs:
           node --check christmas-hiding-arena.js
           node --check christmas-expedition-art75.js
           node --check christmas-rounds76.js
+          node --check christmas-round-panel76.js
+          python3 -m py_compile tests/christmas-gifts-p070-browser.py tests/christmas-rounds-p076-browser.py tests/christmas-rounds-p076-recovery.py
           node --test tests/christmas-assets-p070.cjs tests/christmas-gifts-p069.cjs tests/christmas-hiding-p074.cjs tests/christmas-hiding-arena.cjs tests/christmas-art-p075.cjs tests/christmas-rounds-p076.cjs
           node tests/christmas-workshop-core.cjs
           python3 build_current.py

@@ -114,32 +114,75 @@ try:
   close_expedition()
   open_sector('modes')
   p.locator('#cx70Sector[open]').wait_for()
-  def verify_wall(index,count):
-   layer=p.locator('#cx70Sector [data-cx74-border]')
-   assert layer.count()==1
+  # Previews retain the actual arena render and riddles, but cannot discover or award anything.
+  previous=inspect()
+  for i in range(4):
+   if i:p.locator('#cx70Sector [data-sector-index="'+str(i)+'"]').click()
    host=p.locator('#cx70Sector .cx70-scene')
-   assert host.locator('[data-cx74-natural]').count()==count
-   assert host.locator('[data-cx74-natural] svg, [data-cx74-natural][title]').count()==0
+   layer=host.locator('[data-cx74-border]')
+   assert layer.count()==1
+   assert host.locator('[data-cx70-object]').count()==0
+   assert p.locator('#cx70Sector [data-cx76-preview-hints] li').count()==(1 if i==3 else 2)
    assert layer.evaluate('(c)=>c.getContext("2d").getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===3&&v>0)')
-   host.screenshot(path=str(out/('p074-arena-'+str(index)+'.png')))
-  verify_wall(1,2)
-  open_gift(12);action('inspect-edge');claim(12)
-  open_gift(13)
-  for i in range(3):action('activate-symbol',i)
-  claim(13)
-  p.locator('#cx70Sector [data-sector-index="1"]').click()
-  verify_wall(2,2)
-  open_gift(14);action('inspect-ornament');claim(14)
-  open_gift(15);rotate([2,1,0]);claim(15)
-  p.locator('#cx70Sector [data-sector-index="2"]').click()
-  verify_wall(3,2)
-  open_gift(16);sequence([1,2,0]);claim(16)
-  open_gift(17);action('inspect-zone',0);action('inspect-zone',1);sequence([2,0,1,3]);claim(17)
-  p.locator('#cx70Sector [data-sector-index="3"]').click()
-  verify_wall(4,1)
-  open_gift(18);action('inspect-half',0);action('inspect-half',1);action('join');claim(18)
-  p.screenshot(path=str(out/'arena.png'))
+   host.screenshot(path=str(out/('p076-preview-'+str(i+1)+'.png')))
+   host.click(position={'x':40,'y':40})
+   assert not p.locator('#cx70Puzzle[open]').count()
+   assert inspect()==previous
   p.locator('#cx70Sector header [data-close]').click()
+  leave()
+  perf=[]
+  def round_action(a,index=None):
+   q='#cx76RoundPanel [data-action="'+a+'"]'
+   if index is not None:q+='[data-index="'+str(index)+'"]'
+   p.locator(q).click()
+  def round_discover(i,gesture,map_id):
+   p.wait_for_function("(id)=>NexusChristmasRounds76.inspect().current?.frame.map==="+str(map_id)+"&&NexusChristmasRounds76.inspect().current?.active.includes(id)",arg=i,timeout=45000)
+   c=p.locator('#fightCanvas')
+   c.scroll_into_view_if_needed()
+   q=p.evaluate('NexusChristmasRounds76.inspect().current')
+   z=q['targets'][str(i)];m=q['camera'];box=c.bounding_box()
+   x=box['x']+(z['x']*m['sx']+m['x'])*box['width']/960
+   y=box['y']+(z['y']*m['sy']+m['y'])*box['height']/500
+   if gesture=='hold':
+    p.mouse.move(x,y);p.mouse.down();p.wait_for_timeout(520);p.mouse.up()
+   elif gesture=='double':
+    p.mouse.click(x,y);p.wait_for_timeout(140);p.mouse.click(x,y)
+   else:p.mouse.click(x,y)
+   p.wait_for_function("(id)=>NexusChristmasRounds76.has(id)",arg=i,timeout=15000)
+   print('PASS native round discovery '+str(i),flush=True)
+  plans=[(2,[(12,'tap'),(13,'hold')]),(5,[(14,'tap'),(15,'double')]),(3,[(16,'tap'),(17,'hold')]),(8,[(18,'double')])]
+  for map_id,items in plans:
+   p.evaluate("(map)=>NexusQueueTraining({a:'fire',b:'ice',map,va:1,vb:1,speed:1,cd:1,hp:1,damage:1,move:1,infinite:true,seed:7612+map})",map_id)
+   p.wait_for_function("window.Nexus60?.session?.match?.phase==='aim'",timeout=60000)
+   assert p.evaluate('Nexus60.session.world.mapId')==map_id
+   p.locator('#fightStart').click()
+   for i,gesture in items:round_discover(i,gesture,map_id)
+   perf.append({'map':map_id,**p.evaluate('NexusChristmasRounds76.performanceStats()')})
+   p.locator('#matchQuit').click()
+   p.locator('#orbit61 .o61-stage').wait_for(timeout=60000)
+   for i,gesture in items:
+    p.locator('#cx71ReturnGifts [data-returned-gift="'+str(i)+'"]').click()
+    panel=p.locator('#cx76RoundPanel');assert panel.is_visible()
+    if i==12:round_action('inspect-edge')
+    if i==13:
+     for j in range(3):round_action('activate-symbol',j)
+    if i==14:round_action('inspect-ornament')
+    if i==15:
+     for j,n in enumerate([2,1,0]):
+      for _ in range(n):round_action('rotate',j)
+    if i==16:
+     for j in [1,2,0]:round_action('press',j)
+    if i==17:
+     round_action('inspect-zone',0);round_action('inspect-zone',1)
+     for j in [2,0,1,3]:round_action('press',j)
+    if i==18:
+     round_action('inspect-half',0);round_action('inspect-half',1);round_action('join')
+    panel.locator('[data-cx76-collect]').click();claim(i)
+  assert sorted(map(int,p.evaluate("Object.keys(NexusChristmasRounds76.inspect().saved.found)")))==list(range(12,19))
+  (out/'p076-native-frame-metrics.json').write_text(json.dumps(perf,indent=2))
+  print('Native fight paint intervals: '+json.dumps(perf),flush=True)
+  assert all(m['samples']>0 and m['fps']>0 for m in perf)
+  enter()
   open_sector('arcade')
   click_obj(19)
   f=p.locator('#cx70Sector iframe').element_handle().content_frame()
