@@ -3,11 +3,11 @@
 'use strict';
 const sites=Object.freeze([
  {id:'o1',zone:'orbit',x:8,y:25,name:'Lodowy lampion',detail:'Świąteczna Orbita · lewy górny obszar',color:'#9de0eb',kind:0},
- {id:'e1',zone:'expedition',x:8,y:47,name:'Zimowa latarenka',detail:'Ekspedycja · przy lewej krawędzi wioski',color:'#ffd28d',kind:1},
+ {id:'e1',zone:'expedition',x:153/8,y:204/5,name:'Zimowa latarenka',detail:'Ekspedycja · jedna z latarni przy ścieżkach',color:'#ffd28d',kind:1},
  {id:'o2',zone:'orbit',x:92,y:30,name:'Fioletowy kryształ',detail:'Świąteczna Orbita · prawa górna część',color:'#c6a9ec',kind:2},
- {id:'e2',zone:'expedition',x:62,y:69,name:'Śnieżny kryształ',detail:'Ekspedycja · nad rzeką',color:'#a7e4f0',kind:2},
+ {id:'e2',zone:'expedition',x:480/8,y:365/5,name:'Śnieżny kryształ',detail:'Ekspedycja · zamarznięte kamienie na brzegu rzeki',color:'#a7e4f0',kind:2},
  {id:'o3',zone:'orbit',x:9,y:79,name:'Złota gwiazdka',detail:'Świąteczna Orbita · lewa dolna część',color:'#efcd8a',kind:3},
- {id:'e3',zone:'expedition',x:92,y:91,name:'Złoty lampion',detail:'Ekspedycja · przy dolnej krawędzi lasu',color:'#edbc87',kind:1}
+ {id:'e3',zone:'expedition',x:748/8,y:443/5,name:'Złoty lampion',detail:'Ekspedycja · miejsce pozostaje tajemnicą',color:'#edbc87',kind:1}
 ].map(Object.freeze)),ids=sites.map(s=>s.id),KEY='bvb.qa.remaster.v35.nexus-test.christmas.workshop.secrets.v1';
 function clean(raw){raw=raw&&typeof raw==='object'?raw:{};const valid=x=>Array.isArray(x)?[...new Set(x.filter(v=>ids.includes(v)))]:[];const spawned=valid(raw.spawned),found=valid(raw.found).filter(v=>spawned.includes(v));return {spawned,found}}
 function next(s){return sites.find(v=>!s.spawned.includes(v.id))||sites.find(v=>!s.found.includes(v.id))||null}
@@ -35,7 +35,7 @@ function clue(plan,host){host.innerHTML='';const view=document.createElement('di
  if(!plan){caption.textContent='Wszystkie sześć sekretów zostało odnalezionych';return}
  // Expedition uses a crop of the identical actual scene. Orbit uses a map of
  // the real three ornaments, at the same normalized positions as the menu.
- if(plan.zone==='expedition'&&root.NexusChristmasExpeditionUI?.scene){view.innerHTML=root.NexusChristmasExpeditionUI.scene();const svg=view.querySelector('svg'),x=plan.x*8,y=plan.y*5,w=220,h=138,l=Math.max(0,Math.min(800-w,x-w/2)),top=Math.max(0,Math.min(500-h,y-h/2));svg.setAttribute('viewBox',[l,top,w,h].join(' '));svg.insertAdjacentHTML('beforeend','<g transform="translate('+(x-20)+' '+(y-20)+')">'+art(plan,false).replace('viewBox="0 0 40 40"','width="40" height="40" viewBox="0 0 40 40"')+'</g><circle cx="'+x+'" cy="'+y+'" r="26" fill="none" stroke="#fff1b1" stroke-width="1.5" stroke-dasharray="3 3"/>')}
+ if(plan.zone==='expedition'&&root.NexusChristmasExpeditionUI?.scene){view.innerHTML=root.NexusChristmasExpeditionUI.scene();const svg=view.querySelector('svg'),x=plan.x*8,y=plan.y*5,w=220,h=138,l=Math.max(0,Math.min(800-w,x-w/2)),top=Math.max(0,Math.min(500-h,y-h/2));svg.setAttribute('viewBox',[l,top,w,h].join(' '));if(!root.NexusChristmasHiding74)svg.insertAdjacentHTML('beforeend','<g transform="translate('+(x-20)+' '+(y-20)+')">'+art(plan,false).replace('viewBox="0 0 40 40"','width="40" height="40" viewBox="0 0 40 40"')+'</g><circle cx="'+x+'" cy="'+y+'" r="26" fill="none" stroke="#fff1b1" stroke-width="1.5" stroke-dasharray="3 3"/>')}
  else if(root.NexusChristmasOrbit?.clueScene){view.innerHTML=root.NexusChristmasOrbit.clueScene(plan,art(plan,false))}
  else{view.innerHTML=art(plan,false)}
  caption.textContent=plan.name;const small=document.createElement('small');small.textContent=plan.detail;caption.append(small);

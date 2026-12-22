@@ -6,16 +6,16 @@ const $=(s,e=document)=>e.querySelector(s),all=(s,e=document)=>[...e.querySelect
 const reduced=()=>!state.settings.animations||matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clues=[
  ['Świąteczna Orbita','Błękitny płatek ma trzy szczeliny.','Lewy górny obszar.'],
- ['Ekspedycja','Światło wydobywa to, czego nie widać.','Lewa krawędź wioski.'],
+ ['Ekspedycja','Światło wydobywa to, czego nie widać.','Jedna z latarni ma asymetryczną przesłonę.'],
  ['Świąteczna Orbita','Barwy kryształu muszą tworzyć jedną smugę.','Prawy górny obszar.'],
- ['Ekspedycja','Lód ma kilka warstw.','Brzeg rzeki.'],
+ ['Ekspedycja','Lód ma kilka warstw.','Wśród zamarzniętych kamieni na brzegu szukaj warstw szronu.'],
  ['Świąteczna Orbita','Pięć promieni wskazuje wzór.','Lewy dolny obszar.'],
  ['Pięć fragmentów w różnych sektorach','Połącz znalezione symbole. Lokalizacja pozostaje tajemnicą.'],
- ['Ekspedycja','Jedna deska nie pasuje do reszty.','Drewniany most.'],
- ['Ekspedycja','Osiem dźwięków. Przypomnij sobie tablicę.','Dzwonnica.'],
- ['Ekspedycja','Trzy tropy prowadzą pod najwyższe drzewo.','Zaspy w lesie.'],
- ['Ekspedycja','Etykiety skrzyń wskazują kolejność.','Pracownia ozdób.'],
- ['Ekspedycja','Trzy wskazówki i pięć punktów nieba.','Kopuła obserwatorium.'],
+ ['Ekspedycja','Jedna deska nie pasuje do reszty.','Mocowanie w przęśle mostu jest przesunięte.'],
+ ['Ekspedycja','Osiem dźwięków. Przypomnij sobie tablicę.','Zbadaj dzwon w otworze wieży.'],
+ ['Ekspedycja','Trzy tropy prowadzą pod najwyższe drzewo.','Śnieg przy jego korzeniach układa się inaczej.'],
+ ['Ekspedycja','Etykiety skrzyń wskazują kolejność.','Jedna skrzynia przed pracownią ma odmienną etykietę.'],
+ ['Ekspedycja','Trzy wskazówki i pięć punktów nieba.','Zbadaj mocowanie teleskopu przy obserwatorium.'],
  ['Arena I','Jeden fragment obramowania pulsuje.','Lewa dolna krawędź.'],
  ['Arena I','Trzy znaki tworzą komplet.','Prawy górny rejon.'],
  ['Arena II','Ozdoba różni się od pozostałych.','Lewy górny rejon.'],
@@ -44,17 +44,18 @@ function mount(host,zone){if(!host)return;host.dataset.cx70Host=zone;refreshHost
 function refreshHost(host,zone){
  const s=st();for(const id of Object.keys(locations).map(Number)){
   const [x,y,z]=locations[id];if(z!==zone)continue;
+  const natural=zone==='expedition'?window.NexusChristmasHiding74?.sites[id]:null;
   let el=host.querySelector('[data-cx70-object="'+id+'"]');
   const claimed=s.claimed.includes(id),visible=id!==6||spawned(6)&&!R.missing(6).length&&finalAligned();
   if(!visible){el?.remove();continue}
-  if(!el){el=document.createElement('button');el.type='button';el.className='cx70-object';el.dataset.cx70Object=id;el.dataset.id=id;el.style.left=x+'%';el.style.top=y+'%';el.innerHTML=Art.ornament(id);el.onclick=()=>{
+  if(!el){el=document.createElement('button');el.type='button';el.className='cx70-object';el.dataset.cx70Object=id;el.dataset.id=id;el.style.left=x+'%';el.style.top=y+'%';if(natural){const a=window.NexusChristmasHiding74.position(id);el.classList.add('cx74-natural');el.style.width=a.w+'%';el.style.height=a.h+'%';el.setAttribute('data-cx74-natural','');el.innerHTML=''}else el.innerHTML=Art.ornament(id);el.onclick=()=>{
     if(id>6)try{R.discover(id)}catch(e){showError('Nie zapisano odkrycia: '+e.message)}
     if(id===6&&!st().revealed.includes(6)){try{const r=R.act(6,{type:'inspect-cache'});if(r.ok)R.reveal(6)}catch(e){return showError(e.message)}}
     if(id===19&&!R.progress(19).symbol){try{const r=R.act(19,{type:'discover-symbol'});if(r.ok)tone('win',19);window.NexusChristmasSectors70?.update()}catch(e){showError(e.message)}return}
     if(id===20&&!R.progress(20).completed){window.NexusChristmasSectors70?.update();return}
     openPuzzle(id);
    };host.append(el)}
-  el.disabled=claimed||!spawned(id);el.title=claimed?'Odkryto':id===6?'Zbadaj lampion':g(id).name;el.setAttribute('aria-label',claimed?'Odkryto '+g(id).name:'Zbadaj '+g(id).name);el.dataset.revealed=String(s.revealed.includes(id)&&!claimed);
+  el.disabled=claimed||!spawned(id);if(natural){el.removeAttribute('title');el.setAttribute('aria-label','Zbadaj: '+natural.label)}else{el.title=claimed?'Odkryto':id===6?'Zbadaj lampion':g(id).name;el.setAttribute('aria-label',claimed?'Odkryto '+g(id).name:'Zbadaj '+g(id).name)}el.dataset.revealed=String(s.revealed.includes(id)&&!claimed);
  }
 }
 function counter(host){if(!host||host.querySelector('[data-cx70-counter]'))return;const el=document.createElement('span');el.className='cx70-counter';el.dataset.cx70Counter='';el.innerHTML='<span data-cx70-count></span><button class="cx70-btn" data-cx70-history>Archiwum odkryć</button>';el.querySelector('button').onclick=showArchive;host.prepend(el)}

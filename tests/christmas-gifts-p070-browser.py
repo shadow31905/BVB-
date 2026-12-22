@@ -86,6 +86,12 @@ try:
   open_gift(3);rotate([2,0,1]);claim(3)
   open_gift(5);rotate([1,3,0,2,1]);claim(5)
   expedition()
+  scene=p.locator('#cxExpedition .cx-map [data-cx74-landscape]')
+  assert scene.locator('[data-cx74-feature]').count()==8
+  assert scene.locator('path').count()>170
+  assert p.locator('#cxExpedition .cx-map [data-cx74-natural] svg').count()==0
+  p.locator('#cxExpedition .cx-map').screenshot(path=str(out/'p074-expedition-before.png'))
+  scenery=scene.inner_html()
   open_gift(2);progress(0,2);action('light');progress(1,2);close_puzzle()
   open_gift(2);progress(1,2);action('inspect-shadow');claim(2)
   open_gift(4)
@@ -97,7 +103,10 @@ try:
   p.locator('#cxExpedition [data-cx="clue:bells"]').click()
   open_gift(8);sequence([0,0,0,0,0,0,0,0]);assert not p.locator('#cx70Puzzle [data-claim]').count();action('reset');sequence([0,4,2,6,1,7,3,5]);claim(8)
   open_gift(10);sequence([2,0,1]);claim(10)
+  assert scene.inner_html()==scenery
   assert not p.locator('[data-cx70-object="6"]').count()
+  p.locator('#cxExpedition .cx-map').screenshot(path=str(out/'p074-expedition-after.png'))
+  print('PASS P07.4 natural expedition scenery remains unchanged after claiming; no overlay gift icons',flush=True)
   close_expedition()
   open_sector('modes')
   p.locator('#cx70Sector[open]').wait_for()

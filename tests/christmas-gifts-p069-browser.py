@@ -31,6 +31,11 @@ try:
    p.locator('#cxOrbit [data-xo-planet=puzzles]').click()
    p.locator('#cxOrbit [data-xo-open]').click()
    p.locator('#christmas59[open] #cxExpedition .cx-map').wait_for()
+   assert p.locator('#cxExpedition .cx-map [data-cx74-feature]').count()==8
+   assert p.locator('#cxExpedition .cx-map [data-cx74-natural] svg').count()==0
+   assert p.locator('#cxExpedition .cx-map [data-cx70-object="6"]').count()==0
+   p.locator('#cxExpedition .cx-map [data-cx70-object="7"]').click(trial=True)
+   assert p.locator('#cxExpedition .cx-map [data-cx74-natural][title]').count()==0
    p.locator('#christmas59 [data-c59=close]').click()
    p.locator('#cxOrbit [data-xo-back]').click()
    p.locator('#cxTransit').wait_for(state='hidden',timeout=15000)

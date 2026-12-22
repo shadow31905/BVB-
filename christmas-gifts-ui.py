@@ -9,7 +9,7 @@ def swap(a,b):
  if s.count(a)!=1:
   raise ValueError('Unexpected P07.0 anchor: '+repr(a[:140])+' count='+str(s.count(a)))
  s=s.replace(a,b,1)
-names=['christmas-gifts-art.js','christmas-puzzle-views.js','christmas-gifts-ui.js','christmas-gifts-sectors.js']
+names=['christmas-hiding-expedition.js','christmas-gifts-art.js','christmas-puzzle-views.js','christmas-gifts-ui.js','christmas-gifts-sectors.js']
 code='\n'.join((root/x).read_text(encoding='utf-8') for x in names)
 css=(root/'christmas-gifts-ui.css').read_text(encoding='utf-8')
 assert '</script' not in code.lower() and '</style' not in css.lower()

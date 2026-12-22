@@ -8,8 +8,8 @@ const colors=[
  ['#254d6e','#d1bcf8','#8cdce4'],['#515071','#d1d9e8','#e6b987'],['#407c92','#f4e2ad','#c4f1ff'],['#4d2e69','#83f7d8','#ff8baf'],['#263d5f','#ffd5a1','#b0c9ff']
 ];
 const locations={
- 1:[8,25,'orbit','o1','lampion'],2:[8,47,'expedition','e1','lantern'],3:[92,30,'orbit','o2','crystal'],4:[62,69,'expedition','e2','ice'],5:[9,79,'orbit','o3','star'],6:[92,91,'expedition','e3','gold'],
- 7:[19,72,'expedition',null,'bridge'],8:[39,24,'expedition',null,'bell'],9:[76,70,'expedition',null,'tree'],10:[57,42,'expedition',null,'crates'],11:[89,22,'expedition',null,'telescope'],
+ 1:[8,25,'orbit','o1','lampion'],2:[153/8,204/5,'expedition','e1','lantern'],3:[92,30,'orbit','o2','crystal'],4:[480/8,365/5,'expedition','e2','ice'],5:[9,79,'orbit','o3','star'],6:[748/8,443/5,'expedition','e3','gold'],
+ 7:[160/8,355/5,'expedition',null,'bridge'],8:[307/8,139/5,'expedition',null,'bell'],9:[607/8,365/5,'expedition',null,'tree'],10:[477/8,268/5,'expedition',null,'crates'],11:[723/8,121/5,'expedition',null,'telescope'],
  12:[15,80,'arena-1',null,'edge'],13:[86,24,'arena-1',null,'rune'],14:[18,24,'arena-2',null,'ornament'],15:[82,79,'arena-2',null,'ornaments'],16:[15,25,'arena-3',null,'rune'],17:[84,77,'arena-3',null,'cipher'],18:[84,24,'arena-4',null,'halves'],19:[94,8,'arcade-1',null,'symbol'],20:[91,9,'arcade-2',null,'symbol']
 };
 const snow=(x,y,r,col='#ddf7ff')=>'<g transform="translate('+x+' '+y+')">'+[0,60,120].map(a=>'<path transform="rotate('+a+')" d="M0 -'+r+'V'+r+' M-'+r*.3+' -'+r*.7+'L0 -'+r*.4+' '+r*.3+' -'+r*.7+' M-'+r*.3+' '+r*.7+'L0 '+r*.4+' '+r*.3+' '+r*.7+'" stroke="'+col+'" stroke-width="1.5" fill="none" stroke-linecap="round"/>').join('')+'</g>';
