@@ -34,7 +34,7 @@ swap("html.querySelector('.xo-bottom').prepend(count)}window.NexusChristmasSecre
 # Two already existing sectors had no open action in P06.8.
 swap("inspector.querySelector('[data-xo-open]').hidden=!s.legacy;", "inspector.querySelector('[data-xo-open]').hidden=!s.legacy&&!['modes','arcade'].includes(s.id);inspector.querySelector('[data-xo-open]').textContent=s.id==='modes'?'Otwórz świąteczne areny':s.id==='arcade'?'Otwórz świąteczne Arcade':'Otwórz sektor';if(['modes','arcade'].includes(s.id))inspector.querySelector('p').textContent=s.id==='modes'?'Cztery podglądy aren i ich sekretne dekoracje.':'Świąteczne wyzwania Stack Tower i Flow Free.';")
 swap("if(s?.legacy&&api){clearPanels();api.openLegacy(s.legacy)}", "if(s?.legacy&&api){clearPanels();api.openLegacy(s.legacy)}else if(s?.id==='modes'||s?.id==='arcade'){clearPanels();window.NexusChristmasSectors70.open(s.id==='modes'?'arena':'arcade')}")
-swap("})();window.NexusOrbit61=Orbit61;City60.mode=()=>Orbit61.show('orbit');", "})();window.NexusOrbit61=Orbit61;City60.mode=()=>Orbit61.show('orbit');\\nwindow.NexusChristmasGiftUI70.sync();")
+swap("window.NexusOrbit61=Orbit61;", "window.NexusOrbit61=Orbit61;window.NexusChristmasGiftUI70.sync();")
 tmp=p.with_suffix('.ui70.tmp')
 try:
  tmp.write_text(s,encoding='utf-8')
