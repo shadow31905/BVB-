@@ -1,6 +1,6 @@
 /* P07.0 native game binding; executed before Collection06 builds its roster map. */
 NexusChristmasAssets70.installCombat(BVB.World.prototype);
-const ChristmasCombatArt70=(()=>{
+window.ChristmasCombatArt70=(()=>{
  const A=NexusChristmasAssets70,oldProfile=combatProfile;
  combatProfile=function(id,v,bot=false,progress=true,scale=1){
   const cfg=BVB.roster.find(p=>p.id===id);
