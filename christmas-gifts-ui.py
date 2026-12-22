@@ -1,5 +1,5 @@
 from pathlib import Path
-import json
+import json,base64
 root=Path(__file__).resolve().parent
 cfg=json.loads((root/'current.json').read_text(encoding='utf-8'))
 p=root/cfg['entry']
@@ -11,6 +11,9 @@ def swap(a,b):
  s=s.replace(a,b,1)
 names=['christmas-expedition-art75.js','christmas-hiding-expedition.js','christmas-hiding-arena.js','christmas-gifts-art.js','christmas-arcade77.js','christmas-puzzle-views.js','christmas-gifts-ui.js','christmas-gifts-sectors.js','christmas-rounds76.js','christmas-round-panel76.js','christmas-replay76.js']
 code='\n'.join((root/x).read_text(encoding='utf-8') for x in names)
+rain=(root/'christmas-rain20.html').read_text(encoding='utf-8').replace('/*RAIN_CORE*/',(root/'christmas-rain20.js').read_text(encoding='utf-8'))
+assert '/*RAIN_CORE*/' not in rain
+code="const NEXUS_RAIN20_SOURCE='"+base64.b64encode(rain.encode()).decode('ascii')+"';\n"+code
 css=(root/'christmas-gifts-ui.css').read_text(encoding='utf-8')
 assert '</script' not in code.lower() and '</style' not in css.lower()
 swap('const ChristmasCore59=(()=>{',code+'\nconst ChristmasCore59=(()=>{')
