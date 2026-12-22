@@ -1,0 +1,165 @@
+name: NEXUS P07.8 — selection hotfix acceptance
+on:
+  push:
+    branches: [nexus-p078-selection-fix-20261222]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Apply exact reviewed candidate and verify build
+        run: |
+          set -euo pipefail
+          echo '8925bf0695f986bfdb6f1a2aa9f97bfec616027fd77d7b2a99641fd04257cf63  qa/p078-reviewed.patch' | sha256sum -c -
+          git apply --check qa/p078-reviewed.patch
+          git apply qa/p078-reviewed.patch
+          echo '2f63bec7011278747579de3a25b01a0eb0e57d233b0602b9453bd82ec4d6278f  qa/p078-iter4.patch' | sha256sum -c -
+          git apply --check qa/p078-iter4.patch
+          git apply qa/p078-iter4.patch
+          python3 qa/p078-selection-fix.py
+          python3 build_current.py
+          echo 'e77635be81845a9f92e5a42a649434297906c6ca0d57b8e48b0252c94d17f88c  BVB_NEXUS_V61_WEB_P06_1_PROFILE.html' | sha256sum -c -
+          python3 -c "import json,hashlib,pathlib; b=json.load(open('build-info.json')); p=pathlib.Path(b['entry']); assert p.stat().st_size==b['size'] and hashlib.sha256(p.read_bytes()).hexdigest()==b['sha256']; print(b)"
+      - name: Re-run node regression and renderer checks
+        run: |
+          set -euo pipefail
+          mkdir -p p078-evidence
+          node --test tests/*.cjs | tee p078-evidence/ci-node.log
+          python3 tests/christmas-orbit-p078-bundle.py | tee p078-evidence/ci-bundle.log
+          python3 -m pip install cairoSVG Pillow lxml
+          python3 tests/christmas-orbit-p078-art.py | tee p078-evidence/ci-art.log
+      - name: Browser prerequisites
+        if: success() || failure()
+        run: |
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - name: Native P07.8 browser acceptance
+        if: success() || failure()
+        run: |
+          set -o pipefail
+          python3 tests/christmas-orbit-p078-browser.py | tee p078-evidence/ci-browser.log
+      - name: Native frame pacing
+        if: success() || failure()
+        run: |
+          set -o pipefail
+          python3 qa/p078-fps.py | tee p078-evidence/ci-fps.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: P078-iter5-candidate-acceptance
+          path: |
+            p078-evidence/
+            build-info.json
+          retention-days: 7
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [orbit, gifts, rounds, arcade]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply exact patch and build
+        run: |
+          set -euo pipefail
+          echo '8925bf0695f986bfdb6f1a2aa9f97bfec616027fd77d7b2a99641fd04257cf63  qa/p078-reviewed.patch' | sha256sum -c -
+          git apply qa/p078-reviewed.patch
+          echo '2f63bec7011278747579de3a25b01a0eb0e57d233b0602b9453bd82ec4d6278f  qa/p078-iter4.patch' | sha256sum -c -
+          git apply --check qa/p078-iter4.patch
+          git apply qa/p078-iter4.patch
+          python3 qa/p078-selection-fix.py
+          python3 build_current.py
+          echo 'e77635be81845a9f92e5a42a649434297906c6ca0d57b8e48b0252c94d17f88c  BVB_NEXUS_V61_WEB_P06_1_PROFILE.html' | sha256sum -c -
+          python3 -c "import json,hashlib,pathlib; b=json.load(open('build-info.json')); p=pathlib.Path(b['entry']); assert p.stat().st_size==b['size'] and hashlib.sha256(p.read_bytes()).hexdigest()==b['sha256']; print(b)"
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - name: Existing native game regression
+        env:
+          GROUP: ${{ matrix.group }}
+        run: |
+          set -o pipefail
+          mkdir -p p078-evidence
+          case "$GROUP" in
+            orbit) scripts="christmas-orbit-browser.py christmas-expedition-browser.py sector-loading-expansion.py sector-loading-route.py";;
+            gifts) scripts="christmas-gifts-p069-browser.py christmas-gifts-p070-browser.py christmas-gifts-return-browser.py";;
+            rounds) scripts="christmas-rounds-p076-browser.py christmas-rounds-p076-recovery.py christmas-replay-p076-browser.py christmas-p076-profile.py";;
+            arcade) scripts="christmas-rain20-browser.py";;
+            *) exit 2;;
+          esac
+          failed=0
+          set +e
+          for script in $scripts; do
+            python3 "tests/$script" 2>&1 | tee "p078-evidence/$script.log"
+            rc=${PIPESTATUS[0]}
+            echo "$script exit=$rc"
+            if [ "$rc" -ne 0 ]; then failed=1; fi
+          done
+          exit "$failed"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: P078-iter5-regression-${{ matrix.group }}
+          path: |
+            p078-evidence/
+            christmas-orbit-evidence/
+            christmas-p070-evidence/
+            christmas-evidence/
+            sector-expansion-evidence/
+            test-results/
+            tests/output/
+          if-no-files-found: warn
+          retention-days: 7
+  film:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply exact patch and build
+        run: |
+          set -euo pipefail
+          echo '8925bf0695f986bfdb6f1a2aa9f97bfec616027fd77d7b2a99641fd04257cf63  qa/p078-reviewed.patch' | sha256sum -c -
+          git apply qa/p078-reviewed.patch
+          echo '2f63bec7011278747579de3a25b01a0eb0e57d233b0602b9453bd82ec4d6278f  qa/p078-iter4.patch' | sha256sum -c -
+          git apply --check qa/p078-iter4.patch
+          git apply qa/p078-iter4.patch
+          python3 qa/p078-selection-fix.py
+          python3 build_current.py
+          echo 'e77635be81845a9f92e5a42a649434297906c6ca0d57b8e48b0252c94d17f88c  BVB_NEXUS_V61_WEB_P06_1_PROFILE.html' | sha256sum -c -
+          python3 -c "import json,hashlib,pathlib; b=json.load(open('build-info.json')); p=pathlib.Path(b['entry']); assert p.stat().st_size==b['size'] and hashlib.sha256(p.read_bytes()).hexdigest()==b['sha256']; print(b)"
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb ffmpeg openbox xdotool wmctrl pulseaudio pulseaudio-utils fonts-dejavu-core
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - name: Capture actual game audio and frames
+        run: |
+          set -e
+          Xvfb :99 -screen 0 1280x720x24 &
+          export DISPLAY=:99
+          sleep 1
+          openbox >/tmp/openbox.log 2>&1 &
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=matter_capture
+          pactl set-default-sink matter_capture
+          export PULSE_SINK=matter_capture
+          python3 tests/christmas-orbit-p078-film.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: P078-iter5-native-film
+          path: |
+            p078-evidence/film/NEXUS_P078_ORBIT.mp4
+            p078-evidence/film/*.json
+            p078-evidence/film/*.srt
+            p078-evidence/film/*.log
+            p078-evidence/film/*.png
+            p078-evidence/film/*.txt
+          if-no-files-found: warn
+          retention-days: 7
