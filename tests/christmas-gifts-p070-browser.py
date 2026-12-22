@@ -139,7 +139,7 @@ try:
    p.wait_for_function("Nexus60.session?.world?.status==='fight'",timeout=30000)
    for i,gesture in targets:
     p.locator('#fightCanvas').scroll_into_view_if_needed()
-    p.wait_for_function("([map,id])=>{const c=NexusChristmasRounds76.inspect().current;return c?.frame?.map===map&&c.active.includes(id)}",[map_id,i],timeout=45000)
+    p.wait_for_function("([map,id])=>{const c=NexusChristmasRounds76.inspect().current;return c?.frame?.map===map&&c.active.includes(id)}",arg=[map_id,i],timeout=45000)
     q=p.evaluate('NexusChristmasRounds76.inspect().current');z=q['targets'][str(i)];m=q['camera'];box=p.locator('#fightCanvas').bounding_box()
     x=box['x']+(z['x']*m['sx']+m['x'])*box['width']/960;y=box['y']+(z['y']*m['sy']+m['y'])*box['height']/500
     if gesture=='hold':
@@ -149,7 +149,7 @@ try:
      assert not p.evaluate('i=>NexusChristmasRounds76.has(i)',i)
      p.mouse.click(x,y)
     else:p.mouse.click(x,y)
-    p.wait_for_function('i=>NexusChristmasRounds76.has(i)',i,timeout=10000)
+    p.wait_for_function('i=>NexusChristmasRounds76.has(i)',arg=i,timeout=10000)
     assert p.evaluate("Nexus60.session.world.status==='fight'")
     assert i not in inspect()['claimed']
     print('PASS native arena discovery '+str(i)+' '+gesture,flush=True)
