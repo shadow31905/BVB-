@@ -22,7 +22,7 @@ function store(storage){
  return {read:()=>clean(s),commit(game){if(!game?.ended||last===game)return {save:clean(s),newGoals:[]};let v=record(s,game.result());storage.setItem(KEY,JSON.stringify(v.save));s=v.save;last=game;return v},rewardEvents:()=>goals.filter(g=>s.earned.includes(g.id)).map(g=>({id:'rain:'+g.id,xp:g.xp}))};
 }
 class Rain{
- constructor(mode='normal',seed=1){if(!Object.hasOwn(modes,mode))throw RangeError('Nieznany poziom');this.mode=mode;this.cfg=modes[mode];this.seed=seed>>>0;this.x=W/2;this.target=this.x;this.t=0;this.acc=0;this.spawnIn=.25;this.lastSafeX=W/2;this.lastTrapX=null;this.items=[];this.events=[];this.score=0;this.combo=0;this.maxCombo=0;this.gold=0;this.traps=0;this.caught=0;this.lives=this.cfg.lives;this.ended=false;this.finished=false}
+ constructor(mode='normal',seed=1){if(!Object.hasOwn(modes,mode))throw RangeError('Nieznany poziom');this.mode=mode;this.cfg=modes[mode];this.seed=seed>>>0;this.x=W/2;this.target=this.x;this.t=0;this.acc=0;this.spawnIn=.25;this.lastSafeX=W/2;this.lastTrapX=null;this.items=[];this.events=[];this.score=0;this.combo=0;this.maxCombo=0;this.gold=0;this.traps=0;this.misses=0;this.caught=0;this.lives=this.cfg.lives;this.ended=false;this.finished=false}
  rand(){this.seed=(Math.imul(this.seed,1664525)+1013904223)>>>0;return this.seed/4294967296}
  aim(x){if(Number.isFinite(x))this.target=clamp(x,this.cfg.width/2,W-this.cfg.width/2)}
  spawn(){
@@ -42,14 +42,24 @@ class Rain{
  }
  advance(dt){if(!Number.isFinite(dt)||dt<=0||this.ended)return;this.acc+=Math.min(.25,dt);while(this.acc>=1/120&&!this.ended){this.step(1/120);this.acc-=1/120}}
  step(dt){this.t=Math.min(DURATION,this.t+dt);this.x+=clamp(this.target-this.x,-640*dt,640*dt);this.spawnIn-=dt;if(this.spawnIn<=0){this.spawn();this.spawnIn+=this.cfg.rate*(1-this.t*.005)}
- const next=[];for(const it of this.items){let old=it.y;it.y+=it.v*dt;it.spin+=dt;const line=H-62;
- if(old+it.size/2<line&&it.y+it.size/2>=line&&Math.abs(it.x-this.x)<=(this.cfg.width+it.size)/2){
- if(it.kind==='trap'){this.traps++;this.lives--;this.combo=0;this.events.push({kind:'trap',x:it.x,y:line})}
- else{this.combo++;this.maxCombo=Math.max(this.combo,this.maxCombo);this.caught++;if(it.kind==='gold')this.gold++;const value=(it.kind==='gold'?40:it.kind==='star'?25:15)*Math.min(5,1+Math.floor(this.combo/5));this.score+=value;this.events.push({kind:it.kind,x:it.x,y:line,value})}continue}
- if(it.y-it.size/2>H){if(it.kind!=='trap'){this.combo=0;this.lives--;this.events.push({kind:'miss',x:it.x,y:H-15})}continue}next.push(it)}
+ const next=[],arrivals=[],line=H-62;
+ for(const it of this.items){const old=it.y+it.size/2;it.y+=it.v*dt;it.spin+=dt;const bottom=it.y+it.size/2;
+  if(bottom>=line){arrivals.push({it,f:old>=line?0:clamp((line-old)/(bottom-old),0,1)});continue}
+  next.push(it);
+ }
+ // Resolve crossings in chronological order, including simultaneous arrivals.
+ // A missed collectible immediately breaks the streak at the catch plane.
+ arrivals.sort((a,b)=>a.f-b.f);
+ for(const {it} of arrivals){if(this.lives<=0)break;
+  const hit=Math.abs(it.x-this.x)<=(this.cfg.width+it.size)/2;
+  if(it.kind==='trap'&&!hit)continue;
+  if(!hit||it.kind==='trap'){const previousCombo=this.combo;this.combo=0;this.lives--;if(hit)this.traps++;else this.misses++;this.events.push({kind:hit?'trap':'miss',x:it.x,y:line,previousCombo,lives:this.lives});continue}
+  this.combo++;this.maxCombo=Math.max(this.combo,this.maxCombo);this.caught++;if(it.kind==='gold')this.gold++;
+  const value=(it.kind==='gold'?40:it.kind==='star'?25:15)*Math.min(5,1+Math.floor(this.combo/5));this.score+=value;this.events.push({kind:it.kind,x:it.x,y:line,value});
+ }
  this.items=next;if(this.t>=DURATION-1e-8||this.lives<=0){this.finished=this.t>=DURATION-1e-8&&this.lives>0;this.ended=true;this.lives=Math.max(0,this.lives)}
  }
- result(){return {mode:this.mode,score:this.score,maxCombo:this.maxCombo,gold:this.gold,traps:this.traps,ended:this.ended,finished:this.finished,caught:this.caught,lives:this.lives,seconds:this.t}}
+ result(){return {mode:this.mode,score:this.score,combo:this.combo,maxCombo:this.maxCombo,gold:this.gold,traps:this.traps,misses:this.misses,ended:this.ended,finished:this.finished,caught:this.caught,lives:this.lives,seconds:this.t}}
  drain(){return this.events.splice(0)}
 }
 const api={Rain,W,H,DURATION,KEY,modes,goals,clean,record,store};
