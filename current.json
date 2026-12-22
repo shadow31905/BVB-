@@ -14,7 +14,8 @@
     "christmas-expedition.py",
     "christmas-orbit.py",
     "christmas-gifts-integration.py",
-    "christmas-assets.py"
+    "christmas-assets.py",
+    "christmas-gifts-ui.py"
   ],
   "releaseReady": false
 }
