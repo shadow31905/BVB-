@@ -1,0 +1,24 @@
+name: NEXUS P07.6 interrupted round QA
+on:
+  push:
+    branches: [christmas-p076-recovery-qa]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  recovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 build_current.py
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - run: python3 tests/christmas-rounds-p076-recovery.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: p076-recovery-evidence
+          path: christmas-p070-evidence/
+          if-no-files-found: ignore
