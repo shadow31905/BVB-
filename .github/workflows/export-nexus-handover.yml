@@ -1,0 +1,54 @@
+name: Export NEXUS source and evidence
+on:
+  push:
+    branches: [export-p0720-film-exact]
+    paths: ['.github/workflows/export-nexus-handover.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 2de93deb0085b32d4491dadd3b91559176fc6396
+      - name: Export pinned source and raw CI evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          mkdir -p /tmp/handover/{logs,metadata,design}
+          git archive --format=zip --output=/tmp/handover/NEXUS-source-exact.zip HEAD
+          git rev-parse HEAD > /tmp/handover/metadata/source-commit.txt
+          git ls-tree -r HEAD > /tmp/handover/metadata/source-tree.txt
+          git log --format=fuller -1 > /tmp/handover/metadata/commit.txt
+          gh api --paginate 'repos/shadow31905/BVB-/branches?per_page=100' --slurp > /tmp/handover/metadata/branches.json
+          gh api --paginate 'repos/shadow31905/BVB-/actions/runs?per_page=100' --slurp > /tmp/handover/metadata/runs.json
+          gh api 'repos/shadow31905/BVB-/contents/docs/christmas-advanced-expansion.md?ref=74641c8f2407710608e2fc433b2c6d398cca5bcb' -H 'Accept: application/vnd.github.raw+json' > /tmp/handover/design/christmas-advanced-expansion.md
+          cp docs/arcade-stage-II-master-design.md /tmp/handover/design/
+          for id in 51074266508 51067916601 51067772199 51065388978 51065296644 51061594715 51060375211 51060078421 51046714381 51046030894 51038759278 51037201919 51035862068 51033846639 51032296178 51031878484 51031744119 51031169374 51029603430 51029094183 51027806673 51026081700 51022474549 51011232201 51009443901 51009243852; do
+            if gh api "repos/shadow31905/BVB-/actions/runs/$id/logs" > "/tmp/handover/logs/$id.zip" && unzip -tq "/tmp/handover/logs/$id.zip" >/dev/null; then
+              echo "$id OK" >> /tmp/handover/metadata/log-export.txt
+            else
+              rm -f "/tmp/handover/logs/$id.zip"
+              echo "$id UNAVAILABLE" >> /tmp/handover/metadata/log-export.txt
+            fi
+          done
+          cat /tmp/handover/metadata/log-export.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NEXUS-handover-source
+          path: /tmp/handover/NEXUS-source-exact.zip
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NEXUS-handover-evidence
+          path: |
+            /tmp/handover/logs/
+            /tmp/handover/metadata/
+            /tmp/handover/design/
+          if-no-files-found: error
+          retention-days: 7
