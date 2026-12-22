@@ -21,7 +21,8 @@ jobs:
           node --check christmas-assets.js
           node --check christmas-assets-binding.js
           node --check christmas-hiding-expedition.js
-          node --test tests/christmas-assets-p070.cjs tests/christmas-gifts-p069.cjs tests/christmas-hiding-p074.cjs
+          node --check christmas-hiding-arena.js
+          node --test tests/christmas-assets-p070.cjs tests/christmas-gifts-p069.cjs tests/christmas-hiding-p074.cjs tests/christmas-hiding-arena.cjs
           node tests/christmas-workshop-core.cjs
           python3 build_current.py
       - run: |

@@ -16,13 +16,13 @@ const clues=[
  ['Ekspedycja','Trzy tropy prowadzą pod najwyższe drzewo.','Śnieg przy jego korzeniach układa się inaczej.'],
  ['Ekspedycja','Etykiety skrzyń wskazują kolejność.','Jedna skrzynia przed pracownią ma odmienną etykietę.'],
  ['Ekspedycja','Trzy wskazówki i pięć punktów nieba.','Zbadaj mocowanie teleskopu przy obserwatorium.'],
- ['Arena I','Jeden fragment obramowania pulsuje.','Lewa dolna krawędź.'],
- ['Arena I','Trzy znaki tworzą komplet.','Prawy górny rejon.'],
- ['Arena II','Ozdoba różni się od pozostałych.','Lewy górny rejon.'],
- ['Arena II','Ozdoby powinny odpowiadać wzorowi.','Prawy dolny rejon.'],
- ['Arena III','Zapamiętaj kolejność błysków.','Lewy górny rejon.'],
- ['Arena III','Obie strefy skrywają części szyfru.','Prawy dolny rejon.'],
- ['Arena IV','Dwie połowy tego samego symbolu.','Prawy górny rejon.'],
+ ['Arena I','Jeden fragment osłony pulsuje inaczej.','Porównaj nacięcia na łączeniach lodowej krawędzi.'],
+ ['Arena I','Trzy znaki tworzą komplet.','Jedna z płytek ma dodatkowe nacięcie.'],
+ ['Arena II','Ornament różni się od pozostałych.','Porównaj wzory na kamiennym gzymsie.'],
+ ['Arena II','Ozdoby powinny odpowiadać wzorowi.','Szukaj gzymsu z odmiennymi żłobieniami.'],
+ ['Arena III','Zapamiętaj kolejność błysków.','Jeden z łączników pierścienia ma poprzeczną kreskę.'],
+ ['Arena III','Obie strefy skrywają części szyfru.','Porównaj dwa rozdzielone odcinki obwodu.'],
+ ['Arena IV','Dwie połowy tego samego symbolu.','Sprawdź połączenie płyt mechanizmu.'],
  ['Świąteczne Arcade I','Znak przy torze, potem pięć bloków.','Górna krawędź.'],
  ['Świąteczne Arcade II','Połącz sieć, a następnie dopasuj trzy znaki.','Górna krawędź.']
 ];
@@ -44,11 +44,12 @@ function mount(host,zone){if(!host)return;host.dataset.cx70Host=zone;refreshHost
 function refreshHost(host,zone){
  const s=st();for(const id of Object.keys(locations).map(Number)){
   const [x,y,z]=locations[id];if(z!==zone)continue;
-  const natural=zone==='expedition'?window.NexusChristmasHiding74?.sites[id]:null;
+  const arena=zone.startsWith('arena-')?host.cx74Arena?.targets[id]:null;
+  const natural=zone==='expedition'?window.NexusChristmasHiding74?.sites[id]:arena;
   let el=host.querySelector('[data-cx70-object="'+id+'"]');
   const claimed=s.claimed.includes(id),visible=id!==6||spawned(6)&&!R.missing(6).length&&finalAligned();
   if(!visible){el?.remove();continue}
-  if(!el){el=document.createElement('button');el.type='button';el.className='cx70-object';el.dataset.cx70Object=id;el.dataset.id=id;el.style.left=x+'%';el.style.top=y+'%';if(natural){const a=window.NexusChristmasHiding74.position(id);el.classList.add('cx74-natural');el.style.width=a.w+'%';el.style.height=a.h+'%';el.setAttribute('data-cx74-natural','');el.innerHTML=''}else el.innerHTML=Art.ornament(id);el.onclick=()=>{
+  if(!el){el=document.createElement('button');el.type='button';el.className='cx70-object';el.dataset.cx70Object=id;el.dataset.id=id;el.style.left=(arena?arena.x/9.6:x)+'%';el.style.top=(arena?arena.y/5:y)+'%';if(natural){const a=arena?{w:arena.w/9.6,h:arena.h/5}:window.NexusChristmasHiding74.position(id);el.classList.add('cx74-natural');el.style.width=a.w+'%';el.style.height=a.h+'%';el.setAttribute('data-cx74-natural','');el.innerHTML=''}else el.innerHTML=Art.ornament(id);el.onclick=()=>{
     if(id>6)try{R.discover(id)}catch(e){showError('Nie zapisano odkrycia: '+e.message)}
     if(id===6&&!st().revealed.includes(6)){try{const r=R.act(6,{type:'inspect-cache'});if(r.ok)R.reveal(6)}catch(e){return showError(e.message)}}
     if(id===19&&!R.progress(19).symbol){try{const r=R.act(19,{type:'discover-symbol'});if(r.ok)tone('win',19);window.NexusChristmasSectors70?.update()}catch(e){showError(e.message)}return}

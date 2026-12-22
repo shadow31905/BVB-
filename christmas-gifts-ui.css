@@ -121,3 +121,8 @@
 #cxExpedition .cx-map .cx74-natural:not([disabled]):hover{filter:none!important;box-shadow:none!important;cursor:default}
 #cxExpedition .cx-map .cx74-natural:focus-visible{outline:2px solid #f0d7a4;outline-offset:1px}
 #cxExpedition .cx-map .cx74-natural[disabled]{pointer-events:none}
+
+#cx70Sector .cx70-scene .cx74-natural{min-width:24px!important;min-height:24px!important;border:0!important;background:transparent!important;box-shadow:none!important;opacity:1!important;filter:none!important;animation:none!important;outline-offset:1px;z-index:3;cursor:default}
+#cx70Sector .cx70-scene .cx74-natural:not([disabled]):hover{filter:none!important;box-shadow:none!important;cursor:default}
+#cx70Sector .cx70-scene .cx74-natural:focus-visible{outline:2px solid #f0d7a4;outline-offset:1px}
+#cx70Sector .cx70-scene .cx74-natural[disabled]{pointer-events:none}
