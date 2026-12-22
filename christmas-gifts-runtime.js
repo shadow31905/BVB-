@@ -22,11 +22,21 @@ const NexusChristmasGiftRuntime69=(()=>{
  const access=Gate.createEntryGate({getTransit:()=>({active:window.NexusChristmasTransit.inspect(),last:window.NexusChristmasTransit.last}),getSpawned:()=>window.NexusChristmasSecrets.inspect().spawned,getVisibleZone:visibleZone});
  const canRoundPuzzle=id=>Number.isInteger(id)&&id>=12&&id<=18&&window.NexusChristmasRounds76?.has(id)===true&&!document.querySelector('#cxTransit[open],#cxOrbit[open],#cx70Sector[open],#christmas59[open]')&&(document.body.classList.contains('match-active')||atHome()&&Returns.has(id));
  const engine=Puzzles.createPuzzleEngine({storage:store,access,roundAccess:id=>canRoundPuzzle(id),returnAccess:id=>atHome()&&Returns.has(id),arcadeProof:(id,proof)=>window.NexusChristmasGiftUI70?.arcadeProof(id,proof)===true});
+ function recoverRoundReturns(){
+  if(!atHome())return;
+  const round=window.NexusChristmasRounds76;
+  if(!round)return;
+  const delivered=Returns.inspect().returned;
+  const missing=Object.keys(round.inspect().saved.found).map(Number).filter(id=>id>=12&&id<=18&&!delivered.includes(id)&&round.has(id));
+  if(!missing.length)return;
+  for(const id of missing)Returns.discover(id);
+  Returns.finish(window.NexusChristmasSecrets.inspect().spawned,engine.snapshot());
+ }
  const context=()=>({zone:visibleZone(),roundActive:document.body.classList.contains('match-active')});
  const refreshReward=r=>{if(r.ok&&r.reason==='claimed')try{renderStats()}catch{}return r};
  return Object.freeze({catalog:Gifts.gifts,inspect:engine.snapshot,earned:engine.earned,stars:store.stars,archive:engine.archive,progress:engine.progress,missing:engine.missing,
   act:(id,action)=>engine.act(id,action,context()),reveal:id=>engine.reveal(id,context()),claim:id=>refreshReward(engine.claim(id,context())),claimReturned:id=>refreshReward(engine.claimReturned(id,context())),replay:engine.replay,hint:engine.hint,
-  canRoundPuzzle,roundAct:(id,action)=>engine.actRound(id,action,context()),roundReveal:id=>engine.revealRound(id,context()),
+  recoverRoundReturns,canRoundPuzzle,roundAct:(id,action)=>engine.actRound(id,action,context()),roundReveal:id=>engine.revealRound(id,context()),
   atHome,returned:Returns.inspect,hasReturned:Returns.has,discover:id=>Returns.discover(id),finishReturn:()=>Returns.finish(window.NexusChristmasSecrets.inspect().spawned,engine.snapshot())});
 })();
 // Diagnostics are read-only; mutations are owned by the event UI.

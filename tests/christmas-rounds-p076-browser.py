@@ -94,7 +94,9 @@ try:
   p.locator('#cx70Puzzle header [data-close]').click()
   assert p.evaluate('NexusChristmasGifts69.stars()')==75
   assert p.evaluate('NexusChristmasGifts69.inspect().claimed.sort((a,b)=>a-b)')==[12,13]
-  assert p.evaluate('NexusChristmasRoundPanel76.open(13,true)') is True
+  p.locator('#cx71ReturnGifts [data-return-archive]').click()
+  p.locator('#cx70Archive [data-cx76-practice="13"]').click()
+  assert panel.is_visible()
   for i in [0,1,2]:panel.locator('[data-action="activate-symbol"][data-index="'+str(i)+'"]').click()
   assert 'Nie przyznano kolejnej nagrody' in panel.inner_text()
   assert p.evaluate('NexusChristmasGifts69.stars()')==75
