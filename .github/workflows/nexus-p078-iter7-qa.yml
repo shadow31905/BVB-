@@ -1,0 +1,67 @@
+name: NEXUS P07.8 — iteration 7 test harness correction
+on:
+  push:
+    branches: [nexus-p078-quality-iter7-qa-20261222]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply exact source patch
+        run: |
+          set -euo pipefail
+          echo '8925bf0695f986bfdb6f1a2aa9f97bfec616027fd77d7b2a99641fd04257cf63  qa/p078-reviewed.patch' | sha256sum -c -
+          git apply qa/p078-reviewed.patch
+          echo '2f63bec7011278747579de3a25b01a0eb0e57d233b0602b9453bd82ec4d6278f  qa/p078-iter4.patch' | sha256sum -c -
+          git apply qa/p078-iter4.patch
+          python3 qa/p078-selection-fix.py
+          base64 -d qa/p078-iter6.b64 | gzip -d > /tmp/p078-iter6.patch
+          echo '36c89e70f606ab42315a90b9de792001715e3f7c9cf5266a730e0ce2404ca810  /tmp/p078-iter6.patch' | sha256sum -c -
+          git apply --check /tmp/p078-iter6.patch
+          git apply /tmp/p078-iter6.patch
+          echo '0558287edecac7930b2ec4cc03eefb833270262bd1bef07afa9e2dd7d0dcfa09  qa/p078-iter7.patch' | sha256sum -c -
+          git apply --check qa/p078-iter7.patch
+          git apply qa/p078-iter7.patch
+          python3 -c "from pathlib import Path; p=Path('tests/christmas-orbit-p078-occlusion.py'); s=p.read_text(); a=chr(39)*3; old='p.add_init_script('+a+'()=>{'; new='p.add_init_script('+a+'(()=>{'; assert s.count(old)==1; s=s.replace(old,new); old='return fn.apply(this,args)}}}'+a+')'; new='return fn.apply(this,args)}}})()'+a+')'; assert s.count(old)==1; p.write_text(s.replace(old,new))"
+      - uses: actions/download-artifact@v4
+        with:
+          name: P078-iter7-exact-build
+          path: .
+          github-token: ${{ github.token }}
+          run-id: 51144461494
+      - name: Verify identical candidate
+        run: |
+          set -euo pipefail
+          python3 -c "import json,hashlib,pathlib; b=json.load(open('build-info.json')); p=pathlib.Path(b['entry']); assert p.stat().st_size==b['size'] and hashlib.sha256(p.read_bytes()).hexdigest()==b['sha256']; print(b)"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Module and bundle verification
+        run: |
+          set -euo pipefail
+          mkdir -p p078-evidence
+          node --test tests/*.cjs | tee p078-evidence/ci-node.log
+          python3 tests/christmas-orbit-p078-bundle.py | tee p078-evidence/ci-bundle.log
+      - name: Browser prerequisites
+        run: |
+          python3 -m pip install playwright Pillow
+          python3 -m playwright install --with-deps chromium
+      - name: Full native acceptance and selection regression
+        run: |
+          set -o pipefail
+          python3 tests/christmas-orbit-p078-occlusion.py | tee p078-evidence/ci-occlusion.log
+          python3 tests/christmas-orbit-p078-iter6.py --full --group ui | tee p078-evidence/ci-iter6-ui.log
+          python3 tests/christmas-orbit-p078-iter6.py --full --group touch --out p078-evidence/iter6-touch | tee p078-evidence/ci-iter6-touch.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: P078-iter7-QA-acceptance
+          path: |
+            p078-evidence/
+            build-info.json
+          retention-days: 7
