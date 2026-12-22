@@ -1,0 +1,72 @@
+
+#cx70Puzzle,#cx70Archive,#cx70Sector{box-sizing:border-box;color:#e5f3f6;background:linear-gradient(145deg,#132d45,#071421 72%);border:1px solid #799bad;border-radius:16px;padding:0;width:min(760px,96vw);max-width:96vw;max-height:94dvh;overflow:auto;box-shadow:0 24px 90px #000b;font:14px system-ui}
+#cx70Puzzle::backdrop,#cx70Archive::backdrop,#cx70Sector::backdrop{background:#020a14a8;backdrop-filter:blur(4px)}
+#cx70Puzzle *,#cx70Archive *,#cx70Sector *{box-sizing:border-box}
+.cx70-shell{display:grid;gap:12px;padding:clamp(10px,2.4vw,24px)}
+.cx70-head{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #9db8d044;padding-bottom:10px}
+.cx70-head h2{margin:2px 0;font:750 clamp(19px,3vw,30px) system-ui;color:#f6e1b4}
+.cx70-kicker{font-size:10px;letter-spacing:.15em;font-weight:650;color:#9ebdcd;text-transform:uppercase}
+.cx70-btn,#cx70Puzzle button,#cx70Archive button,#cx70Sector button{font:650 13px system-ui;min-height:40px;padding:8px 13px;border:1px solid #7195a7;border-radius:8px;color:#e6f4f6;background:linear-gradient(145deg,#244359,#12283a);cursor:pointer}
+#cx70Puzzle button:disabled,#cx70Archive button:disabled,#cx70Sector button:disabled{opacity:.42;cursor:default}
+#cx70Puzzle button:hover:not(:disabled),#cx70Archive button:hover:not(:disabled),#cx70Sector button:hover:not(:disabled){border-color:#f8d5a0}
+.cx70-btn:focus-visible,#cx70Puzzle button:focus-visible,#cx70Archive button:focus-visible,#cx70Sector button:focus-visible,.cx70-object:focus-visible{outline:2px solid #ffdc97;outline-offset:3px}
+.cx70-note{color:#c1d9e4;font-size:13px;line-height:1.55;margin:0}
+.cx70-board{position:relative;min-height:146px;isolation:isolate;border:1px solid #658ca66a;border-radius:12px;padding:14px;background:radial-gradient(ellipse at 50% 30%,#30506b,#0b192c 80%);display:grid;place-items:center;overflow:hidden}
+.cx70-board svg{display:block;width:100%;height:auto;max-height:250px}
+.cx70-controls{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;align-items:center}
+.cx70-reference{background:#0b2233;border:1px solid #7396a266;border-left:3px solid #ebc477;padding:10px 12px;border-radius:6px;color:#e9dfc5;line-height:1.5}
+.cx70-status{min-height:20px;text-align:center;color:#c3e3ec;font-weight:650}
+.cx70-status[data-error=true]{color:#eac8ac}
+.cx70-tile{min-width:52px;min-height:52px;display:grid;place-items:center}
+.cx70-tile[aria-pressed=true],#cx70Puzzle [aria-pressed=true]{border-color:#f0d195!important;background:#65523a!important}
+.cx70-fragments{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.cx70-fragments button{min-width:0;padding:5px!important;display:grid;place-items:center;gap:3px}
+.cx70-frost{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;width:min(100%,400px);touch-action:none;user-select:none;position:relative}
+#cx70Puzzle .cx70-frost button{min-height:53px;border:1px solid #cfedff80;color:#eafaff;background:linear-gradient(145deg,#e1f3f5,#8ac9df);font-size:20px;transition:opacity .15s,background .15s;padding:0}
+.cx70-frost button[data-layer="2"]{opacity:.78!important;background:#8ec4d9!important}
+.cx70-frost button[data-layer="1"]{opacity:.51!important;background:#77acc2!important}
+.cx70-frost button[data-layer="0"]{opacity:.16!important;background:#315577!important}
+.cx70-object{box-sizing:border-box;position:absolute!important;transform:translate(-50%,-50%);width:36px;height:36px;min-width:0!important;min-height:0!important;padding:0!important;display:grid;place-items:center;background:transparent!important;border:0!important;z-index:4;cursor:pointer;touch-action:manipulation;transition:filter .2s}
+.cx70-object svg{width:100%;height:100%;overflow:visible}
+.cx70-object[disabled]{cursor:default;pointer-events:none;opacity:1!important}
+.cx70-object:not([disabled]):hover{filter:drop-shadow(0 0 6px #f4d8a4)}
+.cx70-object[data-id="12"]:not([disabled]){animation:cx70-edge 2.4s ease-in-out infinite}
+@keyframes cx70-edge{50%{filter:drop-shadow(0 0 5px #ffe5b0)}}
+.cx70-object[data-id="19"],.cx70-object[data-id="20"]{width:30px;height:30px;z-index:8}
+.cx70-counter{display:flex;gap:9px;align-items:center;flex-wrap:wrap;font-size:12px;color:#e1cfae}
+.cx70-counter button{padding:5px 9px;min-height:30px;font-size:11px}
+.cx70-archive{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:8px}
+.cx70-record{padding:11px;background:#0d2435;border:1px solid #4d7188;border-radius:9px;display:grid;gap:7px;align-content:start}
+.cx70-record small{color:#b4cfdd;line-height:1.4}
+.cx70-record b{color:#f2deb9}
+.cx70-record button{font-size:12px!important;min-height:34px!important}
+.cx70-reveal{min-height:200px;background:radial-gradient(ellipse,#4a586a,#101e2d 66%);border:1px solid #6d8caa;border-radius:14px;position:relative;display:grid;place-items:center;overflow:hidden;isolation:isolate}
+.cx70-reveal svg{height:min(32vh,230px);max-width:95%;overflow:visible}
+.cx70-emerge{animation:cx70-emerge .65s cubic-bezier(.15,.65,.25,1) both}
+@keyframes cx70-emerge{from{transform:translateY(60%) scale(.68);opacity:0}to{transform:none;opacity:1}}
+.cx70-opening .cx70-bow{animation:cx70-bow var(--cx70dur) ease forwards;transform-origin:128px 70px}
+.cx70-opening .cx70-lid{animation:cx70-lid var(--cx70dur) ease forwards;transform-origin:128px 90px}
+.cx70-opening .cx70-light{animation:cx70-light var(--cx70dur) ease forwards}
+@keyframes cx70-bow{0%,8%{transform:none;opacity:1}24%,100%{transform:translate(65px,-18px) rotate(25deg);opacity:0}}
+@keyframes cx70-lid{0%,23%{transform:none}43%,100%{transform:translateY(-42px) rotate(-12deg)}}
+@keyframes cx70-light{0%,26%{opacity:0}44%{opacity:1}100%{opacity:.65}}
+.cx70-reward-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.cx70-reward{min-height:120px;display:grid;place-items:center;text-align:center;padding:9px;background:linear-gradient(135deg,#203f58,#0a1e2d);border:1px solid #8a9caa;border-radius:10px;animation:cx70-reward .45s ease both;color:#f3e5c7}
+.cx70-reward img,.cx70-reward canvas{width:86px;height:86px;object-fit:contain}
+.cx70-reward img{animation:cx70-rotate 5s ease-in-out infinite}
+@keyframes cx70-rotate{0%,100%{transform:rotate(-8deg) scaleX(.95)}50%{transform:rotate(8deg) scaleX(1.05)}}
+@keyframes cx70-reward{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.cx70-reward small{display:block;font-size:10px;color:#b1ccdf}
+.cx70-reward .currency{font-size:34px;line-height:1}
+.cx70-count-flight{position:fixed;z-index:2147483640;pointer-events:none;color:#f9d79b;font-weight:800;font-size:20px;animation:cx70-fly 1.05s ease forwards}
+@keyframes cx70-fly{to{transform:translate(var(--tx),var(--ty)) scale(.35);opacity:0}}
+#cx70Sector{width:min(1020px,96vw)}
+.cx70-sector-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.cx70-sector-tabs button[aria-current=true]{border-color:#f0d295!important;color:#ffe4b2!important}
+.cx70-scene{position:relative;isolation:isolate;aspect-ratio:960/500;width:100%;border:1px solid #89b3c18c;border-radius:13px;overflow:hidden;background:#0c1a2c}
+.cx70-scene canvas,.cx70-scene iframe{position:absolute;width:100%;height:100%;inset:0;border:0;display:block}
+.cx70-scene iframe{background:#13263b}
+.cx70-arcade-scene{aspect-ratio:16/10;min-height:280px}
+@media(max-height:500px) and (orientation:landscape){#cx70Puzzle,#cx70Archive,#cx70Sector{max-height:96dvh}.cx70-shell{gap:7px;padding:10px}.cx70-head{padding-bottom:5px}.cx70-head h2{font-size:18px}.cx70-board{min-height:100px;padding:8px}.cx70-board svg{max-height:145px}.cx70-reveal{min-height:105px}.cx70-reveal svg{height:110px}.cx70-object{width:28px;height:28px}.cx70-arcade-scene{min-height:240px}}
+@media(max-width:500px){.cx70-object{width:30px;height:30px}.cx70-archive{grid-template-columns:repeat(2,minmax(0,1fr))}.cx70-record{padding:8px}.cx70-arcade-scene{aspect-ratio:3/4}.cx70-sector-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.cx70-object,.cx70-emerge,.cx70-opening .cx70-bow,.cx70-opening .cx70-lid,.cx70-opening .cx70-light,.cx70-reward,.cx70-reward img,.cx70-count-flight{animation:none!important;transition:none!important}}
