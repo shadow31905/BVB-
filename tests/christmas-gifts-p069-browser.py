@@ -11,10 +11,12 @@ try:
   b=pw.chromium.launch(args=['--no-sandbox','--autoplay-policy=no-user-gesture-required'])
   for name,w,h in [('desktop',1280,720),('mobile-portrait',390,844),('mobile-landscape',802,360)]:
    p=b.new_page(viewport={'width':w,'height':h},has_touch=name!='desktop',is_mobile=name!='desktop')
-   errors=[];p.on('pageerror',lambda e: errors.append(str(e)))
+   errors=[];p.on('pageerror',lambda e: (errors.append(str(e)),print('PAGEERROR',str(e),flush=True)))
    p.goto('http://127.0.0.1:8765/'+cfg['entry'],wait_until='load',timeout=120000)
    p.locator('.nxintro').wait_for(state='hidden',timeout=60000)
    p.locator('#orbit61 .o61-stage').wait_for(state='visible',timeout=60000)
+   assert not errors,errors
+   p.locator('#nx57Boot').wait_for(state='hidden',timeout=15000)
    assert p.evaluate("NexusChristmasGifts69.inspect().claimed.length===0 && NexusChristmasGifts69.stars()===0 && !NexusChristmasGifts69.claim")
    before=p.evaluate("JSON.stringify(NexusChristmasGifts69.inspect())")
    p.locator('#orbit61 [data-planet=event]').click()
