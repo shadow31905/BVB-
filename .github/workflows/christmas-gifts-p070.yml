@@ -11,7 +11,7 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -25,8 +25,9 @@ jobs:
           node --check christmas-expedition-art75.js
           node --check christmas-rounds76.js
           node --check christmas-round-panel76.js
-          python3 -m py_compile tests/christmas-gifts-p070-browser.py tests/christmas-rounds-p076-browser.py tests/christmas-rounds-p076-recovery.py
-          node --test tests/christmas-assets-p070.cjs tests/christmas-gifts-p069.cjs tests/christmas-hiding-p074.cjs tests/christmas-hiding-arena.cjs tests/christmas-art-p075.cjs tests/christmas-rounds-p076.cjs
+          node --check christmas-replay76.js
+          python3 -m py_compile tests/christmas-gifts-p070-browser.py tests/christmas-rounds-p076-browser.py tests/christmas-rounds-p076-recovery.py tests/christmas-replay-p076-browser.py tests/christmas-p076-profile.py
+          node --test tests/christmas-assets-p070.cjs tests/christmas-gifts-p069.cjs tests/christmas-hiding-p074.cjs tests/christmas-hiding-arena.cjs tests/christmas-art-p075.cjs tests/christmas-rounds-p076.cjs tests/christmas-replay-p076.cjs
           node tests/christmas-workshop-core.cjs
           python3 build_current.py
       - run: |
@@ -37,6 +38,7 @@ jobs:
       - run: python3 tests/christmas-gifts-return-browser.py
       - run: python3 tests/christmas-rounds-p076-browser.py
       - run: python3 tests/christmas-rounds-p076-recovery.py
+      - run: python3 tests/christmas-replay-p076-browser.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -45,4 +47,20 @@ jobs:
             test-results/
             tests/output/
             christmas-p070-evidence/
+          if-no-files-found: ignore
+  profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 build_current.py
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - run: python3 tests/christmas-p076-profile.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: p076-optimized-profile
+          path: christmas-p070-evidence/
           if-no-files-found: ignore
