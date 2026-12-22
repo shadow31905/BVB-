@@ -130,4 +130,39 @@ function createPuzzleEngine({storage,key,arcadeProof=()=>false,access=()=>true}=
   reveal(id,ctx){const err=guard(byId(id),ctx);return err?{ok:false,reason:err}:ledger.reveal(id,null,ctx)},claim(id,ctx){const err=guard(byId(id),ctx);return err?{ok:false,reason:err}:ledger.claim(id,ctx)}
  });
 }
-module.exports={specs,initial,solved,step,createPuzzleEngine};
+
+// User-facing objectives, not a count of individual input events. A partial
+// action only changes the counter when its independent objective is completed.
+function taskSummary(id,progress,claimed=[]){
+ const s=spec(id),g=gifts[id-1],raw=progress??initial(id),valid=validProgress(s,raw),p=valid?raw:initial(id);
+ const tasks=[],owned=new Set(Array.isArray(claimed)?claimed:[]);
+ const add=(text,done)=>tasks.push({text,done:!!done});
+ for(const source of g.requires)add('Zdobądź fragment wskazówki: '+gifts[source-1].name,owned.has(source));
+ switch(s.kind){
+ case 'rotate':
+  add(id===1?'Dopasuj trzy segmenty płatka śniegu.':id===3?'Ustaw trzy barwne segmenty kryształu.':id===5?'Dopasuj pięć ramion gwiazdy.':'Dopasuj trzy świąteczne ozdoby.',equal(p.values,s.target));break;
+ case 'ordered':
+  if(id===2){add('Rozpal zimową latarenkę.',p.next>=1);add('Odszukaj ujawniony przez światło cień.',p.next>=2)}
+  else add(id===7?'Odszukaj luźną deskę drewnianego mostu.':id===12?'Zbadaj pulsujący fragment obramowania areny.':'Odszukaj odmienną zimową ozdobę.',p.next===s.events.length);
+  break;
+ case 'frost':
+  for(let n=1;n<=s.layers;n++)add('Usuń warstwę szronu '+n+' ze wszystkich pól.',p.remaining.every(v=>v<=s.layers-n));
+  break;
+ case 'fragments':add('Połącz pięć zebranych fragmentów wskazówki.',equal(p.slots,s.target));add('Odszukaj i zbadaj ukrytą skrytkę.',p.cache===true);break;
+ case 'sequence':
+  add(id===8?'Odtwórz właściwą melodię ośmiu dzwonów.':id===10?'Przesuń skrzynie w kolejności wynikającej ze wskazówki.':'Odtwórz kolejność trzech pulsujących znaków.',equal(p.values,s.target));break;
+ case 'choice':add('Na podstawie wskazówek wybierz właściwą zaspę pod zaśnieżonym świerkiem.',p.found);break;
+ case 'constellation':add('Ustaw pierścienie teleskopu według wskazówki.',equal(p.turns,s.target));add('Połącz punkty w prawidłowy gwiazdozbiór.',equal([...p.links].sort(),s.links));break;
+ case 'set':add('Odszukaj i aktywuj wszystkie trzy znaki.',p.values.length===s.size);break;
+ case 'two-zone':add('Zbadaj pierwszy fragment szyfru w strefie I.',p.zones.includes(0));add('Zbadaj drugi fragment szyfru w strefie II.',p.zones.includes(1));add('Połącz obie wskazówki i wpisz poprawny szyfr.',equal(p.code,s.target));break;
+ case 'halves':add('Odszukaj pierwszą połowę świątecznego symbolu.',p.parts.includes(0));add('Odszukaj drugą połowę świątecznego symbolu.',p.parts.includes(1));add('Połącz obie części w jeden symbol.',p.joined);break;
+ case 'arcade-task':add('Odszukaj ukryty symbol w świątecznym Arcade.',p.symbol);add('Ukończ rzeczywiste wyzwanie Stack Tower: pięć bloków.',p.completed);break;
+ case 'arcade-puzzle':add('Ukończ wyznaczone wyzwanie Flow Free.',p.completed);add('Dopasuj trzy znaki po ukończeniu wyzwania.',p.completed&&equal(p.values,s.target));break;
+ }
+ // Corrupt local puzzle progress cannot be reported as completed.
+ if(!valid)for(let i=g.requires.length;i<tasks.length;i++)tasks[i].done=false;
+ const completed=tasks.filter(t=>t.done).length,total=tasks.length;
+ return {completed,total,tasks,complete:valid&&completed===total&&solved(id,p)};
+}
+
+module.exports={specs,initial,solved,step,createPuzzleEngine,taskSummary};

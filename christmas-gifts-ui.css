@@ -70,3 +70,21 @@
 @media(max-height:500px) and (orientation:landscape){#cx70Puzzle,#cx70Archive,#cx70Sector{max-height:96dvh}.cx70-shell{gap:7px;padding:10px}.cx70-head{padding-bottom:5px}.cx70-head h2{font-size:18px}.cx70-board{min-height:100px;padding:8px}.cx70-board svg{max-height:145px}.cx70-reveal{min-height:105px}.cx70-reveal svg{height:110px}.cx70-object{width:28px;height:28px}.cx70-arcade-scene{min-height:240px}}
 @media(max-width:500px){.cx70-object{width:30px;height:30px}.cx70-archive{grid-template-columns:repeat(2,minmax(0,1fr))}.cx70-record{padding:8px}.cx70-arcade-scene{aspect-ratio:3/4}.cx70-sector-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.cx70-object,.cx70-emerge,.cx70-opening .cx70-bow,.cx70-opening .cx70-lid,.cx70-opening .cx70-light,.cx70-reward,.cx70-reward img,.cx70-count-flight{animation:none!important;transition:none!important}}
+
+/* Accessible objective counter and progressive unmasking. */
+.cx70-task-panel{display:grid;gap:8px;margin:0 0 12px;padding:12px;background:linear-gradient(140deg,#18364a,#0b2232);border:1px solid #6c91a6;border-radius:12px}
+.cx70-progress-head{display:flex;align-items:center;gap:12px}
+.cx70-progress-head>div:last-child{flex:1;min-width:0;display:grid;gap:5px}
+.cx70-progress-head b{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#e5f4fb}
+.cx70-task-count{font:800 21px/1 system-ui;font-variant-numeric:tabular-nums;color:#f7db9d}
+.cx70-progress-head progress{width:100%;height:8px;accent-color:#7dd8b0}
+.cx70-progress-preview{width:65px;height:65px;flex:none;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse,#45617588,transparent)}
+.cx70-progress-preview svg{width:100%;height:100%;opacity:var(--cx70-mask);filter:blur(var(--cx70-blur));transition:opacity .25s,filter .25s}
+.cx70-task-list{list-style:none;padding:0;margin:0;display:grid;gap:4px}
+.cx70-task-list li{display:grid;grid-template-columns:20px 1fr auto;align-items:center;gap:7px;padding:5px 0;border-top:1px solid #9db8d026;color:#e4edf4;font-size:12px}
+.cx70-task-list li[data-done=true]>span:first-child{color:#8ce2b5}
+.cx70-task-list li small{font-size:10px;color:#abc6d5;text-align:right}
+.cx70-task-hints{padding:7px 9px;border-left:2px solid #ecc27d;background:#0e2230;border-radius:4px;color:#e9dfc5;font-size:12px}
+.cx70-task-hints p{margin:4px 0 0;line-height:1.45}
+@media(max-width:440px){.cx70-task-list li{grid-template-columns:16px 1fr}.cx70-task-list li small{grid-column:2;text-align:left}.cx70-progress-preview{width:48px;height:48px}}
+@media(prefers-reduced-motion:reduce){.cx70-progress-preview svg{transition:none}}

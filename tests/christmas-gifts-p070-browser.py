@@ -53,7 +53,15 @@ try:
     for _ in range(n):action('rotate',j)
   def sequence(values):
    for j in values:action('press',j)
+  def progress(done,total=None):
+   panel=p.locator('#cx70Puzzle [data-cx70-progress]')
+   assert int(panel.get_attribute('data-completed'))==done
+   if total is not None:assert int(panel.get_attribute('data-total'))==total
+   assert panel.locator('.cx70-task-list li').count()==int(panel.get_attribute('data-total'))
+   return int(panel.get_attribute('data-total'))
   def claim(i):
+   panel=p.locator('#cx70Puzzle [data-cx70-progress]')
+   progress(int(panel.get_attribute('data-total')))
    p.locator('#cx70Puzzle [data-claim="'+str(i)+'"]').click()
    assert i in inspect()['claimed'],(i,inspect(),p.locator('#cx70Puzzle').inner_text())
    if p.locator('#cx70Puzzle [data-skip-open]').count():p.locator('#cx70Puzzle [data-skip-open]').click()
@@ -73,15 +81,17 @@ try:
   assert p.locator('[data-cx70-object="1"]').is_enabled()
   assert not p.locator('[data-cx70-object="6"]').count()
   # Real controls, no direct ledger mutation or fabricated unlock.
-  open_gift(1);action('rotate',0);close_puzzle()
+  open_gift(1);progress(0,1);action('rotate',0);progress(0,1);close_puzzle()
   open_gift(1);rotate([0,3,2]);claim(1)
   open_gift(3);rotate([2,0,1]);claim(3)
   open_gift(5);rotate([1,3,0,2,1]);claim(5)
   expedition()
-  open_gift(2);action('light');action('inspect-shadow');claim(2)
+  open_gift(2);progress(0,2);action('light');progress(1,2);close_puzzle()
+  open_gift(2);progress(1,2);action('inspect-shadow');claim(2)
   open_gift(4)
-  for _ in range(3):
+  for layer in range(3):
    for i in range(12):p.locator('#cx70Puzzle [data-wipe="'+str(i)+'"]').press('Enter')
+   progress(layer+1,3)
   claim(4)
   open_gift(7);action('inspect-span');claim(7)
   p.locator('#cxExpedition [data-cx="clue:bells"]').click()
@@ -137,9 +147,13 @@ try:
   claim(11)
   assert not p.locator('[data-cx70-object="6"]').count()
   p.locator('#christmas59 [data-cx70-history]').click()
+  p.locator('#cx70Archive [data-details="6"]').click()
+  progress(5,7);assert not p.locator('#cx70Puzzle [data-claim]').count()
+  assert 'Połącz pięć' in p.locator('#cx70Puzzle [data-cx70-progress]').inner_text()
+  close_puzzle();p.locator('#christmas59 [data-cx70-history]').click()
   p.locator('#cx70Archive [data-final]').click()
   for i,frag in enumerate([1,8,13,14,19]):action('fragment',frag);action('slot',i)
-  close_puzzle()
+  progress(6,7);close_puzzle()
   p.locator('#cxExpedition [data-cx70-object="6"]').wait_for()
   open_gift(6);claim(6)
   assert len(inspect()['claimed'])==20
