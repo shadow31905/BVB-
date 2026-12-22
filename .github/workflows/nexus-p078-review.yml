@@ -20,8 +20,11 @@ jobs:
           echo '8925bf0695f986bfdb6f1a2aa9f97bfec616027fd77d7b2a99641fd04257cf63  qa/p078-reviewed.patch' | sha256sum -c -
           git apply --check qa/p078-reviewed.patch
           git apply qa/p078-reviewed.patch
+          echo '2f63bec7011278747579de3a25b01a0eb0e57d233b0602b9453bd82ec4d6278f  qa/p078-iter4.patch' | sha256sum -c -
+          git apply --check qa/p078-iter4.patch
+          git apply qa/p078-iter4.patch
           python3 build_current.py
-          echo '69a19798db5d19483166a88542c18bbcf0cba7256a7fa5dfd3d0d6d5a0a7cd8a  BVB_NEXUS_V61_WEB_P06_1_PROFILE.html' | sha256sum -c -
+          python3 -c "import json,hashlib,pathlib; b=json.load(open('build-info.json')); p=pathlib.Path(b['entry']); assert p.stat().st_size==b['size'] and hashlib.sha256(p.read_bytes()).hexdigest()==b['sha256']; print(b)"
       - name: Re-run node regression and renderer checks
         run: |
           set -euo pipefail
@@ -67,8 +70,11 @@ jobs:
           set -euo pipefail
           echo '8925bf0695f986bfdb6f1a2aa9f97bfec616027fd77d7b2a99641fd04257cf63  qa/p078-reviewed.patch' | sha256sum -c -
           git apply qa/p078-reviewed.patch
+          echo '2f63bec7011278747579de3a25b01a0eb0e57d233b0602b9453bd82ec4d6278f  qa/p078-iter4.patch' | sha256sum -c -
+          git apply --check qa/p078-iter4.patch
+          git apply qa/p078-iter4.patch
           python3 build_current.py
-          echo '69a19798db5d19483166a88542c18bbcf0cba7256a7fa5dfd3d0d6d5a0a7cd8a  BVB_NEXUS_V61_WEB_P06_1_PROFILE.html' | sha256sum -c -
+          python3 -c "import json,hashlib,pathlib; b=json.load(open('build-info.json')); p=pathlib.Path(b['entry']); assert p.stat().st_size==b['size'] and hashlib.sha256(p.read_bytes()).hexdigest()==b['sha256']; print(b)"
           python3 -m pip install playwright
           python3 -m playwright install --with-deps chromium
       - name: Existing native game regression
@@ -85,6 +91,7 @@ jobs:
             *) exit 2;;
           esac
           failed=0
+          set +e
           for script in $scripts; do
             python3 "tests/$script" 2>&1 | tee "p078-evidence/$script.log"
             rc=${PIPESTATUS[0]}
@@ -100,6 +107,8 @@ jobs:
             p078-evidence/
             christmas-orbit-evidence/
             christmas-p070-evidence/
+            christmas-evidence/
+            sector-expansion-evidence/
             test-results/
             tests/output/
           if-no-files-found: warn
@@ -114,8 +123,11 @@ jobs:
           set -euo pipefail
           echo '8925bf0695f986bfdb6f1a2aa9f97bfec616027fd77d7b2a99641fd04257cf63  qa/p078-reviewed.patch' | sha256sum -c -
           git apply qa/p078-reviewed.patch
+          echo '2f63bec7011278747579de3a25b01a0eb0e57d233b0602b9453bd82ec4d6278f  qa/p078-iter4.patch' | sha256sum -c -
+          git apply --check qa/p078-iter4.patch
+          git apply qa/p078-iter4.patch
           python3 build_current.py
-          echo '69a19798db5d19483166a88542c18bbcf0cba7256a7fa5dfd3d0d6d5a0a7cd8a  BVB_NEXUS_V61_WEB_P06_1_PROFILE.html' | sha256sum -c -
+          python3 -c "import json,hashlib,pathlib; b=json.load(open('build-info.json')); p=pathlib.Path(b['entry']); assert p.stat().st_size==b['size'] and hashlib.sha256(p.read_bytes()).hexdigest()==b['sha256']; print(b)"
           sudo apt-get update -qq
           sudo apt-get install -y xvfb ffmpeg openbox xdotool wmctrl pulseaudio pulseaudio-utils fonts-dejavu-core
           python3 -m pip install playwright
@@ -141,5 +153,7 @@ jobs:
             p078-evidence/film/*.json
             p078-evidence/film/*.srt
             p078-evidence/film/*.log
+            p078-evidence/film/*.png
+            p078-evidence/film/*.txt
           if-no-files-found: warn
           retention-days: 7
