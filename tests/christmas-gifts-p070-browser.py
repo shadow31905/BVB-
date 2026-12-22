@@ -1,0 +1,167 @@
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+import json,threading,functools,http.server
+root=Path(__file__).resolve().parent.parent
+cfg=json.loads((root/'current.json').read_text())
+out=root/'christmas-p070-evidence';out.mkdir(exist_ok=True)
+server=http.server.ThreadingHTTPServer(('127.0.0.1',8765),functools.partial(http.server.SimpleHTTPRequestHandler,directory=str(root)))
+threading.Thread(target=server.serve_forever,daemon=True).start()
+key='bvb.qa.remaster.v35.nexus-test'
+try:
+ with sync_playwright() as pw:
+  b=pw.chromium.launch(args=['--no-sandbox','--autoplay-policy=no-user-gesture-required'])
+  p=b.new_page(viewport={'width':1280,'height':800},reduced_motion='reduce')
+  p.set_default_timeout(12000)
+  errors=[]
+  p.on('pageerror',lambda e:(errors.append(str(e)),print('PAGEERROR',str(e),flush=True)))
+  def boot():
+   p.goto('http://127.0.0.1:8765/'+cfg['entry'],wait_until='load',timeout=120000)
+   p.locator('.nxintro').wait_for(state='hidden',timeout=60000)
+   p.locator('#orbit61 .o61-stage').wait_for(state='visible',timeout=60000)
+   assert not errors,errors
+   p.locator('#nx57Boot').wait_for(state='hidden',timeout=15000)
+  def inspect():return p.evaluate('NexusChristmasGifts69.inspect()')
+  def profile():return p.evaluate('(k)=>JSON.parse(localStorage.getItem(k))',key)
+  def enter():
+   p.locator('#orbit61 [data-planet=event]').click()
+   p.locator('#cxOrbit[open]').wait_for(timeout=20000)
+   assert p.evaluate("NexusChristmasTransit.last.status==='ready' && NexusChristmasTransit.last.ready===true")
+  def leave():
+   p.locator('#cxOrbit [data-xo-back]').click()
+   p.locator('#cxTransit').wait_for(state='hidden',timeout=15000)
+   p.locator('#orbit61 .o61-stage').wait_for(state='visible')
+  def open_sector(name):
+   p.locator('#cxOrbit [data-xo-planet='+name+']').click()
+   p.locator('#cxOrbit [data-xo-open]').click()
+  def expedition():
+   open_sector('puzzles')
+   p.locator('#christmas59[open] #cxExpedition .cx-map').wait_for()
+  def close_expedition():
+   p.locator('#christmas59 [data-c59=close]').click()
+   p.locator('#cxOrbit[open]').wait_for()
+  def click_obj(i):
+   p.locator('[data-cx70-object="'+str(i)+'"]').filter(visible=True).click()
+  def open_gift(i):
+   click_obj(i)
+   p.locator('#cx70Puzzle[open]').wait_for()
+  def action(a,index=None):
+   q='#cx70Puzzle [data-action="'+a+'"]'
+   if index is not None:q+='[data-index="'+str(index)+'"]'
+   p.locator(q).click()
+  def rotate(values):
+   for j,n in enumerate(values):
+    for _ in range(n):action('rotate',j)
+  def sequence(values):
+   for j in values:action('press',j)
+  def claim(i):
+   p.locator('#cx70Puzzle [data-claim="'+str(i)+'"]').click()
+   assert i in inspect()['claimed'],(i,inspect(),p.locator('#cx70Puzzle').inner_text())
+   if p.locator('#cx70Puzzle [data-skip-open]').count():p.locator('#cx70Puzzle [data-skip-open]').click()
+   p.locator('#cx70Puzzle header [data-close]').click()
+   print('PASS UI gift '+str(i),flush=True)
+  def close_puzzle():p.locator('#cx70Puzzle header [data-close]').click()
+  boot()
+  initial=profile()
+  if initial is None:initial={'coins':0,'gems':0,'balls':['fire','ice','electric','stone','poison'],'extras':{'skins':[]}}
+  assert inspect()['claimed']==[]
+  # Preserve real delivery order; verify loading never pre-grants a reward.
+  for i in range(1,7):
+   enter()
+   assert len(p.evaluate('NexusChristmasSecrets.inspect().spawned'))==i
+   assert inspect()['claimed']==[]
+   if i<6:leave()
+  assert p.locator('[data-cx70-object="1"]').is_enabled()
+  assert not p.locator('[data-cx70-object="6"]').count()
+  # Real controls, no direct ledger mutation or fabricated unlock.
+  open_gift(1);action('rotate',0);close_puzzle()
+  open_gift(1);rotate([0,3,2]);claim(1)
+  open_gift(3);rotate([2,0,1]);claim(3)
+  open_gift(5);rotate([1,3,0,2,1]);claim(5)
+  expedition()
+  open_gift(2);action('light');action('inspect-shadow');claim(2)
+  open_gift(4)
+  for _ in range(3):
+   for i in range(12):p.locator('#cx70Puzzle [data-wipe="'+str(i)+'"]').press('Enter')
+  claim(4)
+  open_gift(7);action('inspect-span');claim(7)
+  p.locator('#cxExpedition [data-cx="clue:bells"]').click()
+  open_gift(8);sequence([0,0,0,0,0,0,0,0]);assert not p.locator('#cx70Puzzle [data-claim]').count();action('reset');sequence([0,4,2,6,1,7,3,5]);claim(8)
+  open_gift(10);sequence([2,0,1]);claim(10)
+  assert not p.locator('[data-cx70-object="6"]').count()
+  close_expedition()
+  open_sector('modes')
+  p.locator('#cx70Sector[open]').wait_for()
+  open_gift(12);action('inspect-edge');claim(12)
+  open_gift(13)
+  for i in range(3):action('activate-symbol',i)
+  claim(13)
+  p.locator('#cx70Sector [data-sector-index="1"]').click()
+  open_gift(14);action('inspect-ornament');claim(14)
+  open_gift(15);rotate([2,1,0]);claim(15)
+  p.locator('#cx70Sector [data-sector-index="2"]').click()
+  open_gift(16);sequence([1,2,0]);claim(16)
+  open_gift(17);action('inspect-zone',0);action('inspect-zone',1);sequence([2,0,1,3]);claim(17)
+  p.locator('#cx70Sector [data-sector-index="3"]').click()
+  open_gift(18);action('inspect-half',0);action('inspect-half',1);action('join');claim(18)
+  p.screenshot(path=str(out/'arena.png'))
+  p.locator('#cx70Sector header [data-close]').click()
+  open_sector('arcade')
+  click_obj(19)
+  f=p.locator('#cx70Sector iframe').element_handle().content_frame()
+  f.wait_for_function("window.arcade?.snapshot()?.running===true",timeout=30000)
+  result=f.evaluate("""async()=>{for(let i=0;i<5;i++){let deadline=performance.now()+12000;await new Promise((ok,fail)=>{function loop(){let s=arcade.snapshot();if(s.ended)return fail(Error('Stack ended'));if(Math.abs(s.moving.offset)<.10){document.getElementById('drop').click();return ok()}if(performance.now()>deadline)return fail(Error('Stack time'));requestAnimationFrame(loop)}loop()})}return arcade.snapshot().score}""")
+  assert result>=5,result
+  p.locator('#cx70Sector [data-cx70-arcade-reward]').wait_for()
+  p.wait_for_function("!document.querySelector('#cx70Sector [data-cx70-arcade-reward]').disabled")
+  p.locator('#cx70Sector [data-cx70-arcade-reward]').click();claim(19)
+  p.locator('#cx70Sector [data-sector-index="1"]').click()
+  f=p.locator('#cx70Sector iframe').element_handle().content_frame()
+  f.locator('[data-flevel="classic-001"]').click(timeout=30000)
+  f.locator('#f-board').wait_for()
+  f.locator('#f-board').scroll_into_view_if_needed()
+  box=p.locator('#cx70Sector iframe').bounding_box()
+  paths=[[18,17,22],[0,5],[6,11,16,21],[10,15,20],[4,3,8],[1,2,7,12,13],[9,14,19,24,23]]
+  for path in paths:
+   pts=f.evaluate("""cells=>cells.map(c=>{let m=document.querySelector('#f-board').getScreenCTM(),p=new DOMPoint(3+(c%5+.5)*20,3+(Math.floor(c/5)+.5)*20).matrixTransform(m);return [p.x,p.y]})""",path)
+   p.mouse.move(box['x']+pts[0][0],box['y']+pts[0][1]);p.mouse.down()
+   for x,y in pts[1:]:p.mouse.move(box['x']+x,box['y']+y,steps=6)
+   p.mouse.up()
+  assert f.evaluate('arcade.snapshot().flow.finished') is True
+  p.wait_for_function("!document.querySelector('#cx70Sector [data-cx70-arcade-reward]').disabled")
+  p.locator('#cx70Sector [data-cx70-arcade-reward]').click();rotate([2,1,0]);claim(20)
+  p.locator('#cx70Sector header [data-close]').click()
+  expedition()
+  open_gift(9);action('inspect-drift',0);assert not p.locator('#cx70Puzzle [data-claim]').count();action('inspect-drift',2);claim(9)
+  open_gift(11);rotate([1,3,0,2,1])
+  for a,z in [(0,2),(0,3),(1,3),(1,4),(2,4)]:action('link-node',a);action('link-node',z)
+  claim(11)
+  assert not p.locator('[data-cx70-object="6"]').count()
+  p.locator('#christmas59 [data-cx70-history]').click()
+  p.locator('#cx70Archive [data-final]').click()
+  for i,frag in enumerate([1,8,13,14,19]):action('fragment',frag);action('slot',i)
+  close_puzzle()
+  p.locator('#cxExpedition [data-cx70-object="6"]').wait_for()
+  open_gift(6);claim(6)
+  assert len(inspect()['claimed'])==20
+  final=profile()
+  assert final['coins']==initial['coins']+7800,(initial,final)
+  assert final['gems']==initial['gems']+1350,(initial,final)
+  assert p.evaluate('NexusChristmasGifts69.stars()')==1575
+  assert len(set(final['balls'])-set(initial['balls']))==9
+  assert len(set(final['extras']['skins'])-set(initial['extras']['skins']))==8
+  p.locator('#christmas59 [data-cx70-history]').click()
+  p.locator('#cx70Archive [data-archive-replay="6"]').click()
+  p.screenshot(path=str(out/'final-rewards.png'))
+  assert profile()==final
+  close_puzzle();close_expedition();leave()
+  boot()
+  assert len(inspect()['claimed'])==20
+  assert p.evaluate('NexusChristmasGifts69.stars()')==1575
+  after=profile()
+  assert after['coins']==final['coins'] and after['gems']==final['gems']
+  assert set(after['balls'])==set(final['balls']) and set(after['extras']['skins'])==set(final['extras']['skins'])
+  assert not errors,errors
+  print('PASS all twenty native gift interactions, actual Stack and Flow, exact rewards, replay and reload',flush=True)
+  (out/'results.json').write_text(json.dumps({'claimed':inspect()['claimed'],'coins':7800,'crystals':1350,'stars':1575,'newBalls':9,'newSkins':8,'errors':errors},indent=2))
+  p.close();b.close()
+finally:server.shutdown()
