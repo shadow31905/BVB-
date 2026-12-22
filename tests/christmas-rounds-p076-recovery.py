@@ -34,7 +34,7 @@ try:
   p.mouse.click(x,y)
   p.wait_for_function('NexusChristmasRounds76.has(14)')
   assert p.evaluate("Nexus60.session.world.status==='fight'")
-  assert not p.evaluate('(JSON.parse(localStorage.getItem('nexus.christmas.returned-gifts.v1')||'{}').returned||[]).includes(14)')
+  assert not p.evaluate("(JSON.parse(localStorage.getItem('nexus.christmas.returned-gifts.v1')||'{}').returned||[]).includes(14)")
   assert '14' not in p.evaluate('NexusChristmasGifts69.inspect().progress')
   assert p.evaluate('NexusChristmasGifts69.inspect().claimed')==[]
   # Simulate the real user reloading the tab without quitting or finishing.
@@ -43,7 +43,7 @@ try:
   p.locator('#nx57Boot').wait_for(state='hidden',timeout=15000)
   p.locator('#orbit61 .o61-stage').wait_for(state='visible')
   p.locator('#cx71ReturnGifts [data-returned-gift="14"]').wait_for()
-  assert p.evaluate('(JSON.parse(localStorage.getItem('nexus.christmas.returned-gifts.v1')||'{}').returned||[]).includes(14)')
+  assert p.evaluate("(JSON.parse(localStorage.getItem('nexus.christmas.returned-gifts.v1')||'{}').returned||[]).includes(14)")
   assert p.evaluate('NexusChristmasGifts69.inspect().claimed')==[]
   p.set_viewport_size({'width':390,'height':844})
   p.locator('#cx71ReturnGifts [data-returned-gift="14"]').tap()

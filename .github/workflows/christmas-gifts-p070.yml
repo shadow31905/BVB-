@@ -18,6 +18,7 @@ jobs:
         with:
           node-version: '22'
       - run: |
+          python3 -m py_compile tests/christmas-gifts-p070-browser.py tests/christmas-rounds-p076-browser.py tests/christmas-rounds-p076-recovery.py
           node --check christmas-assets.js
           node --check christmas-assets-binding.js
           node --check christmas-hiding-expedition.js
