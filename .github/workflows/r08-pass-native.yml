@@ -250,7 +250,7 @@ jobs:
            p.wait_for_function("document.documentElement.dataset.r01Boot==='ready'",timeout=120000)
           def enter(p):
            # Real season navigation; programmatic invocation of the native entry controller.
-           p.evaluate('Christmas59.open()')
+           p.evaluate('window.NexusChristmas59.open()')
            p.locator('#cxOrbit[open]').wait_for(timeout=120000)
            star=p.locator('#cxOrbit [data-xo-star]');star.focus();star.press('Enter')
            p.locator('#cxOrbit [data-xo-jump="rewards"]').click()
