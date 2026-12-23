@@ -95,6 +95,27 @@ jobs:
           pathlib.Path('qa/r01-browser.py').write_text(d['browser_py'])
           print('PASS exact final HTML',sha(s),len(s))
           PY
+      - name: Apply R01 iteration 2 wallet correction and verify exact checkpoint
+        run: |
+          python - <<'PY'
+          import hashlib,pathlib,json
+          p=pathlib.Path('NEXUS_R01_iter1.html')
+          s=p.read_bytes()
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          assert sha(s)=='55d957dd83d3845f4fea48faa08b1df5696400f113ac033d6dcf70c7c42ba7f2'
+          a=b'// Show test-only funds and owned cosmetic items, without modifying production data.\nif(!state.extras.testV8Initialized){state.coins+=5000;state.gems+=1000;state.extras.testV8Initialized=true;save()}\n'
+          b=b'// R01: QA balances are supplied by isolated test fixtures, never by game startup.\n'
+          assert s.count(a)==1
+          s=s.replace(a,b,1)
+          assert sha(s)=='fad5b7b9d5d8e701419db84e5d3193e568e36115cffb1b13bff80382423b4da7'
+          assert b'testV8Initialized' not in s
+          pathlib.Path('NEXUS_R01_iter2.html').write_bytes(s)
+          t=pathlib.Path('qa/r01-browser.py')
+          q=t.read_text().replace('NEXUS_R01_iter1.html','NEXUS_R01_iter2.html').replace('55d957dd83d3845f4fea48faa08b1df5696400f113ac033d6dcf70c7c42ba7f2','fad5b7b9d5d8e701419db84e5d3193e568e36115cffb1b13bff80382423b4da7')
+          t.write_text(q)
+          pathlib.Path('r01-build-info.json').write_text(json.dumps({'entry':'NEXUS_R01_iter2.html','sha256':sha(s),'size':len(s)},indent=2))
+          print('PASS exact iteration 2',sha(s),len(s))
+          PY
       - name: Real startup, fresh and QA profiles, native transitions and performance
         env:
           NEXUS_BROWSER: ${{ matrix.browser }}
@@ -110,4 +131,5 @@ jobs:
             r01-evidence/
             cross-browser-evidence/checkpoint.log
             build-info.json
+            r01-build-info.json
           if-no-files-found: warn
