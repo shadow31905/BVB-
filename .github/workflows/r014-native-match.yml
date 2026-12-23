@@ -1,0 +1,62 @@
+name: R01.4 exact native match regression
+on:
+  push:
+    branches: [nexus-cross-browser-qa-20261223]
+    paths: ['.github/workflows/r014-native-match.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: r01-iter3-firefox-actual-html
+          run-id: 51335714948
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Apply exact locally tested patch
+        run: |
+          python - <<'PY'
+          import hashlib,json,pathlib
+          p=next(pathlib.Path('candidate').rglob('*.html'));d=json.loads(pathlib.Path('qa/r014-patch.json').read_text())
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          s=p.read_bytes()
+          assert sha(s)==d['base_sha256']
+          for label,a,b in d['edits']:
+              a,b=a.encode(),b.encode()
+              assert s.count(a)==1,label
+              s=s.replace(a,b,1)
+              print('PASS',label)
+          assert sha(s)==d['final_sha256'],sha(s)
+          assert len(s)==d['size']
+          pathlib.Path('game.html').write_bytes(s)
+          print('PASS byte identity',sha(s))
+          PY
+      - name: Install native browser
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps ${{ matrix.browser }}
+      - name: Actual match, stable layout, live simulation, render cadence, result and persistence
+        env:
+          NEXUS_BROWSER: ${{ matrix.browser }}
+        run: |
+          mkdir -p evidence
+          set -o pipefail
+          python -u qa/r014-native-match.py | tee evidence/match.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r014-native-match-${{ matrix.browser }}
+          path: evidence/
+          if-no-files-found: warn
