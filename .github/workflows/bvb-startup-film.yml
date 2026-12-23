@@ -18,7 +18,12 @@ jobs:
         run: |
           python -m pip install playwright pillow cairosvg
           python -m playwright install --with-deps firefox
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+          command -v ffmpeg
+          command -v ffprobe
           ffmpeg -version | head -n 1
+          ffprobe -version | head -n 1
       - name: Restore synchronized source
         run: |
           python - <<'PY'
@@ -157,6 +162,7 @@ jobs:
         run: |
           if [ -f cross-browser-evidence/video-path.txt ]; then
             input="$(cat cross-browser-evidence/video-path.txt)"
+            cp "$input" cross-browser-evidence/BVB_native_startup.webm
             duration="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$input")"
             bitrate="$(python -c 'import sys;print(max(100,int(18_000_000*8/float(sys.argv[1])/1000)))' "$duration")"
             ffmpeg -hide_banner -loglevel error -y -i "$input" -c:v libx264 -preset fast -b:v "${bitrate}k" -maxrate "${bitrate}k" -bufsize "${bitrate}k" -pix_fmt yuv420p -movflags +faststart -an cross-browser-evidence/BVB_native_startup.mp4
@@ -170,6 +176,8 @@ jobs:
           name: BVB-real-interface-recording
           path: |
             cross-browser-evidence/*.mp4
+            cross-browser-evidence/*.webm
+            cross-browser-evidence/raw/*.webm
             cross-browser-evidence/*.png
             cross-browser-evidence/*.json
             cross-browser-evidence/*.log
