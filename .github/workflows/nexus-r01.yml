@@ -1,0 +1,113 @@
+name: R01 exact checkpoint browser regression
+on:
+  push:
+    branches: [nexus-cross-browser-qa-20261223]
+    paths: ['.github/workflows/nexus-r01.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install runtime
+        run: |
+          python -m pip install playwright pillow cairosvg
+          python -m playwright install --with-deps ${{ matrix.browser }}
+      - name: Restore synchronized source
+        run: |
+          python - <<'PY'
+          import base64,gzip,hashlib,json,pathlib
+          p=pathlib.Path('qa/NEXUS_CI_sync.txt')
+          lines=p.read_text().splitlines()
+          assert lines[0]=='NEXUS_SYNC_V1'
+          raw=base64.b64decode(''.join(i[4:] for i in lines if i.startswith('B64:')),validate=True)
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          assert sha(raw)==lines[-1].removeprefix('SHA256:')
+          d=json.loads(gzip.decompress(raw))
+          assert sha(pathlib.Path('manifest.json').read_bytes())==d['manifest_sha256'],'base game manifest mismatch'
+          for n,b in d['files'].items():
+              assert pathlib.Path(n).name==n
+              pathlib.Path(n).write_bytes(base64.b64decode(b,validate=True))
+          pathlib.Path('qa/sync-manifest.json').write_text(json.dumps(d))
+          print('PASS transport checksum and base manifest; synchronized',len(d['files']),'files')
+          PY
+      - name: Build remote proof candidate and fingerprint it
+        run: |
+          mkdir -p cross-browser-evidence
+          python christmas-orbit-inspection78-bake.py
+          python build_current.py
+          set -o pipefail
+          python - <<'PY' | tee cross-browser-evidence/checkpoint.log
+          import base64,hashlib,json,pathlib
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          d=json.loads(pathlib.Path('qa/sync-manifest.json').read_text())
+          p=pathlib.Path(json.loads(pathlib.Path('current.json').read_text())['entry'])
+          original=p.read_bytes()
+          print('Built base SHA256',sha(original))
+          s=original
+          for n,v in d['updates'].items():
+              old=pathlib.Path(n).read_bytes()
+              new=base64.b64decode(v['content_base64'],validate=True)
+              assert sha(old)==v['original_sha256'],n
+              assert sha(new)==v['updated_sha256'],n
+              assert s.count(old)==1,n
+              s=s.replace(old,new,1)
+              print('PASS exact module replacement',n,sha(new))
+          assets=pathlib.Path('christmas-orbit-inspection78-assets.js').read_bytes()
+          assert s.count(assets)==1
+          normalized=sha(s.replace(assets,b'@@NEXUS_ORBIT_ASSETS@@',1))
+          print('Normalized checkpoint equality:',normalized==d['normalized_sha256'],normalized,d['normalized_sha256'])
+          exact=sha(s)==d['final_sha256']
+          print('Exact whole-file equality:',exact)
+          print('Asset SHA256',sha(assets),'expected',d['asset_sha256'])
+          print('Actual HTML SHA256',sha(s),'expected',d['final_sha256'])
+          p.write_bytes(s)
+          info=json.loads(pathlib.Path('build-info.json').read_text())
+          info.update(size=len(s),sha256=sha(s),exact_checkpoint=exact,normalized_sha256=normalized,proof_only=True)
+          pathlib.Path('build-info.json').write_text(json.dumps(info,indent=2))
+          PY
+      - name: Apply exact R01 patch, verify byte identity
+        run: |
+          python - <<'PY'
+          import hashlib,json,pathlib
+          p=pathlib.Path(json.loads(pathlib.Path('current.json').read_text())['entry'])
+          d=json.loads(pathlib.Path('qa/NEXUS_R01_CI.json').read_text())
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          s=p.read_bytes()
+          assert sha(s)==d['base_sha256'],('Incorrect base',sha(s))
+          for label,old,new in d['edits']:
+              old,new=old.encode(),new.encode()
+              assert s.count(old)==1,label
+              s=s.replace(old,new,1)
+              print('PASS patch',label)
+          assert sha(s)==d['final_sha256'],('Incorrect R01',sha(s))
+          pathlib.Path('NEXUS_R01_iter1.html').write_bytes(s)
+          pathlib.Path('qa/r01-profiles.json').write_text(json.dumps(d['profiles'],ensure_ascii=False))
+          pathlib.Path('qa/r01-browser.py').write_text(d['browser_py'])
+          print('PASS exact final HTML',sha(s),len(s))
+          PY
+      - name: Real startup, fresh and QA profiles, native transitions and performance
+        env:
+          NEXUS_BROWSER: ${{ matrix.browser }}
+        run: |
+          mkdir -p r01-evidence
+          set -o pipefail
+          python -u qa/r01-browser.py | tee r01-evidence/browser.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nexus-r01-${{ matrix.browser }}
+          path: |
+            r01-evidence/
+            cross-browser-evidence/checkpoint.log
+            build-info.json
+          if-no-files-found: warn
