@@ -1,0 +1,409 @@
+name: R08 live match and gift progression verification
+on:
+  push:
+    branches: [nexus-cross-browser-qa-20261223]
+    paths: ['.github/workflows/r08-live-progression.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: r01-iter3-firefox-actual-html
+          run-id: 51335714948
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Apply exact locally tested patch
+        run: |
+          python - <<'PY'
+          import hashlib,json,pathlib
+          p=next(pathlib.Path('candidate').rglob('*.html'));d=json.loads(pathlib.Path('qa/r014-patch.json').read_text())
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          s=p.read_bytes()
+          assert sha(s)==d['base_sha256']
+          for label,a,b in d['edits']:
+              a,b=a.encode(),b.encode()
+              assert s.count(a)==1,label
+              s=s.replace(a,b,1)
+              print('PASS',label)
+          assert sha(s)==d['final_sha256'],sha(s)
+          assert len(s)==d['size']
+          pathlib.Path('game.html').write_bytes(s)
+          print('PASS byte identity',sha(s))
+          PY
+      - name: Apply exact R02 patch and verify full HTML
+        run: |
+          python - <<'PY'
+          import hashlib,json,pathlib,base64
+          lines=pathlib.Path('qa/r02-patch-transport.txt').read_text().splitlines()
+          assert lines[0]=='NEXUS_R02_PATCH_V1'
+          raw=base64.b64decode(''.join(i[4:] for i in lines if i.startswith('B64:')),validate=True)
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          assert sha(raw)==lines[-1].removeprefix('SHA256:')
+          d=json.loads(raw);p=pathlib.Path('game.html');s=p.read_bytes()
+          assert sha(s)==d['base_sha256']
+          for label,a,b in d['edits']:
+              a,b=a.encode(),b.encode()
+              assert s.count(a)==1,label
+              s=s.replace(a,b,1)
+              print('PASS R02',label)
+          assert sha(s)==d['final_sha256'] and len(s)==d['size']
+          p.write_bytes(s)
+          print('PASS exact R02',sha(s),len(s))
+          PY
+      - name: Preserve exact R02.1 for controlled comparison
+        run: cp game.html game-v1.html
+      - name: Apply exact R02 iteration 2 patch and verify full HTML
+        run: |
+          python - <<'PY'
+          import hashlib,json,pathlib,base64
+          lines=pathlib.Path('qa/r02-patch-iter2-transport.txt').read_text().splitlines()
+          assert lines[0]=='NEXUS_R02_PATCH_V1'
+          raw=base64.b64decode(''.join(i[4:] for i in lines if i.startswith('B64:')),validate=True)
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          assert sha(raw)==lines[-1].removeprefix('SHA256:')
+          d=json.loads(raw);p=pathlib.Path('game.html');s=p.read_bytes()
+          assert sha(s)==d['base_sha256']
+          for label,a,b in d['edits']:
+              a,b=a.encode(),b.encode()
+              assert s.count(a)==1,label
+              s=s.replace(a,b,1)
+              print('PASS R02',label)
+          assert sha(s)==d['final_sha256'] and len(s)==d['size']
+          p.write_bytes(s)
+          print('PASS exact R02',sha(s),len(s))
+          PY
+      - name: Preserve exact R02.2 for controlled comparison
+        run: cp game.html game-v2.html
+      - name: Apply exact R02 iteration 3 patch and verify full HTML
+        run: |
+          python - <<'PY'
+          import hashlib,json,pathlib,base64
+          lines=pathlib.Path('qa/r02-patch-iter3-transport.txt').read_text().splitlines()
+          assert lines[0]=='NEXUS_R02_PATCH_V1'
+          raw=base64.b64decode(''.join(i[4:] for i in lines if i.startswith('B64:')),validate=True)
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          assert sha(raw)==lines[-1].removeprefix('SHA256:')
+          d=json.loads(raw);p=pathlib.Path('game.html');s=p.read_bytes()
+          assert sha(s)==d['base_sha256']
+          for label,a,b in d['edits']:
+              a,b=a.encode(),b.encode()
+              assert s.count(a)==1,label
+              s=s.replace(a,b,1)
+              print('PASS R02',label)
+          assert sha(s)==d['final_sha256'] and len(s)==d['size']
+          p.write_bytes(s)
+          print('PASS exact R02',sha(s),len(s))
+          PY
+      - name: Preserve R02.3 and apply exact R02.4
+        run: |
+          cp game.html game-v3.html
+          python - <<'PY'
+          import hashlib,json,pathlib
+          p=pathlib.Path('game.html');s=p.read_bytes()
+          d=json.loads(pathlib.Path('qa/r024-patch.json').read_text())
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          assert sha(s)==d['base_sha256']
+          for label,a,b in d['edits']:
+              a,b=a.encode(),b.encode()
+              assert s.count(a)==1,label
+              s=s.replace(a,b,1)
+              print('PASS R02.4',label)
+          assert sha(s)==d['final_sha256'] and len(s)==d['size'],sha(s)
+          p.write_bytes(s)
+          print('PASS exact R02.4',sha(s),len(s))
+          PY
+      - name: Preserve R02.4 and apply exact R02.5
+        run: |
+          cp game.html game-v4.html
+          python - <<'PY'
+          import hashlib,json,pathlib
+          p=pathlib.Path('game.html');s=p.read_bytes()
+          d=json.loads(pathlib.Path('qa/r025-patch.json').read_text())
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          assert sha(s)==d['base_sha256']
+          for label,a,b in d['edits']:
+              a,b=a.encode(),b.encode()
+              assert s.count(a)==1,label
+              s=s.replace(a,b,1)
+              print('PASS R02.5',label)
+          assert sha(s)==d['final_sha256'] and len(s)==d['size'],sha(s)
+          p.write_bytes(s)
+          print('PASS exact R02.5',sha(s),len(s))
+          PY
+      - name: Install build dependency and native browser
+        run: |
+          python -m pip install lz4==4.4.5 playwright
+          python -m playwright install --with-deps ${{ matrix.browser }}
+      - name: Reproduce exact R02.6 and R03 candidate
+        run: |
+          python - <<'PY'
+          import hashlib, json, pathlib, re, base64
+          import lz4.block
+          p=pathlib.Path('game.html'); s=p.read_bytes()
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          assert sha(s)=='718f7966895f41504caa472282c8b111b121d9a43b5ecc1cec1d65e2f810708c'
+          old='let cw=step-9,ch=h-13;c.save();c.translate(px,py);c.scale(scale,scale);c.rotate(kind&&cat===1?Math.max(-.12,Math.min(.12,delta*.05)):0);'
+          new='''let cw=step-9,ch=h-13;
+           // R02.6: the rail is clipped; skip only cards fully outside it, including a conservative shadow/AA margin.
+           const ang=kind&&cat===1?Math.max(-.12,Math.min(.12,delta*.05)):0;
+           const extent=scale*(Math.abs(Math.cos(ang))*cw/2+Math.abs(Math.sin(ang))*ch/2)+96;
+           if(px+extent<x||px-extent>x+w)continue;
+           c.save();c.translate(px,py);c.scale(scale,scale);c.rotate(ang);'''
+          assert s.count(old.encode())==1
+          s=s.replace(old.encode(),new.encode(),1)
+          assert sha(s)=='13a0978c1bf8e12f9aca478e9a4fcbf76dc17002db735b70795ee18057155855'
+          def unique(s,p):
+              m=list(re.finditer(p,s)); assert len(m)==1,(p,len(m)); return m[0]
+          tex=unique(s,rb'const ngTextureData=(\["[A-Za-z0-9+/=\",]+\]);')
+          original=json.loads(tex[1]); assert len(original)==10
+          encoded=[]; hashes=[]
+          for t in original:
+              raw=base64.b64decode(t,validate=True); assert len(raw)==360000
+              packed=lz4.block.compress(raw,mode='high_compression',compression=12,store_size=False)
+              assert lz4.block.decompress(packed,uncompressed_size=360000)==raw
+              b64=base64.b64encode(packed).decode(); assert len(b64)<len(t)
+              encoded.append(b64); hashes.append(sha(raw))
+          new_data=b'const ngTextureData='+json.dumps(encoded,separators=(',',':')).encode()+b';'
+          old_decoder=unique(s,rb'function nx57DecodeTexture\(s\)\{[^\n]+\}').group()
+          new_decoder=b'''function nx57DecodeTexture(s){
+           if(typeof s!=='string'||!s.length)throw Error('Brak tekstury');
+           const a=atob(s),o=new Uint8Array(360000);let i=0,j=0;
+           function read(){if(i>=a.length)throw Error('Niepelna tekstura LZ4');return a.charCodeAt(i++)}
+           function length(n){if(n===15){let v;do{v=read();n+=v}while(v===255)}return n}
+           while(i<a.length){const t=read(),n=length(t>>4);
+            if(n>a.length-i||n>o.length-j)throw Error('Nieprawidlowa dlugosc tekstury LZ4');
+            for(let x=0;x<n;x++)o[j++]=read();
+            if(i===a.length)break;
+            const off=read()|(read()<<8),k=length(t&15)+4;
+            if(!off||off>j||k>o.length-j)throw Error('Nieprawidlowa sekwencja tekstury LZ4');
+            for(let x=0;x<k;x++){o[j]=o[j-off];j++}
+           }
+           if(j!==o.length)throw Error('Niepelna tekstura');return o;
+          }'''
+          old_material=unique(s,rb'function ngMaterial\(id\)\{[^\n]+?return cv\}').group()
+          assert b'b=atob(ngTextureData[id])' in old_material
+          new_material=old_material.replace(b'b=atob(ngTextureData[id])',b'b=nx57DecodeTexture(ngTextureData[id])')
+          for k in range(3):new_material=new_material.replace(f'b.charCodeAt(j{("+"+str(k)) if k else ""})'.encode(),f'b[j{("+"+str(k)) if k else ""}]'.encode())
+          assert b'charCodeAt' not in new_material
+          changes=[(old_decoder,new_decoder),(tex.group(),new_data),(old_material,new_material)]
+          result=s
+          for old,new in changes:
+              assert result.count(old)==1; result=result.replace(old,new,1)
+          restored=result
+          for old,new in reversed(changes):
+              assert restored.count(new)==1; restored=restored.replace(new,old,1)
+          assert restored==s
+          assert len(result)==148543686 and sha(result)=='4ff1d9c630c872c5b194361e7a5c320562ad49cd24825a070e432524ad0b55a3',(len(result),sha(result))
+          p.write_bytes(result)
+          pathlib.Path('r03-textures.json').write_text(json.dumps(hashes))
+          print('PASS exact R03 HTML SHA256',sha(result),len(result),flush=True)
+          PY
+      - name: Reproduce exact R08
+        run: |
+          python - <<'PY'
+          import hashlib,pathlib,json,gzip,base64
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          raw=pathlib.Path('qa/r08-patch-transport.txt').read_text().splitlines()
+          blob=base64.b64decode(''.join(l[4:] for l in raw if l.startswith('B64:')),validate=True)
+          assert sha(blob)=='d44dc861ad6134e3ea6ed824999ea2fb56763549274af3a33031d00a6fede0dd'
+          patch=json.loads(gzip.decompress(blob));p=pathlib.Path('game.html');s=p.read_bytes()
+          assert sha(s)==patch['base_sha256']
+          for name,a,b in patch['edits']:
+           a,b=a.encode(),b.encode();assert s.count(a)==1,name;s=s.replace(a,b,1)
+          assert len(s)==patch['size'] and sha(s)==patch['final_sha256']=='73cb24d00d148d08e72a3790b24128e743d221aba61443d9c561f9ceed75adb4'
+          p.write_bytes(s);print('PASS exact R08',len(s),sha(s),flush=True)
+          PY
+      - name: Full game boot, pass, real save and import
+        env:
+          NEXUS_BROWSER: ${{ matrix.browser }}
+        run: |
+          mkdir -p evidence
+          cat > r08-native.py <<'PY'
+          import functools,http.server,threading,pathlib,os,json,hashlib
+          from playwright.sync_api import sync_playwright
+          root=pathlib.Path.cwd();out=root/'evidence';out.mkdir(exist_ok=True)
+          assert hashlib.sha256((root/'game.html').read_bytes()).hexdigest()=='73cb24d00d148d08e72a3790b24128e743d221aba61443d9c561f9ceed75adb4'
+          class Quiet(http.server.SimpleHTTPRequestHandler):
+           def log_message(self,*a):pass
+          server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Quiet,directory=str(root)))
+          threading.Thread(target=server.serve_forever,daemon=True).start()
+          url=f'http://127.0.0.1:{server.server_port}/game.html'
+          rows=[];errors=[]
+          def check(name,value,detail=None):
+           row={'name':name,'passed':bool(value),'detail':detail};rows.append(row);print(json.dumps(row,ensure_ascii=False),flush=True)
+           assert value,name
+          def boot(p):
+           p.goto(url,wait_until='commit',timeout=120000)
+           p.wait_for_function("document.documentElement.dataset.r01Boot==='ready'",timeout=120000)
+          def enter(p):
+           # Real season navigation; programmatic invocation of the native entry controller.
+           p.evaluate('window.NexusChristmas59.open()')
+           p.locator('#cxOrbit[open]').wait_for(timeout=120000)
+           star=p.locator('#cxOrbit [data-xo-star]');star.focus();star.press('Enter')
+           p.locator('#cxOrbit [data-xo-jump="rewards"]').click()
+           p.locator('#cxOrbit [data-xo-open]').click()
+           p.locator('#christmas59[open] .p30card').first.wait_for(timeout=60000)
+          def profile(p):return p.evaluate('JSON.parse(localStorage.getItem(KEY))')
+          try:
+           with sync_playwright() as pw:
+            b=getattr(pw,os.environ['NEXUS_BROWSER']).launch()
+            try:
+             for w,h in [(1280,720),(390,844)]:
+              p=b.new_page(viewport={'width':w,'height':h},reduced_motion='reduce')
+              p.on('pageerror',lambda e:errors.append(str(e)))
+              try:
+               boot(p)
+               check(f'{w}x{h} fresh actual HTML',p.evaluate('state.coins')==300 and p.evaluate('NexusSeason30.snapshot(state).xp')==0)
+               enter(p)
+               check('native 30 rewards',p.locator('.p30card').count()==30 and p.locator('[data-p30="claim:1"]').is_disabled())
+               p.locator('#p30Filter').select_option('skin');check('native unique skin previews',p.locator('.p30skin').count()==5 and p.evaluate("new Set([...document.querySelectorAll('.p30skin')].map(c=>c.toDataURL())).size")==5)
+               p.locator('#p30Filter').select_option('all')
+               # Seed the real profile via a test fixture; no claim that gameplay earned the XP.
+               p.evaluate('NexusSeason30.awardXP(state,NexusSeason30.cap);save()')
+               p.reload(wait_until='commit',timeout=120000);p.wait_for_function("document.documentElement.dataset.r01Boot==='ready'",timeout=120000)
+               check('seeded XP survives real reload',p.evaluate('NexusSeason30.snapshot(state).xp')==4500)
+               enter(p)
+               check('30 ready cards',p.locator('.p30card.ready').count()==30)
+               p.locator('[data-p30="claimAll"]').click()
+               q=profile(p)
+               check('one real persisted bundle',q['coins']==5900 and q['gems']==275 and q['extras']['christmasStars']==2575 and len(q['extras']['christmasPass30']['claimed'])==30,q['extras']['christmasPass30'])
+               check('all duplicates rejected in UI',p.locator('[data-p30="claimAll"]').is_disabled() and p.locator('.p30card.claimed').count()==30)
+               for k in ['title','frame','emblem']:p.locator(f'[data-p30="equip:{k}"]').click()
+               p.locator('[data-p30="auto"]').click()
+               check('native tree and finale',p.locator('.p30slot.filled').count()==4 and p.evaluate('Object.values(NexusSeason30.snapshot(state).equipped).every(Boolean)'))
+               p.locator('[data-p30="preset-save:0"]').click()
+               q=profile(p)
+               p.screenshot(path=str(out/f'pass-{w}x{h}.png'))
+               p.reload(wait_until='commit',timeout=120000);p.wait_for_function("document.documentElement.dataset.r01Boot==='ready'",timeout=120000)
+               check('full actual reload retains all pass data',p.evaluate('NexusSeason30.snapshot(state)')==q['extras']['christmasPass30'] and p.evaluate('state.coins')==5900)
+               enter(p);check('after restart no duplicate reward',p.locator('[data-p30="claimAll"]').is_disabled())
+               data=p.evaluate("""()=>{const r=JSON.parse(JSON.stringify(state)),n=validateImport(r);delete r.extras.christmasPass30;const old=validateImport(r);return{kept:n.extras.christmasPass30.claimed.length===30&&n.extras.christmasStars===2575,isolated:old.extras.christmasPass30.xp===0}}""")
+               check('actual import preserves and isolates profile',data['kept'] and data['isolated'],data)
+              finally:p.close()
+            finally:b.close()
+           check('no page errors',not errors,errors)
+          finally:
+           server.shutdown();(out/'r08-results.json').write_text(json.dumps(rows,ensure_ascii=False,indent=2));(out/'errors.json').write_text(json.dumps(errors))
+          print('PASS native full HTML Christmas Pass functional tests',flush=True)
+          PY
+          set -o pipefail
+          python -u r08-native.py | tee evidence/native.log
+      - name: Live match and gift progression without seeded XP
+        if: always()
+        env:
+          NEXUS_BROWSER: ${{ matrix.browser }}
+        run: |
+          mkdir -p evidence
+          cat > r08-live.py <<'PY'
+          import functools,http.server,threading,pathlib,os,json,hashlib,traceback
+          from playwright.sync_api import sync_playwright
+          root=pathlib.Path.cwd();out=root/'evidence';out.mkdir(exist_ok=True)
+          assert hashlib.sha256((root/'game.html').read_bytes()).hexdigest()=='73cb24d00d148d08e72a3790b24128e743d221aba61443d9c561f9ceed75adb4'
+          class Quiet(http.server.SimpleHTTPRequestHandler):
+           def log_message(self,*a):pass
+          server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Quiet,directory=str(root)))
+          threading.Thread(target=server.serve_forever,daemon=True).start()
+          url=f'http://127.0.0.1:{server.server_port}/game.html'
+          rows=[];errors=[]
+          def check(name,value,detail=None):
+           row={'name':name,'passed':bool(value),'detail':detail};rows.append(row);print(json.dumps(row,ensure_ascii=False),flush=True)
+           assert value,name
+          def boot(p):
+           p.goto(url,wait_until='commit',timeout=120000)
+           p.wait_for_function("document.documentElement.dataset.r01Boot==='ready'",timeout=120000)
+           p.locator('#orbit61 .o61-stage').wait_for(timeout=60000)
+          def click(p,sel):p.locator(sel).first.click(timeout=30000)
+          def profile(p):return p.evaluate("JSON.parse(localStorage.getItem(KEY))||JSON.parse(JSON.stringify(state))")
+          def snapshot(p):return p.evaluate("NexusSeason30.snapshot(state)")
+          def reload(p):
+           p.reload(wait_until='commit',timeout=120000)
+           p.wait_for_function("document.documentElement.dataset.r01Boot==='ready'",timeout=120000)
+          def enter(p,sector):
+           p.evaluate('window.NexusChristmas59.open()')
+           p.locator('#cxOrbit[open]').wait_for(timeout=120000)
+           star=p.locator('#cxOrbit [data-xo-star]');star.focus();star.press('Enter')
+           click(p,f'#cxOrbit [data-xo-jump="{sector}"]')
+           click(p,'#cxOrbit [data-xo-open]')
+           p.locator('#christmas59[open]').wait_for(timeout=60000)
+          try:
+           with sync_playwright() as pw:
+            b=getattr(pw,os.environ['NEXUS_BROWSER']).launch()
+            p=b.new_page(viewport={'width':1280,'height':720},reduced_motion='reduce')
+            p.on('pageerror',lambda e:errors.append(str(e)))
+            try:
+             boot(p)
+             check('fresh live profile no seeded XP',snapshot(p)['xp']==0 and profile(p)['coins']==300)
+             planet=p.locator('#orbit61 [data-planet=arena]').first;planet.focus();planet.press('Enter')
+             p.locator('#matchLobby').wait_for(state='visible',timeout=60000)
+             p.locator('#nxSectorLoading').wait_for(state='hidden',timeout=30000)
+             click(p,'[data-rule06=classic]');click(p,'#series60 [data-format="1"]');click(p,'[data-context06=progress]');click(p,'[data-map06="0"]')
+             click(p,'#matchStart')
+             for rnd in range(1,7):
+              click(p,'#matchDraft:not([hidden]) #draftCards button[data-draft]')
+              p.wait_for_function("document.body.dataset.phase==='aim'",timeout=60000)
+              click(p,'#fightStart')
+              p.wait_for_function("['complete','draft'].includes(document.body.dataset.phase)",timeout=240000)
+              if p.locator('#matchResult').is_visible():break
+             check('actual BO1 completed',p.locator('#matchResult').is_visible())
+             q=profile(p);xp=snapshot(p)['xp'];w=q['progress']['wins']
+             check('match automatically awards correct Pass XP',q['progress']['matches']==1 and xp==(60 if w==1 else 33) and q['extras']['christmasPass30']['xp']==xp,{'xp':xp,'matches':q['progress']['matches'],'wins':w})
+             p.screenshot(path=str(out/'real-match-result.png'))
+             click(p,'#matchExit')
+             reload(p)
+             check('naturally earned match XP persists',snapshot(p)['xp']==xp and profile(p)['progress']['matches']==1)
+             enter(p,'puzzles')
+             p.locator('#christmas59[open] #cxExpedition .cx-map').wait_for(timeout=60000)
+             gift=p.locator('#christmas59[open] [data-cx70-object="7"]').first
+             gift.focus();gift.press('Enter')
+             p.locator('#cx70Puzzle[open] [data-action="inspect-span"]').wait_for(timeout=30000)
+             check('real accessible bridge puzzle opened',p.locator('#cx70Puzzle[open]').is_visible())
+             click(p,'#cx70Puzzle[open] [data-action="inspect-span"]')
+             p.locator('#cx70Puzzle[open] [data-claim="7"]').wait_for(timeout=30000)
+             check('live puzzle reveal adds exactly 30 XP',snapshot(p)['xp']==xp+30 and 7 in p.evaluate('NexusChristmasGifts69.inspect().revealed'))
+             click(p,'#cx70Puzzle[open] [data-claim="7"]')
+             p.wait_for_function("NexusChristmasGifts69.inspect().claimed.includes(7)",timeout=30000)
+             check('live gift claim adds 70 XP and 75 stars',snapshot(p)['xp']==xp+100 and profile(p)['extras']['christmasStars']==75,{'xp':snapshot(p)['xp'],'stars':profile(p)['extras']['christmasStars']})
+             p.screenshot(path=str(out/'gift-reward.png'))
+             reload(p)
+             check('live gift and XP survive restart',snapshot(p)['xp']==xp+100 and 7 in p.evaluate('NexusChristmasGifts69.inspect().claimed') and profile(p)['extras']['christmasStars']==75)
+             enter(p,'rewards')
+             p.locator('#christmas59[open] .p30card.ready').first.wait_for(timeout=30000)
+             check('naturally unlocked level 1',not p.locator('[data-p30="claim:1"]').is_disabled() and p.locator('[data-p30="claim:2"]').is_disabled())
+             coins=profile(p)['coins']
+             click(p,'[data-p30="claim:1"]')
+             check('naturally earned Pass reward grants 100 coins once',profile(p)['coins']==coins+100 and snapshot(p)['claimed']==[1] and p.locator('[data-p30="claim:1"]').is_disabled())
+             reload(p)
+             check('actual earned reward persists',profile(p)['coins']==coins+100 and snapshot(p)['claimed']==[1])
+             check('no page errors',not errors,errors)
+            except Exception:
+             traceback.print_exc()
+             try:p.screenshot(path=str(out/'failure.png'))
+             except Exception:pass
+             raise
+            finally:p.close();b.close()
+          finally:
+           server.shutdown();(out/'live-results.json').write_text(json.dumps(rows,ensure_ascii=False,indent=2));(out/'live-errors.json').write_text(json.dumps(errors))
+          print('PASS live match, gift, Pass XP, reward and real reload (no seeded XP)',flush=True)
+          PY
+          python -m py_compile r08-live.py
+          set -o pipefail
+          python -u r08-live.py | tee evidence/live.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r08-live-${{ matrix.browser }}
+          path: evidence/
+          if-no-files-found: warn
