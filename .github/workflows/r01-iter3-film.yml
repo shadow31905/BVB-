@@ -1,0 +1,94 @@
+name: R01 iteration 3 actual orbit recording
+on:
+  push:
+    branches: [nexus-cross-browser-qa-20261223]
+    paths: ['.github/workflows/r01-iter3-film.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: r01-iter3-firefox-actual-html
+          run-id: 51335714948
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Verify tested HTML
+        run: |
+          file=$(find candidate -name '*.html' -type f | head -n 1)
+          test -n "$file"
+          echo "6f003b5769ed935a7417f4f1bf014f65ca02ef406c7d552c9255d0c8582c82c5  $file" | sha256sum -c -
+          cp "$file" game.html
+      - name: Install runtime
+        run: |
+          python -m pip install playwright pillow
+          python -m playwright install --with-deps firefox
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb ffmpeg pulseaudio pulseaudio-utils x11-utils
+      - name: Capture actual game startup and main orbit
+        run: |
+          mkdir -p evidence
+          export DISPLAY=:99
+          Xvfb :99 -screen 0 1280x800x24 -nolisten tcp >evidence/xvfb.log 2>&1 &
+          sleep 2
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=nexus_capture
+          pactl set-default-sink nexus_capture
+          export PULSE_SINK=nexus_capture
+          set -o pipefail
+          python -u - <<'PY' | tee evidence/session.log
+          import os,subprocess,pathlib,time,http.server,threading,functools,json
+          from playwright.sync_api import sync_playwright
+          root=pathlib.Path.cwd()
+          class Quiet(http.server.SimpleHTTPRequestHandler):
+              def log_message(self,*a): pass
+          server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Quiet,directory=str(root)))
+          threading.Thread(target=server.serve_forever,daemon=True).start()
+          errors=[]
+          with sync_playwright() as pw:
+              b=pw.firefox.launch(headless=False,args=['--kiosk'],firefox_user_prefs={'media.autoplay.default':0})
+              p=b.new_page(viewport={'width':1280,'height':720})
+              p.on('pageerror',lambda e: errors.append(str(e)))
+              with open('evidence/capture.log','w') as log:
+                  rec=subprocess.Popen(['ffmpeg','-hide_banner','-y','-thread_queue_size','1024','-f','x11grab','-framerate','30','-video_size','1280x800','-i',os.environ['DISPLAY'],'-thread_queue_size','1024','-f','pulse','-i','nexus_capture.monitor','-c:v','libx264','-preset','ultrafast','-crf','20','-pix_fmt','yuv420p','-c:a','pcm_s16le','-fps_mode','cfr','-r','30','evidence/raw.mkv'],stdin=subprocess.PIPE,stdout=log,stderr=log)
+                  try:
+                      time.sleep(1)
+                      assert rec.poll() is None
+                      p.goto(f'http://127.0.0.1:{server.server_port}/game.html',wait_until='commit',timeout=120000)
+                      p.wait_for_function("document.documentElement.dataset.r01Boot==='ready'",timeout=120000)
+                      p.locator('#orbit61 .o61-stage').wait_for(state='visible')
+                      assert p.evaluate('NexusProfile061.snapshot().coins')==300
+                      print('PASS native startup, 300 coins')
+                      p.screenshot(path='evidence/orbit.png')
+                      p.wait_for_timeout(24000)
+                      p.screenshot(path='evidence/orbit-end.png')
+                      print('PASS continuous 24-second orbit observation',errors)
+                      assert not errors
+                  finally:
+                      if rec.poll() is None: rec.communicate(input=b'q\n',timeout=30)
+                      b.close()
+          server.shutdown()
+          PY
+      - name: Encode original continuous capture
+        if: always()
+        run: |
+          test -f evidence/raw.mkv
+          ffmpeg -y -hide_banner -loglevel error -i evidence/raw.mkv -map 0:v:0 -map 0:a:0 -c:v libx264 -preset fast -crf 20 -maxrate 2200k -bufsize 4400k -c:a aac -b:a 96k -movflags +faststart evidence/NEXUS_R01_iter3_orbit.mp4
+          ffprobe -v error -show_streams -show_format -of json evidence/NEXUS_R01_iter3_orbit.mp4 >evidence/video-info.json
+          ffmpeg -hide_banner -i evidence/NEXUS_R01_iter3_orbit.mp4 -vn -af volumedetect -f null - 2>evidence/audio.log
+          test "$(stat -c%s evidence/NEXUS_R01_iter3_orbit.mp4)" -le 20000000
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r01-iter3-native-film
+          path: |
+            evidence/*.mp4
+            evidence/*.png
+            evidence/*.log
+            evidence/*.json
+          if-no-files-found: error
