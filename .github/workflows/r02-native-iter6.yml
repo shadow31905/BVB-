@@ -1,0 +1,175 @@
+name: R02.6 lossless assets and real background suspension
+on:
+  push:
+    branches: [nexus-cross-browser-qa-20261223]
+    paths: ['.github/workflows/r02-native-iter6.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: r01-iter3-firefox-actual-html
+          run-id: 51335714948
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Apply exact locally tested patch
+        run: |
+          python - <<'PY'
+          import hashlib,json,pathlib
+          p=next(pathlib.Path('candidate').rglob('*.html'));d=json.loads(pathlib.Path('qa/r014-patch.json').read_text())
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          s=p.read_bytes()
+          assert sha(s)==d['base_sha256']
+          for label,a,b in d['edits']:
+              a,b=a.encode(),b.encode()
+              assert s.count(a)==1,label
+              s=s.replace(a,b,1)
+              print('PASS',label)
+          assert sha(s)==d['final_sha256'],sha(s)
+          assert len(s)==d['size']
+          pathlib.Path('game.html').write_bytes(s)
+          print('PASS byte identity',sha(s))
+          PY
+      - name: Apply exact R02 patch and verify full HTML
+        run: |
+          python - <<'PY'
+          import hashlib,json,pathlib,base64
+          lines=pathlib.Path('qa/r02-patch-transport.txt').read_text().splitlines()
+          assert lines[0]=='NEXUS_R02_PATCH_V1'
+          raw=base64.b64decode(''.join(i[4:] for i in lines if i.startswith('B64:')),validate=True)
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          assert sha(raw)==lines[-1].removeprefix('SHA256:')
+          d=json.loads(raw);p=pathlib.Path('game.html');s=p.read_bytes()
+          assert sha(s)==d['base_sha256']
+          for label,a,b in d['edits']:
+              a,b=a.encode(),b.encode()
+              assert s.count(a)==1,label
+              s=s.replace(a,b,1)
+              print('PASS R02',label)
+          assert sha(s)==d['final_sha256'] and len(s)==d['size']
+          p.write_bytes(s)
+          print('PASS exact R02',sha(s),len(s))
+          PY
+      - name: Preserve exact R02.1 for controlled comparison
+        run: cp game.html game-v1.html
+      - name: Apply exact R02 iteration 2 patch and verify full HTML
+        run: |
+          python - <<'PY'
+          import hashlib,json,pathlib,base64
+          lines=pathlib.Path('qa/r02-patch-iter2-transport.txt').read_text().splitlines()
+          assert lines[0]=='NEXUS_R02_PATCH_V1'
+          raw=base64.b64decode(''.join(i[4:] for i in lines if i.startswith('B64:')),validate=True)
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          assert sha(raw)==lines[-1].removeprefix('SHA256:')
+          d=json.loads(raw);p=pathlib.Path('game.html');s=p.read_bytes()
+          assert sha(s)==d['base_sha256']
+          for label,a,b in d['edits']:
+              a,b=a.encode(),b.encode()
+              assert s.count(a)==1,label
+              s=s.replace(a,b,1)
+              print('PASS R02',label)
+          assert sha(s)==d['final_sha256'] and len(s)==d['size']
+          p.write_bytes(s)
+          print('PASS exact R02',sha(s),len(s))
+          PY
+      - name: Preserve exact R02.2 for controlled comparison
+        run: cp game.html game-v2.html
+      - name: Apply exact R02 iteration 3 patch and verify full HTML
+        run: |
+          python - <<'PY'
+          import hashlib,json,pathlib,base64
+          lines=pathlib.Path('qa/r02-patch-iter3-transport.txt').read_text().splitlines()
+          assert lines[0]=='NEXUS_R02_PATCH_V1'
+          raw=base64.b64decode(''.join(i[4:] for i in lines if i.startswith('B64:')),validate=True)
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          assert sha(raw)==lines[-1].removeprefix('SHA256:')
+          d=json.loads(raw);p=pathlib.Path('game.html');s=p.read_bytes()
+          assert sha(s)==d['base_sha256']
+          for label,a,b in d['edits']:
+              a,b=a.encode(),b.encode()
+              assert s.count(a)==1,label
+              s=s.replace(a,b,1)
+              print('PASS R02',label)
+          assert sha(s)==d['final_sha256'] and len(s)==d['size']
+          p.write_bytes(s)
+          print('PASS exact R02',sha(s),len(s))
+          PY
+      - name: Preserve R02.3 and apply exact R02.4
+        run: |
+          cp game.html game-v3.html
+          python - <<'PY'
+          import hashlib,json,pathlib
+          p=pathlib.Path('game.html');s=p.read_bytes()
+          d=json.loads(pathlib.Path('qa/r024-patch.json').read_text())
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          assert sha(s)==d['base_sha256']
+          for label,a,b in d['edits']:
+              a,b=a.encode(),b.encode()
+              assert s.count(a)==1,label
+              s=s.replace(a,b,1)
+              print('PASS R02.4',label)
+          assert sha(s)==d['final_sha256'] and len(s)==d['size'],sha(s)
+          p.write_bytes(s)
+          print('PASS exact R02.4',sha(s),len(s))
+          PY
+      - name: Preserve R02.4 and apply exact R02.5
+        run: |
+          cp game.html game-v4.html
+          python - <<'PY'
+          import hashlib,json,pathlib
+          p=pathlib.Path('game.html');s=p.read_bytes()
+          d=json.loads(pathlib.Path('qa/r025-patch.json').read_text())
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          assert sha(s)==d['base_sha256']
+          for label,a,b in d['edits']:
+              a,b=a.encode(),b.encode()
+              assert s.count(a)==1,label
+              s=s.replace(a,b,1)
+              print('PASS R02.5',label)
+          assert sha(s)==d['final_sha256'] and len(s)==d['size'],sha(s)
+          p.write_bytes(s)
+          print('PASS exact R02.5',sha(s),len(s))
+          PY
+      - name: Preserve R02.5 and apply exact R02.6
+        run: |
+          cp game.html game-v5.html
+          python -m pip install lz4==4.4.5
+          python qa/r026-build.py
+      - name: Install native browser
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps ${{ matrix.browser }}
+      - name: Controlled same-seed render profiling
+        env:
+          NEXUS_BROWSER: ${{ matrix.browser }}
+        run: |
+          mkdir -p evidence
+          set -o pipefail
+          python -u qa/r026-profile.py | tee evidence/profile.log
+      - name: Full native match regression on actual R02.6
+        if: always()
+        env:
+          NEXUS_BROWSER: ${{ matrix.browser }}
+        run: |
+          mkdir -p evidence
+          set -o pipefail
+          python -u qa/r026-native.py | tee evidence/match.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r026-${{ matrix.browser }}
+          path: evidence/
+          if-no-files-found: warn
