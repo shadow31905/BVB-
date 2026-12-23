@@ -2,11 +2,11 @@
 (function(root){
 'use strict';
 const sites=Object.freeze([
- {id:'o1',zone:'orbit',x:8,y:25,name:'Lodowy lampion',detail:'Świąteczna Orbita · lewy górny obszar',color:'#9de0eb',kind:0},
+ {id:'o1',zone:'orbit',x:8,y:25,name:'Lodowy lampion',detail:'Świąteczna Orbita · nieregularny lód',color:'#9de0eb',kind:0},
  {id:'e1',zone:'expedition',x:153/8,y:204/5,name:'Zimowa latarenka',detail:'Ekspedycja · jedna z latarni przy ścieżkach',color:'#ffd28d',kind:1},
- {id:'o2',zone:'orbit',x:92,y:30,name:'Fioletowy kryształ',detail:'Świąteczna Orbita · prawa górna część',color:'#c6a9ec',kind:2},
+ {id:'o2',zone:'orbit',x:92,y:30,name:'Fioletowy kryształ',detail:'Świąteczna Orbita · struktura odłamków',color:'#c6a9ec',kind:2},
  {id:'e2',zone:'expedition',x:480/8,y:365/5,name:'Śnieżny kryształ',detail:'Ekspedycja · zamarznięte kamienie na brzegu rzeki',color:'#a7e4f0',kind:2},
- {id:'o3',zone:'orbit',x:9,y:79,name:'Złota gwiazdka',detail:'Świąteczna Orbita · lewa dolna część',color:'#efcd8a',kind:3},
+ {id:'o3',zone:'orbit',x:9,y:79,name:'Złota gwiazdka',detail:'Świąteczna Orbita · żyły mineralne',color:'#efcd8a',kind:3},
  {id:'e3',zone:'expedition',x:748/8,y:443/5,name:'Złoty lampion',detail:'Ekspedycja · miejsce pozostaje tajemnicą',color:'#edbc87',kind:1}
 ].map(Object.freeze)),ids=sites.map(s=>s.id),KEY='bvb.qa.remaster.v35.nexus-test.christmas.workshop.secrets.v1';
 function clean(raw){raw=raw&&typeof raw==='object'?raw:{};const valid=x=>Array.isArray(x)?[...new Set(x.filter(v=>ids.includes(v)))]:[];const spawned=valid(raw.spawned),found=valid(raw.found).filter(v=>spawned.includes(v));return {spawned,found}}
