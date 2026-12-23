@@ -1,0 +1,60 @@
+name: F01 retake independent acquisition and quality gate
+on:
+  push:
+    branches: [nexus-cross-browser-qa-20261223]
+    paths: ['.github/workflows/f01-retake-quality.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: r01-iter3-firefox-actual-html
+          run-id: 51335714948
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Verify tested HTML
+        run: |
+          file=$(find candidate -name '*.html' -type f | head -n 1)
+          test -n "$file"
+          echo "6f003b5769ed935a7417f4f1bf014f65ca02ef406c7d552c9255d0c8582c82c5  $file" | sha256sum -c -
+          cp "$file" game.html
+      - name: Install runtime
+        run: |
+          python -m pip install playwright pillow
+          python -m playwright install --with-deps firefox
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb ffmpeg pulseaudio pulseaudio-utils x11-utils
+      - name: Capture actual continuous game session
+        run: |
+          mkdir -p evidence
+          export DISPLAY=:99
+          Xvfb :99 -screen 0 1280x800x24 -nolisten tcp >evidence/xvfb.log 2>&1 &
+          sleep 2
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=nexus_capture
+          pactl set-default-sink nexus_capture
+          export PULSE_SINK=nexus_capture
+          set -o pipefail
+          python -u qa/f01-retake-quality.py | tee evidence/session.log
+      - name: Encode and independently reject defective footage
+        if: always()
+        run: python -u qa/f01-retake-gate.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nexus-f01-retake-quality
+          path: |
+            evidence/*.mp4
+            evidence/*.png
+            evidence/*.log
+            evidence/*.json
+          if-no-files-found: error
