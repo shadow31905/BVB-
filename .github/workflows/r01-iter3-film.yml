@@ -62,7 +62,8 @@ jobs:
                       p.goto(f'http://127.0.0.1:{server.server_port}/game.html',wait_until='commit',timeout=120000)
                       p.wait_for_function("document.documentElement.dataset.r01Boot==='ready'",timeout=120000)
                       p.locator('#orbit61 .o61-stage').wait_for(state='visible')
-                      assert p.evaluate('NexusProfile061.snapshot().coins')==300
+                      assert p.evaluate('NexusProfile061.snapshot.coins')==300
+                      assert int(''.join(x for x in p.locator('#coins').inner_text() if x.isdigit()))==300
                       print('PASS native startup, 300 coins')
                       p.screenshot(path='evidence/orbit.png')
                       p.wait_for_timeout(24000)
