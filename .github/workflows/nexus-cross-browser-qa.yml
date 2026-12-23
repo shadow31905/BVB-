@@ -1,0 +1,82 @@
+name: NEXUS cross-browser QA
+on:
+  push:
+    branches: [nexus-cross-browser-qa-20261223]
+    paths: ['.github/workflows/nexus-cross-browser-qa.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install browser and build dependencies
+        run: |
+          python -m pip install playwright pillow cairosvg
+          python -m playwright install --with-deps ${{ matrix.browser }}
+      - name: Build native game
+        run: |
+          python christmas-orbit-inspection78-bake.py
+          python build_current.py
+      - name: Full game boot and ORBIT interaction
+        env:
+          NEXUS_BROWSER: ${{ matrix.browser }}
+        run: |
+          mkdir -p cross-browser-evidence
+          python -u - <<'PY' | tee cross-browser-evidence/results.log
+          import os, json, pathlib, threading, functools, http.server
+          from playwright.sync_api import sync_playwright
+          root=pathlib.Path.cwd()
+          config=json.loads((root/'current.json').read_text())
+          server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(http.server.SimpleHTTPRequestHandler,directory=str(root)))
+          threading.Thread(target=server.serve_forever,daemon=True).start()
+          try:
+            with sync_playwright() as pw:
+              name=os.environ['NEXUS_BROWSER']
+              browser=getattr(pw,name).launch()
+              print('BROWSER',name,browser.version,flush=True)
+              for width,height in [(1280,720),(390,844)]:
+                page=browser.new_page(viewport={'width':width,'height':height},reduced_motion='reduce',has_touch=width<600)
+                page.set_default_timeout(25000)
+                errors=[]
+                page.on('pageerror',lambda e: errors.append(str(e)))
+                try:
+                  res=page.goto(f'http://127.0.0.1:{server.server_port}/{config["entry"]}',wait_until='load',timeout=120000)
+                  assert res and res.ok
+                  print('PASS HTTP',width,height,res.status,flush=True)
+                  page.locator('.nxintro').wait_for(state='hidden',timeout=90000)
+                  page.locator('#orbit61 .o61-stage').wait_for(state='visible',timeout=60000)
+                  page.locator('#nx57Boot').wait_for(state='hidden',timeout=30000)
+                  page.screenshot(path=f'cross-browser-evidence/{width}-boot.png')
+                  print('PASS full game boot',width,height,flush=True)
+                  page.locator('#orbit61 [data-planet=event]').click()
+                  page.locator('#cxOrbit[open]').wait_for()
+                  page.locator('#cxOrbit [data-xo-planet=campaign]').click()
+                  page.locator('#cxOrbit .xo78-viewport').wait_for()
+                  page.locator('#cxOrbit [data-xo78-plus]').click()
+                  page.screenshot(path=f'cross-browser-evidence/{width}-orbit.png')
+                  assert not errors,errors
+                  print('PASS ORBIT inspection + zoom + no page errors',width,height,flush=True)
+                finally:
+                  if errors: print('PAGE ERRORS',errors,flush=True)
+                  page.close()
+              browser.close()
+          finally:
+            server.shutdown()
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nexus-cross-browser-${{ matrix.browser }}
+          path: |
+            cross-browser-evidence/
+            build-info.json
+          if-no-files-found: warn
