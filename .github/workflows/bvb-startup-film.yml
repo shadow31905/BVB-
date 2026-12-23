@@ -1,0 +1,177 @@
+name: BVB native startup and match recording
+on:
+  push:
+    branches: [nexus-cross-browser-qa-20261223]
+    paths: ['.github/workflows/bvb-startup-film.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install runtime
+        run: |
+          python -m pip install playwright pillow cairosvg
+          python -m playwright install --with-deps firefox
+          ffmpeg -version | head -n 1
+      - name: Restore synchronized source
+        run: |
+          python - <<'PY'
+          import base64,gzip,hashlib,json,pathlib
+          p=pathlib.Path('qa/NEXUS_CI_sync.txt')
+          lines=p.read_text().splitlines()
+          assert lines[0]=='NEXUS_SYNC_V1'
+          raw=base64.b64decode(''.join(i[4:] for i in lines if i.startswith('B64:')),validate=True)
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          assert sha(raw)==lines[-1].removeprefix('SHA256:')
+          d=json.loads(gzip.decompress(raw))
+          assert sha(pathlib.Path('manifest.json').read_bytes())==d['manifest_sha256'],'base game manifest mismatch'
+          for n,b in d['files'].items():
+              assert pathlib.Path(n).name==n
+              pathlib.Path(n).write_bytes(base64.b64decode(b,validate=True))
+          pathlib.Path('qa/sync-manifest.json').write_text(json.dumps(d))
+          print('PASS transport checksum and base manifest; synchronized',len(d['files']),'files')
+          PY
+      - name: Build remote proof candidate and fingerprint it
+        run: |
+          mkdir -p cross-browser-evidence
+          python christmas-orbit-inspection78-bake.py
+          python build_current.py
+          set -o pipefail
+          python - <<'PY' | tee cross-browser-evidence/checkpoint.log
+          import base64,hashlib,json,pathlib
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          d=json.loads(pathlib.Path('qa/sync-manifest.json').read_text())
+          p=pathlib.Path(json.loads(pathlib.Path('current.json').read_text())['entry'])
+          original=p.read_bytes()
+          print('Built base SHA256',sha(original))
+          s=original
+          for n,v in d['updates'].items():
+              old=pathlib.Path(n).read_bytes()
+              new=base64.b64decode(v['content_base64'],validate=True)
+              assert sha(old)==v['original_sha256'],n
+              assert sha(new)==v['updated_sha256'],n
+              assert s.count(old)==1,n
+              s=s.replace(old,new,1)
+              print('PASS exact module replacement',n,sha(new))
+          assets=pathlib.Path('christmas-orbit-inspection78-assets.js').read_bytes()
+          assert s.count(assets)==1
+          normalized=sha(s.replace(assets,b'@@NEXUS_ORBIT_ASSETS@@',1))
+          print('Normalized checkpoint equality:',normalized==d['normalized_sha256'],normalized,d['normalized_sha256'])
+          exact=sha(s)==d['final_sha256']
+          print('Exact whole-file equality:',exact)
+          print('Asset SHA256',sha(assets),'expected',d['asset_sha256'])
+          print('Actual HTML SHA256',sha(s),'expected',d['final_sha256'])
+          p.write_bytes(s)
+          info=json.loads(pathlib.Path('build-info.json').read_text())
+          info.update(size=len(s),sha256=sha(s),exact_checkpoint=exact,normalized_sha256=normalized,proof_only=True)
+          pathlib.Path('build-info.json').write_text(json.dumps(info,indent=2))
+          PY
+      - name: Record actual interface, from navigation to match result
+        run: |
+          mkdir -p cross-browser-evidence
+          set -o pipefail
+          python -u - <<'PY' | tee cross-browser-evidence/recording.log
+          import pathlib,json,functools,http.server,threading,traceback,subprocess
+          from playwright.sync_api import sync_playwright
+          root=pathlib.Path.cwd()
+          evidence=root/'cross-browser-evidence'
+          entry=json.loads((root/'current.json').read_text())['entry']
+          class Quiet(http.server.SimpleHTTPRequestHandler):
+              def log_message(self,*args): pass
+          server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Quiet,directory=str(root)))
+          threading.Thread(target=server.serve_forever,daemon=True).start()
+          errors=[]
+          stages=[]
+          completed=False
+          def log(label):
+              stages.append(label); print(label,flush=True)
+          def capture(page,name):
+              page.screenshot(path=str(evidence/(name+'.png')))
+          try:
+              with sync_playwright() as pw:
+                  b=pw.firefox.launch()
+                  c=b.new_context(viewport={'width':1280,'height':720},record_video_dir=str(evidence/'raw'),record_video_size={'width':1280,'height':720},reduced_motion='no-preference')
+                  p=c.new_page()
+                  p.set_default_timeout(20000)
+                  p.on('pageerror',lambda e: errors.append(str(e)))
+                  video=p.video
+                  try:
+                      log('BROWSER Firefox '+b.version)
+                      res=p.goto(f'http://127.0.0.1:{server.server_port}/{entry}',wait_until='domcontentloaded',timeout=120000)
+                      assert res and res.ok
+                      log('HTTP 200 native HTML')
+                      p.locator('.nxintro').wait_for(state='hidden',timeout=90000)
+                      p.locator('#orbit61 .o61-stage').wait_for(state='visible',timeout=60000)
+                      p.locator('#nx57Boot').wait_for(state='hidden',timeout=45000)
+                      capture(p,'01-orbit');log('PASS actual main orbit');p.wait_for_timeout(1500)
+                      p.locator('#orbit61 [data-planet=arena]').click()
+                      p.locator('#matchLobby').wait_for(state='visible',timeout=90000)
+                      capture(p,'02-lobby');log('PASS actual match menu')
+                      p.locator('[data-rule06=classic]').click()
+                      p.locator('#series60 [data-format="1"]').click()
+                      p.locator('[data-context06=test]').click()
+                      p.locator('[data-map06="0"]').click()
+                      p.wait_for_timeout(1200)
+                      p.locator('#matchStart').click()
+                      p.locator('#draftCards button[data-draft]').first.wait_for(state='visible',timeout=45000)
+                      capture(p,'03-draft');log('PASS actual ball selection')
+                      p.wait_for_timeout(1300)
+                      p.locator('#draftCards button[data-draft]').first.click()
+                      p.locator('#fightCanvas').wait_for(state='visible',timeout=45000)
+                      p.wait_for_function("document.body.dataset.phase==='aim'",timeout=45000)
+                      capture(p,'04-arena');log('PASS native arena and pre-fight HUD')
+                      p.wait_for_timeout(1500)
+                      p.locator('#fightStart').click()
+                      p.wait_for_function("document.body.dataset.phase==='fight'",timeout=30000)
+                      log('PASS real round start')
+                      p.wait_for_timeout(6000)
+                      capture(p,'05-fight')
+                      p.locator('#matchResult').wait_for(state='visible',timeout=180000)
+                      capture(p,'06-result')
+                      log('PASS actual result: '+p.locator('#matchResultTitle').inner_text())
+                      p.wait_for_timeout(2000)
+                      completed=True
+                  except Exception:
+                      traceback.print_exc()
+                      try: capture(p,'last-state')
+                      except Exception: pass
+                  finally:
+                      c.close()
+                      b.close()
+                      raw=video.path()
+                      print('RAW RECORDING',raw,flush=True)
+                      (evidence/'video-path.txt').write_text(str(raw))
+          finally:
+              server.shutdown()
+              (evidence/'proof.json').write_text(json.dumps({'stages':stages,'completed':completed,'page_errors':errors,'input_build':json.loads((root/'build-info.json').read_text())},indent=2))
+          assert completed and not errors,(completed,errors)
+          PY
+      - name: Encode and measure recorded video
+        if: always()
+        run: |
+          if [ -f cross-browser-evidence/video-path.txt ]; then
+            input="$(cat cross-browser-evidence/video-path.txt)"
+            duration="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$input")"
+            bitrate="$(python -c 'import sys;print(max(100,int(18_000_000*8/float(sys.argv[1])/1000)))' "$duration")"
+            ffmpeg -hide_banner -loglevel error -y -i "$input" -c:v libx264 -preset fast -b:v "${bitrate}k" -maxrate "${bitrate}k" -bufsize "${bitrate}k" -pix_fmt yuv420p -movflags +faststart -an cross-browser-evidence/BVB_native_startup.mp4
+            ffprobe -v error -show_streams -show_format -of json cross-browser-evidence/BVB_native_startup.mp4 > cross-browser-evidence/video-info.json
+            ls -lh cross-browser-evidence/BVB_native_startup.mp4
+            test "$(stat -c%s cross-browser-evidence/BVB_native_startup.mp4)" -le 20000000
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: BVB-real-interface-recording
+          path: |
+            cross-browser-evidence/*.mp4
+            cross-browser-evidence/*.png
+            cross-browser-evidence/*.json
+            cross-browser-evidence/*.log
+            build-info.json
+          if-no-files-found: error
